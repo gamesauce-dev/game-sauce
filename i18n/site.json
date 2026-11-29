@@ -33,7 +33,7 @@
   "pt": "Tela grande",
   "de": "Großbildmodus",
   "ja": "ビッグスクリーン",
-  "it": "Schermo grande"
+  "it": "Big Screen"
  },
  "Carousel": {
   "fr": "Carrousel",
@@ -114,7 +114,7 @@
   "pt": "O game-sauce cataloga os jogos que você tem, busca as capas, roda muitos deles no seu navegador, inicia o resto nos emuladores do seu PC e leva a biblioteca inteira para a TV com uma Tela grande controlada por gamepad.",
   "de": "game-sauce katalogisiert die Spiele, die du besitzt, holt die Cover, spielt viele davon in deinem Browser, startet den Rest in den Emulatoren auf deinem PC und bringt die ganze Bibliothek mit einem gamepad-gesteuerten Großbildmodus auf den Fernseher.",
   "ja": "game-sauce は、持っているゲームをカタログ化し、カバーを取得し、多くをブラウザーでプレイし、残りは PC のエミュレーターで起動し、ゲームパッドで操作するビッグスクリーンでライブラリ全体をテレビに映し出します。",
-  "it": "game-sauce cataloga i giochi che possiedi, scarica le grafiche, ne fa girare molti nel tuo browser, avvia gli altri negli emulatori sul tuo PC e porta l'intera libreria sulla TV con uno Schermo grande comandato dal gamepad."
+  "it": "game-sauce organizza la tua collezione di giochi e ne scarica automaticamente copertine e grafiche. Ti permette di giocare a molti titoli direttamente nel browser, di avviare gli altri sugli emulatori del tuo PC e di portare l'intera libreria sulla TV con un'interfaccia a schermo intero pensata per il controller."
  },
  "Download": {
   "fr": "Télécharger",
@@ -258,7 +258,7 @@
   "pt": "Tela grande para a TV",
   "de": "Großbildmodus für den Fernseher",
   "ja": "テレビ向けのビッグスクリーン",
-  "it": "Schermo grande per la TV"
+  "it": "Big Screen per la TV"
  },
  "A full-screen, gamepad-driven view for the sofa: a wheel of games with logos and marquees, favourites and collections, an A to Z strip, manuals on screen, and sounds you can mute.": {
   "fr": "Une vue plein écran pilotée à la manette pour le canapé : une roue de jeux avec logos et bannières, favoris et collections, une barre de A à Z, des manuels à l'écran et des sons que vous pouvez couper.",
@@ -357,7 +357,7 @@
   "pt": "Tela grande na TV",
   "de": "Großbildmodus auf dem Fernseher",
   "ja": "テレビでビッグスクリーン",
-  "it": "Schermo grande sulla TV"
+  "it": "Big Screen sulla TV"
  },
  "Searching the Library and opening a game": {
   "fr": "Rechercher dans la bibliothèque et ouvrir un jeu",
@@ -375,7 +375,7 @@
   "pt": "Tela grande: sua biblioteca na TV",
   "de": "Großbildmodus: deine Bibliothek auf dem Fernseher",
   "ja": "ビッグスクリーン：ライブラリをテレビに",
-  "it": "Schermo grande: la tua libreria sulla TV"
+  "it": "Big Screen: la tua libreria sulla TV"
  },
  "A full-screen view built for a gamepad and a sofa. Open it from the Library with one click, and put the browser or the desktop app full screen on the TV.": {
   "fr": "Une vue plein écran conçue pour une manette et un canapé. Ouvrez-la depuis la bibliothèque d'un clic, et passez le navigateur ou l'application de bureau en plein écran sur la télé.",
@@ -996,7 +996,7 @@
   "pt": "Tela grande: rolando a roda de jogos, pulando por letra, abrindo um jogo e voltando",
   "de": "Großbildmodus: das Rad aus Spielen scrollen, nach Buchstaben springen, ein Spiel öffnen und zurückgehen",
   "ja": "ビッグスクリーン：ゲームのホイールをスクロールし、文字でジャンプして、ゲームを開き、戻る",
-  "it": "Schermo grande: scorrere la ruota dei giochi, saltare per lettera, aprire un gioco e tornare indietro"
+  "it": "Big Screen: scorrere la ruota dei giochi, saltare per lettera, aprire un gioco e tornare indietro"
  },
  "The Library: searching for a game and opening its details": {
   "fr": "La bibliothèque : recherche d'un jeu et ouverture de ses détails",
@@ -1014,7 +1014,7 @@
   "pt": "Tela grande: uma roda de jogos com o jogo selecionado no meio, uma barra de A a Z à direita e dicas do controle embaixo",
   "de": "Großbildmodus: ein Rad aus Spielen mit dem gewählten Spiel in der Mitte, einer A-bis-Z-Leiste rechts und Controller-Hinweisen am unteren Rand",
   "ja": "ビッグスクリーン：選択したゲームが中央にあるゲームのホイール、右に A〜Z のバー、下にコントローラーのヒント",
-  "it": "Schermo grande: una ruota di giochi con il gioco selezionato al centro, una barra dalla A alla Z a destra e i suggerimenti del controller in basso"
+  "it": "Big Screen: una ruota di giochi con il gioco selezionato al centro, una barra dalla A alla Z a destra e i suggerimenti del controller in basso"
  },
  "A game's page in Big Screen: Play, Favourite, Add to Collection, Broken and Hide on the left, the cover in the middle and the details on the right": {
   "fr": "La page d'un jeu dans le Grand écran : Jouer, Favori, Ajouter à une collection, Cassé et Masquer à gauche, la jaquette au milieu et les détails à droite",
@@ -1023,7 +1023,7 @@
   "pt": "A página de um jogo na Tela grande: Jogar, Favorito, Adicionar à Coleção, Quebrado e Ocultar à esquerda, a capa no meio e os detalhes à direita",
   "de": "Die Seite eines Spiels im Großbildmodus: Spielen, Favorit, Zur Sammlung hinzufügen, Defekt und Ausblenden links, das Cover in der Mitte und die Details rechts",
   "ja": "ビッグスクリーンでのゲームのページ：左にプレイ、お気に入り、コレクションに追加、故障、非表示、中央にカバー、右に詳細",
-  "it": "La pagina di un gioco in Schermo grande: Gioca, Preferito, Aggiungi alla raccolta, Non funzionante e Nascondi a sinistra, la copertina al centro e i dettagli a destra"
+  "it": "La pagina di un gioco in Big Screen: Gioca, Preferito, Aggiungi alla raccolta, Non funzionante e Nascondi a sinistra, la copertina al centro e i dettagli a destra"
  },
  "The Carousel: scrolling through covers, jumping to a title by letter, and starring a favourite": {
   "fr": "Le Carrousel : défilement des jaquettes, saut vers un titre par lettre, et mise en étoile d'un favori",
@@ -1140,7 +1140,7 @@
   "pt": "O game-sauce é um gerenciador de ROMs gratuito e auto-hospedado para a sua própria coleção: analise suas pastas, busque capas, jogue no navegador ou no PC e navegue do sofá com a Tela grande.",
   "de": "game-sauce ist ein kostenloser, selbst gehosteter ROM-Manager für deine eigene Sammlung: scanne deine Ordner, hole Cover, spiele im Browser oder auf deinem PC und stöbere vom Sofa aus im Großbildmodus.",
   "ja": "game-sauce は、自分のコレクションのための無料のセルフホスト型 ROM マネージャーです：フォルダーをスキャンし、カバーを取得し、ブラウザーや PC でプレイし、ビッグスクリーンでソファから閲覧できます。",
-  "it": "game-sauce è un gestore di ROM gratuito e self-hosted per la tua collezione: scansiona le tue cartelle, scarica le grafiche, gioca nel browser o sul tuo PC e sfoglia dal divano con Schermo grande."
+  "it": "game-sauce è un gestore di ROM gratuito e self-hosted per la tua collezione: scansiona le tue cartelle, scarica le grafiche, gioca nel browser o sul tuo PC e sfoglia dal divano con Big Screen."
  },
  "Scan your folders, fetch artwork, play in the browser or on your PC, and browse from the sofa with Big Screen. Free and open source.": {
   "fr": "Analysez vos dossiers, récupérez les jaquettes, jouez dans le navigateur ou sur votre PC, et parcourez depuis le canapé avec le Grand écran. Gratuit et open source.",
@@ -1149,7 +1149,7 @@
   "pt": "Analise suas pastas, busque capas, jogue no navegador ou no PC e navegue do sofá com a Tela grande. Grátis e de código aberto.",
   "de": "Scanne deine Ordner, hole Cover, spiele im Browser oder auf deinem PC und stöbere vom Sofa aus im Großbildmodus. Kostenlos und Open Source.",
   "ja": "フォルダーをスキャンし、カバーを取得し、ブラウザーや PC でプレイし、ビッグスクリーンでソファから閲覧できます。無料でオープンソースです。",
-  "it": "Scansiona le tue cartelle, scarica le grafiche, gioca nel browser o sul tuo PC e sfoglia dal divano con Schermo grande. Gratuito e open source."
+  "it": "Scansiona le tue cartelle, scarica le grafiche, gioca nel browser o sul tuo PC e sfoglia dal divano con Big Screen. Gratuito e open source."
  },
  "Language": {
   "fr": "Langue",
