@@ -7,6 +7,9 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 ### Changed
 
 - **Sources page.** Add a folder is now a wide, shallow panel between the explanation and your list of folders, in both looks, and the list uses the full width. In the Modern look its buttons show words. "Folder renamed or moved?" is now "Folder moved?" and "Use this folder" in the folder list is now "Use folder". Disable, Enable, the last scan line and the scan results are now translated too.
+- **Duplicate finder.** Each copy now shows its whole cover at the size of the Library's comfortable grid, with the file details underneath.
+- **Reports & stats.** "Collection size by day" shows the day before the month, and "The same game on several platforms" is now "The same game title across multiple platforms".
+- **Nintendo Switch is now generation 8** (it was 9), on new and existing installs, unless you had already changed its number. In the same-game report it is now compared with generation 8 consoles such as the PlayStation 4, Xbox One and Wii U, and a game without a video of its own can use one kept for those instead of the PlayStation 5 and Xbox Series X|S. The Switch 2 stays in generation 9.
 - **Emulators in the Modern look.** Each emulator's platform now sits on a pill, like "In vault", and the links are a calmer blue instead of purple. Classic looks as before.
 
 ### Fixed

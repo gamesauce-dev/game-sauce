@@ -24,7 +24,7 @@ export const PLATFORMS = [
   { slug: 'gamecube', name: 'Nintendo GameCube', short_name: 'GCN', family: 'Nintendo', manufacturer: 'Nintendo', generation: 6, accent: '#4e2a84', extensions: ['gcm', 'rvz', 'wia', 'dol'], aliases: ['iso'], screenscraper: 13, tgdb: 2 },
   { slug: 'wii', name: 'Nintendo Wii', short_name: 'Wii', family: 'Nintendo', manufacturer: 'Nintendo', generation: 7, accent: '#00a0e9', extensions: ['wbfs', 'wad', 'rvz', 'iso'], screenscraper: 16, tgdb: 9 },
   { slug: 'wiiu', name: 'Nintendo Wii U', short_name: 'WiiU', family: 'Nintendo', manufacturer: 'Nintendo', generation: 8, accent: '#0288d1', extensions: ['wud', 'wux', 'rpx', 'wua'], screenscraper: 18, tgdb: 24 },
-  { slug: 'switch', name: 'Nintendo Switch', short_name: 'NSW', family: 'Nintendo', manufacturer: 'Nintendo', generation: 9, accent: '#e60012', extensions: ['nsp', 'xci', 'nsz', 'xcz'], screenscraper: 225, tgdb: 4971 },
+  { slug: 'switch', name: 'Nintendo Switch', short_name: 'NSW', family: 'Nintendo', manufacturer: 'Nintendo', generation: 8, accent: '#e60012', extensions: ['nsp', 'xci', 'nsz', 'xcz'], screenscraper: 225, tgdb: 4971 },
   { slug: 'switch2', name: 'Nintendo Switch 2', short_name: 'NSW2', family: 'Nintendo', manufacturer: 'Nintendo', generation: 9, accent: '#b3000f', extensions: ['nsp', 'xci', 'nsz', 'xcz'], screenscraper: 393, tgdb: null },
   { slug: 'gb', name: 'Game Boy', short_name: 'GB', family: 'Nintendo', manufacturer: 'Nintendo', generation: 4, accent: '#8b8b00', extensions: ['gb'], screenscraper: 9, tgdb: 4 },
   { slug: 'gbc', name: 'Game Boy Color', short_name: 'GBC', family: 'Nintendo', manufacturer: 'Nintendo', generation: 5, accent: '#c2185b', extensions: ['gbc'], screenscraper: 10, tgdb: 41 },

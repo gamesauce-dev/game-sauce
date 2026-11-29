@@ -50,7 +50,7 @@ export function columnsCard({ title, rows, note = '' }) {
   return `<section class="rp-card rp-wide"><header><b>${esc(title)}</b>${note ? `<small>${esc(note)}</small>` : ''}</header><div class="rp-body"><div class="rp-cols">${cols}</div></div></section>`;
 }
 
-/** The same game on several platforms of one generation. groups: [{ title, gen, platforms: [{ name }] }]. Tabs pick the generation; informational only. */
+/** The same game title across multiple platforms of one generation. groups: [{ title, gen, platforms: [{ name }] }]. Tabs pick the generation; informational only. */
 export function sameGameCard({ title, groups, byGen, gen, all = false, top = 12, note = '', genLabel = (g) => 'Generation ' + g, more = 'show all', less = 'show fewer', empty = 'No game turns up on more than one platform of a generation.', check = 'Check a title', checkHint = 'Type part of a game name' }) {
   const tabs = byGen.map((g) => `<button type="button" class="rp-tab${g.gen === gen ? ' on' : ''}" data-gen="${g.gen}">${esc(genLabel(g.gen))} <small>${num(g.count)}</small></button>`).join('');
   const list = groups.filter((x) => x.gen === gen);

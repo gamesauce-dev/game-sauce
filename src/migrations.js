@@ -803,3 +803,10 @@ if (!db.prepare('PRAGMA table_info(emulators)').all().some((c) => c.name === 'ki
   db.exec("ALTER TABLE emulators ADD COLUMN kind TEXT NOT NULL DEFAULT 'emulator'");
 }
 db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '75') ON CONFLICT(key) DO UPDATE SET value = '75'").run();
+
+/* ── The Nintendo Switch was listed as generation 9; it is generation 8. Done once, and only to the old built-in value, so a number an admin
+   chooses afterwards stays. No new table or column, so the schema version stays as it is. ── */
+if (!db.prepare("SELECT 1 FROM meta WHERE key = 'switch_generation_8'").get()) {
+  db.prepare("UPDATE platforms SET generation = 8 WHERE slug = 'switch' AND generation = 9").run();
+  db.prepare("INSERT INTO meta (key, value) VALUES ('switch_generation_8', '1')").run();
+}

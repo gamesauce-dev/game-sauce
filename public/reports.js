@@ -18,7 +18,7 @@ function draw() {
   const { t } = ctx, T = data.totals, cp = data.cross_platform || { groups: [], by_generation: [] };
   if (!cp.by_generation.some((g) => g.gen === gen)) gen = cp.by_generation[0]?.gen ?? null;
   const tile = (k, v) => `<div class="rp-tile"><b>${num(v)}</b><span>${esc(t(k))}</span></div>`;
-  const hist = (data.history || []).map((h) => ({ label: h.day.slice(5), count: h.all || 0 })).slice(-30);
+  const hist = (data.history || []).map((h) => ({ label: `${h.day.slice(8, 10)}-${h.day.slice(5, 7)}`, count: h.all || 0 })).slice(-30);
   const years = (data.years || []).map((y) => ({ label: y.label, count: y.count })).sort((a, b) => Number(a.label) - Number(b.label)).slice(-40);
   const card = (id, title, kind) => rankedCard({ id, title: t(title), rows: rows(kind), all: open.has(id), more: t('tap to show all'), less: t('show top 5'), empty: t('Nothing to show yet.') });
   root.innerHTML = `
@@ -30,7 +30,7 @@ function draw() {
       ${card('years', 'Games by release year', 'years')}
       ${stackedCard({ title: t('Completeness by platform'), note: t('the 14 biggest platforms; click a part of a bar to see those games'), of: t('of'), rows: data.completeness || [],
         segments: [{ key: 'complete', label: t('Complete') }, { key: 'no_cover', label: t('No cover') }, { key: 'no_desc', label: t('No description') }, { key: 'neither', label: t('Neither') }] })}
-      ${sameGameCard({ title: t('The same game on several platforms'), note: t('ROM library, shelves and Digital together; same console generation; for information'), groups: cp.groups, byGen: cp.by_generation, gen, all: open.has('same'),
+      ${sameGameCard({ title: t('The same game title across multiple platforms'), note: t('ROM library, shelves and Digital together; same console generation; for information'), groups: cp.groups, byGen: cp.by_generation, gen, all: open.has('same'),
         genLabel: (g) => t('Generation {n}', { n: g }), more: t('show all'), less: t('show fewer'), empty: t('No game turns up on more than one platform of a generation.'), check: t('Check a title'), checkHint: t('Type part of a game name') })}
       ${years.length > 1 ? columnsCard({ title: t('Release years, in order'), rows: years, note: t('the latest 40 years with games') }) : ''}
       ${columnsCard({ title: t('Collection size by day'), rows: hist, note: hist.length > 1 ? t('one reading a day') : t('One reading a day: the trend appears as the days pass.') })}

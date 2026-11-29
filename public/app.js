@@ -5131,7 +5131,7 @@ function renderDuplicates() {
         <button class="btn btn-sm" data-dup-hide="${gi}" title="Hide every copy except the suggested one (members will not see them either)">Hide others</button></div>
       <div class="dup-items">${grp.items.map((it) => `
         <div class="dup-item ${it.keep ? 'keep' : ''}" data-dup-open="${it.id}" title="Open this game">
-          <div class="dup-cover">${it.cover_url ? `<img loading="lazy" src="${esc(it.cover_url)}" alt="" />` : ''}</div>
+          <div class="dup-cover">${it.cover_url ? `<img loading="lazy" src="${esc(thumb(it.cover_url))}" alt="" />` : ''}</div>
           <button class="dup-keepbtn" data-dup-hide-one="${it.id}" title="Hide this copy (members will not see it either; you find it under Hidden in the Library)" aria-label="Hide this copy">${ICON.eyeOff}</button>
           <div class="dup-meta">
             <div class="dup-file">${esc(it.filename)}</div>

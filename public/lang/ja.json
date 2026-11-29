@@ -2027,7 +2027,7 @@
  "of": "/",
  "Complete": "完全",
  "Neither": "どちらもなし",
- "The same game on several platforms": "複数のプラットフォームにある同じゲーム",
+  "The same game title across multiple platforms": "複数のプラットフォームにある同じタイトルのゲーム",
  "Generation {n}": "第{n}世代",
  "show all": "すべて表示",
  "show fewer": "表示を減らす",

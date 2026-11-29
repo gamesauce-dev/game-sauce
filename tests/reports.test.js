@@ -68,7 +68,7 @@ test('Reports count the collection: totals, platforms, genres, years and complet
   assert.deepEqual(r.platforms.map((p) => p.count), [...r.platforms.map((p) => p.count)].sort((a, b) => b - a), 'ranked biggest first');
 });
 
-test('The same game on several platforms of one generation is listed; different generations are not', async () => {
+test('The same game title across multiple platforms of one generation is listed; different generations are not', async () => {
   rom('ps2', 'Prince of Persia: The Sands of Time');
   rom('gamecube', 'Prince of Persia - The Sands of Time (USA)');
   rom('xbox', 'The Prince of Persia Sands of Time');
@@ -147,4 +147,23 @@ test('The Reports tab is wired into Settings, with charts that need no library',
   const charts = read('public/charts.js');
   assert.ok(!/import .* from ['"]https?:/.test(charts) && !/cdn\./.test(charts), 'no outside library');
   for (const f of ['rankedCard', 'donutCard', 'stackedCard', 'columnsCard', 'sameGameCard']) assert.ok(charts.includes(`export function ${f}`), f);
+});
+
+test('The Nintendo Switch is generation 8: set once on an existing install, and an admin\'s later choice stays', async () => {
+  const { PLATFORMS } = await import('../src/lib/platforms.js');
+  assert.equal(PLATFORMS.find((p) => p.slug === 'switch').generation, 8);
+  assert.equal(PLATFORMS.find((p) => p.slug === 'switch2').generation, 9);
+  const of = () => db.prepare("SELECT generation FROM platforms WHERE slug = 'switch'").get().generation;
+  db.prepare("UPDATE platforms SET generation = 9 WHERE slug = 'switch'").run();   // as an install made before this has it
+  db.prepare("DELETE FROM meta WHERE key = 'switch_generation_8'").run();
+  await import('../src/migrations.js?upgrade');
+  assert.equal(of(), 8);
+  db.prepare("UPDATE platforms SET generation = 9 WHERE slug = 'switch'").run();   // an admin's own choice afterwards
+  await import('../src/migrations.js?restart');
+  assert.equal(of(), 9);
+});
+
+test('Collection size by day puts the day before the month under each bar', () => {
+  const js = fs.readFileSync(new URL('../public/reports.js', import.meta.url), 'utf8');
+  assert.ok(js.includes('label: `${h.day.slice(8, 10)}-${h.day.slice(5, 7)}`'));
 });
