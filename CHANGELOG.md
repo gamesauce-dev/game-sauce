@@ -6,6 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Changed
 
+- **More of the app is translated** in all seven languages, after a screen-by-screen check: the Missing files filter, the WebP before-and-after and conversion list, filter hover text in the Digital and Physical libraries, game counts, bulk actions, parts of Big Screen (button hints, game facts and Steam games), the Steam logo settings and several error messages, including "Invalid username or password". When several games are hidden at once, the message now reads "Now hidden: 3 ROMs".
 - **Docker's `latest` image is now the newest release.** It was rebuilt on every change to the `main` branch; those builds are now tagged `main`. If you want to keep getting unreleased builds, change your image to `:main`. Until the next release, `latest` stays on the last build made before this change.
 - **Sources page.** Add a folder is now a wide, shallow panel between the explanation and your list of folders, in both looks, and the list uses the full width. In the Modern look its buttons show words. "Folder renamed or moved?" is now "Folder moved?" and "Use this folder" in the folder list is now "Use folder". Disable, Enable, the last scan line and the scan results are now translated too.
 - **Duplicate finder.** Each copy now shows its whole cover at the size of the Library's comfortable grid, with the file details underneath.

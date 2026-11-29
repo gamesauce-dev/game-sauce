@@ -66,7 +66,8 @@ export function attachBulk({ view, grid, tile, keyOf, allKeys, remove, reload, c
         b.disabled = true;
         try {
           const done = await marks[field](keys, value), s = done === 1 ? '' : 's';
-          ctx.toast(act === 'fav-on' ? `${n(done)} ${noun}${s} added to your favourites` : act === 'fav-off' ? `${n(done)} ${noun}${s} removed from your favourites` : act === 'hide' ? `${n(done)} ${noun}${s} hidden` : `${n(done)} ${noun}${s} shown again`);
+          const what = done === 1 ? t(`1 ${noun}`) : `${n(done)} ${t(`${noun}${s}`)}`;
+          ctx.toast(act === 'fav-on' ? t('{what} added to your favourites', { what }) : act === 'fav-off' ? t('{what} removed from your favourites', { what }) : act === 'hide' ? t('Now hidden: {what}', { what }) : t('{what} shown again', { what }));
           picked.clear(); await reload();
         } catch (err) { ctx.toast(err.message, true); }
         paint();

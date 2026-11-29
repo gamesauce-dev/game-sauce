@@ -66,6 +66,9 @@ let activeSettingsModule = null; // which Settings tile is open (declared early:
 const NAV_KEY = 'gamesauce_nav';
 const NAV_FIELDS = ['platform', 'extraPlatforms', 'q', 'sort', 'density', 'tag', 'genre', 'favorite', 'source', 'sourceName',
   'missing', 'hidden', 'orphan', 'locked', 'unmatched', 'datStatus', 'cover', 'matched', 'incl', 'age'];
+/** "1 game" or "12 games", in the page's language. */
+const gameCount = (count) => (count === 1 ? t('1 game') : `${count} ${t('games')}`);
+
 function saveNav() {
   try {
     const snap = { view: state.view, settingsModule: activeSettingsModule, toolsModule: activeToolsModule };
@@ -761,13 +764,15 @@ async function loadLibrary() {
     requestAnimationFrame(() => { grid.scrollTop = keepTop; });
   }
 
+  const one = data.total === 1, count = data.total;
+  const matching = (what) => (state.q ? t('{what} matching “{query}”', { what, query: state.q }) : what);
   $('#result-count').textContent = lockedOnly
-    ? `${data.total} locked game${data.total === 1 ? '' : 's'}${state.q ? ` matching “${state.q}”` : ''}`
+    ? matching(one ? t('1 locked game') : t('{count} locked games', { count }))
     : state.orphan
-    ? `${data.total} orphaned ROM${data.total === 1 ? '' : 's'} (no valid source)`
+    ? (one ? t('1 orphaned ROM (no valid source)') : t('{count} orphaned ROMs (no valid source)', { count }))
     : state.unmatched
-      ? `${data.total} unmatched ROM${data.total === 1 ? '' : 's'} (no provider hit yet)`
-      : `${data.total} ${data.total === 1 ? 'ROM' : 'ROMs'}${state.q ? ` matching “${state.q}”` : ''}`;
+      ? (one ? t('1 unmatched ROM (no provider hit yet)') : t('{count} unmatched ROMs (no provider hit yet)', { count }))
+      : matching(one ? t('1 ROM') : `${count} ${t('ROMs')}`);
   $('#empty').classList.toggle('hidden', data.items.length > 0);
 
   activeFilterChips();
@@ -3644,7 +3649,7 @@ async function loadCollections() {
       <div class="collection-covers">${[0, 1, 2, 3].map((i) => (c.covers || [])[i] ? `<img loading="lazy" src="${esc(c.covers[i])}" alt="" />` : '<i></i>').join('')}</div>
       <div class="collection-name">${esc(c.name)}</div>
       <div class="collection-desc">${esc(c.description || 'No description')}</div>
-      <div class="collection-count">${c.count ? `${c.count} ${c.count === 1 ? 'game' : 'games'} →` : 'No games yet →'}</div>
+      <div class="collection-count">${c.count ? `${gameCount(c.count)} →` : 'No games yet →'}</div>
     </div>
   `).join('') : '<div class="empty"><h2>No collections yet</h2><p>Group ROMs into sets like “Co-op nights”.</p></div>';
 
@@ -3661,7 +3666,7 @@ async function openCollection(id) {
   $('#drawer-body').innerHTML = `
     <h2 class="detail-title">${esc(c.name)}</h2>
     <p class="detail-desc">${esc(c.description || '')}</p>
-    <div class="section-label">${c.items.length} ${c.items.length === 1 ? 'game' : 'games'}</div>
+    <div class="section-label">${gameCount(c.items.length)}</div>
     <div class="results">
       ${c.items.map((r) => `
         <div style="display:flex;gap:6px;align-items:stretch;margin-bottom:4px">
@@ -3748,7 +3753,7 @@ async function openAddToCollection(romIds, label) {
     list.innerHTML = items.length ? items.map((c) => `
       <button class="result-row ok" data-addcoll="${c.id}" data-in="${member.has(c.id) ? 1 : 0}" title="${member.has(c.id) ? 'Already in this collection: click to remove it' : 'Add to this collection'}">
         <span class="status"></span>
-        <span class="name">${esc(c.name)} <span class="note">· ${c.count} ${c.count === 1 ? 'game' : 'games'}</span></span>
+        <span class="name">${esc(c.name)} <span class="note">· ${gameCount(c.count)}</span></span>
         <span class="note">${member.has(c.id) ? '✓ in · remove' : 'add'}</span>
       </button>`).join('')
       : '<div class="side-empty">No collections yet — create one with the button below.</div>';

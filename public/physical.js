@@ -138,7 +138,7 @@ function watchJob(job) {
 function renderHeading(total) {
   const box = $('#ph-heading'); if (!box) return;
   if (!S.counts.total) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-  const cache = window.__platformsCache || [], count = `${n(total)} ${total === 1 ? 'game' : 'games'}`;
+  const cache = window.__platformsCache || [], count = total === 1 ? t('1 game') : `${n(total)} ${t('games')}`;
   box.classList.remove('hidden');
   if (!S.picked.length) { box.innerHTML = `<span class="lib-dot" style="background:var(--accent)"></span><h2>All platforms</h2><span class="lib-total">${count}</span>`; return; }
   const row = (s) => cache.find((x) => x.slug === s) || platOf(s);

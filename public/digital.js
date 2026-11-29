@@ -216,7 +216,7 @@ function renderHeading() {
   const box = $('#dg-heading'); if (!box) return;
   if (!dg.info.stores?.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
   box.classList.remove('hidden');
-  const count = `${n(dg.total)} ${dg.total === 1 ? 'game' : 'games'}`;
+  const count = dg.total === 1 ? t('1 game') : `${n(dg.total)} ${t('games')}`;
   const steamOnly = dg.items.length > 0 && dg.items.every((g) => g.store === 'steam');
   const asOf = dg.info.steam?.last_sync ? new Date(dg.info.steam.last_sync.replace(' ', 'T') + 'Z') : null;
   const hours = steamOnly && dg.hours ? `<span class="lib-total" title="Hours played are as of the last time you pressed Refresh${asOf ? ' (' + asOf.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + asOf.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + ')' : ''}. Press it again to update them.">${n(dg.hours)} h played</span>` : '';

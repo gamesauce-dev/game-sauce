@@ -357,7 +357,7 @@ test('Emulators: Save to vault and Download are icons in Modern', () => {
 test('Collection picker: New collection and Create are icons; counts read correctly and are not cut off', () => {
   const js = read('public/modern.js'), app = read('public/app.js');
   assert.ok(js.includes("['#addcoll-new', 'add-collection']")); assert.ok(js.includes('#collection-create'));
-  assert.match(app, /\$\{c\.count === 1 \? 'game' : 'games'\}/);
+  assert.ok(app.includes("const gameCount = (count) => (count === 1 ? t('1 game') : `${count} ${t('games')}`);") && app.includes('gameCount(c.count)'), 'one game, several games, in every language');
   assert.match(app, /✓ in · remove/);
 });
 

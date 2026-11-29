@@ -4,6 +4,7 @@
 //   game       a menu on the left (Play, Favourite, Add to Collection, Broken, Hide), the cover, and the details.
 // On top of those: the collection chooser, a keyboard to type a name with the pad, and a question (hide from everyone?).
 // The pad is read by public/gamepad.js, which sends what was pressed to this layer as a 'cv-pad' event (the same way the cover carousel is driven).
+import { t as tr } from './i18n.js';
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -96,9 +97,9 @@ export function gameMenu(g, playOnly = false) {   // a play-only account cannot 
 
 /** A Steam game from the Digital Library, shaped like a Library game so the wheel, the cross bar and the game page can show it. Only the ones with the play button switched on are listed. */
 export function steamGame(d) {
-  const hours = d.hours ? `${Number(d.hours).toLocaleString()} hours played` : 'Not played yet';
-  const last = d.last_played ? ` · last played ${new Date(d.last_played * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : '';
-  return { id: 'steam:' + d.app_id, steam: true, app_id: String(d.app_id), title: d.name, sort_title: d.name, platform: 'steam', platform_name: d.hours ? `${Number(d.hours).toLocaleString()} h` : 'Unplayed', platform_accent: '#1b6aa5', genre: 'Steam', cover_url: d.cover_url || '', favorite: Boolean(d.favourite), launch_url: d.launch_url || '', description: `${hours}${last}. Starts in Steam on this PC.`, playable: false, release_year: null };
+  const hours = d.hours ? tr('{hours} hours played', { hours: Number(d.hours).toLocaleString() }) : tr('Not played yet');
+  const last = d.last_played ? ` · ${tr('last played {date}', { date: new Date(d.last_played * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) })}` : '';
+  return { id: 'steam:' + d.app_id, steam: true, app_id: String(d.app_id), title: d.name, sort_title: d.name, platform: 'steam', platform_name: d.hours ? `${Number(d.hours).toLocaleString()} h` : 'Unplayed', platform_accent: '#1b6aa5', genre: 'Steam', cover_url: d.cover_url || '', favorite: Boolean(d.favourite), launch_url: d.launch_url || '', description: `${hours}${last}. ${tr('Starts in Steam on this PC.')}`, playable: false, release_year: null };
 }
 
 /** The on-screen keyboard (to name a collection with the pad), and how the pad moves over it. Pure, so it can be tested. */
@@ -176,7 +177,7 @@ export function openBigScreen(host) {
   const hint = (b, t) => `<span><i data-k="${b}">${b}</i>${t}</span>`;
   const paintHints = () => {
     const h = {
-      platforms: [hint('A', 'Select'), st.level === 1 ? hint('B', 'Back') : (host.kiosk ? '' : hint('B', 'Close'))],
+      platforms: [hint('A', 'Choose'), st.level === 1 ? hint('B', 'Back') : (host.kiosk ? '' : hint('B', 'Close'))],
       games: [hint('A', 'Open'), hint('B', 'Back'), hint('LB RB', 'Jump by letter'), hint('X', 'Play in browser'), hint('Y', 'Play on this PC')],
       game: [hint('A', 'Choose'), hint('B', 'Back'), hint('LB RB', 'Previous / next game'), hint('X', 'Play in browser'), hint('Y', 'Play on this PC')],
       pick: [hint('A', 'Add / remove'), hint('B', 'Done')],
@@ -267,7 +268,7 @@ export function openBigScreen(host) {
     if (st.steamCount > 0) peek({ kind: 'steam' }).then((g) => { const host_ = $('[data-mos="steam"]'); if (!host_ || !g.length) return; host_.innerHTML = mosaic(g.slice(0, 4).map((x) => x.cover_url)); }).catch(() => {});
     if (st.favCount > 0) peek({ kind: 'fav' }).then((g) => { const host_ = $('[data-mos="fav"]'); if (!host_ || !g.length) return; host_.innerHTML = mosaic(g.slice(0, 4).map((x) => x.cover_url)); }).catch(() => {});
   };
-  const plural = (n, w) => `${Number(n).toLocaleString()} ${w}${n === 1 ? '' : 's'}`;
+  const plural = (n, w) => (Number(n) === 1 ? tr(`1 ${w}`) : `${Number(n).toLocaleString()} ${tr(`${w}s`)}`);
   let heroTimer = 0;
   // A row that fits on the screen is centred as a whole (Favourites and Collections, a family with few platforms); a longer row keeps the chosen tile in the middle.
   const placeRail = (rail, idx) => { if (!rail) return; const tile = rail.querySelector('.bs-ptile'); const w = rail.parentElement.clientWidth, tw = tile?.offsetWidth || 0, step = tw + parseFloat(getComputedStyle(rail).gap || 0), total = rail.scrollWidth; rail.style.transform = `translateX(${Math.round(total > 0 && total <= w ? (w - total) / 2 : w / 2 - (idx * step + tw / 2))}px)`; };
@@ -414,13 +415,13 @@ export function openBigScreen(host) {
     }
     list.innerHTML = rows; list.classList.toggle('more', start + BL_ROWS < n);
     const g = game(), pic = g.media?.screenshot ? `/api/roms/${g.id}/media/screenshot` : (gameBackdrop(g) || '');
-    const chips = [g.genre, g.release_year && String(g.release_year), g.players && `${g.players} player${String(g.players) === '1' ? '' : 's'}`, g.rating && `Rated ${g.rating}`].filter(Boolean);
+    const chips = [g.genre, g.release_year && String(g.release_year), g.players && (String(g.players) === '1' ? tr('1 player') : `${g.players} ${tr('players')}`), g.rating && tr('Rated {rating}', { rating: g.rating })].filter(Boolean);
     const extras = [g.has_video && 'Video', g.manual_url && 'Manual'].filter(Boolean);
     $('#bs-bl-prev').innerHTML = `<div class="bs-bl-shot${pic ? '' : ' cover'}">${pic || g.cover_url ? `<img src="${esc(pic || g.cover_url)}" alt="" onerror="this.remove()" />` : ''}</div>
       <div class="bs-bl-desc" id="bs-bl-scroll"><p id="bs-bl-scrollin">${esc(g.description || 'No description yet.')}</p></div>
       <div class="bs-bl-foot"><span class="bs-bl-chips">${[...chips, ...extras].map((c) => `<i>${esc(c)}</i>`).join('')}</span></div>`;
     autoScroll('#bs-bl-scroll', '#bs-bl-scrollin');
-    $('#bs-pos').textContent = `${(st.gi + 1).toLocaleString()} of ${n.toLocaleString()}`;
+    $('#bs-pos').textContent = `${(st.gi + 1).toLocaleString()} ${tr('of')} ${n.toLocaleString()}`;
     root.style.setProperty('--ac', gameAccent(g));
     clearTimeout(st.bgT); st.bgT = setTimeout(() => { const art = gameBackdrop(g); if (root && st.screen === 'games' && game() === g) setBackdrop(art || g.cover_url, gameAccent(g), Boolean(art)); }, 140);
     // a game with a video plays it in the picture's place once the highlight has rested a moment (without sound: the list is for browsing); it fades in over the screenshot
@@ -509,7 +510,7 @@ export function openBigScreen(host) {
       el.style.transform = `translate(-50%, calc(-50% + ${xmY(d)}em))`; el.style.opacity = on ? 1 : String(Math.max(0.3, d < 0 ? 0.85 : 0.9 - (d - 1) * 0.13));
     }
     const g = game(), plat = st.plats.find((p) => p.slug === g.platform), sub = [g.release_year, g.publisher || g.developer].filter(Boolean).join('  ·  ');
-    $('#xm-info').innerHTML = `<b>${esc(g.title)}${g.broken ? ' <em class="xm-flag">Issues</em>' : ''}</b><small>${esc(sub)}</small><small>${(st.gi + 1).toLocaleString()} of ${n.toLocaleString()}</small><i class="xm-badge">${esc(plat?.short_name || g.platform_name || '')}</i>`;
+    $('#xm-info').innerHTML = `<b>${esc(g.title)}${g.broken ? ' <em class="xm-flag">Issues</em>' : ''}</b><small>${esc(sub)}</small><small>${(st.gi + 1).toLocaleString()} ${tr('of')} ${n.toLocaleString()}</small><i class="xm-badge">${esc(plat?.short_name || g.platform_name || '')}</i>`;
     root.style.setProperty('--ac', gameAccent(g));
     // a game with a video plays it beside the picture once the highlight has rested a moment (without sound: the list is for browsing)
     const box = $('#xm-vid'); clearTimeout(st.vidT); box.classList.remove('on'); box.textContent = '';
@@ -612,7 +613,7 @@ export function openBigScreen(host) {
       el.style.transform = `translateY(calc(-50% + ${s.y}em)) scale(${s.scale})`; el.style.opacity = s.opacity; el.style.zIndex = 10 - Math.abs(i - st.gi); el.classList.toggle('on', i === st.gi);
     }
     const here = letter(st.games[st.gi]); for (const b of $('#bs-az')?.children || []) b.classList.toggle('on', b.dataset.l === here);
-    const g = game(); $('#bs-pos').textContent = `${(st.gi + 1).toLocaleString()} of ${n.toLocaleString()}`;
+    const g = game(); $('#bs-pos').textContent = `${(st.gi + 1).toLocaleString()} ${tr('of')} ${n.toLocaleString()}`;
     root.style.setProperty('--ac', gameAccent(g));
     clearTimeout(st.bgT); st.bgT = setTimeout(() => { const art = gameBackdrop(g); if (root && st.screen === 'games' && game() === g) setBackdrop(art || g.cover_url, gameAccent(g), Boolean(art)); }, 140);   // the picture follows when the wheel settles
   };
@@ -632,7 +633,7 @@ export function openBigScreen(host) {
     useTheme(g.platform); st.screen = 'game'; st.mi = 0; st.vPaused = false; $('#bs-crumb').textContent = st.src?.kind === 'platform' ? (st.src.name || '') : `${st.src?.name || ''} · ${g.platform_name || ''}`; paintHints();
     const art = gameBackdrop(g); setBackdrop(art || null, gameAccent(g), Boolean(art));
     const shot = g.media?.screenshot ? `/api/roms/${g.id}/media/screenshot` : '';
-    const facts = [g.release_year && String(g.release_year), g.players && `${g.players} player${String(g.players) === '1' ? '' : 's'}`, g.rating && `Rated ${g.rating}`, g.developer, g.publisher && g.publisher !== g.developer ? g.publisher : '', g.region].filter(Boolean);
+    const facts = [g.release_year && String(g.release_year), g.players && (String(g.players) === '1' ? tr('1 player') : `${g.players} ${tr('players')}`), g.rating && tr('Rated {rating}', { rating: g.rating }), g.developer, g.publisher && g.publisher !== g.developer ? g.publisher : '', g.region].filter(Boolean);
     $('#bs-main').innerHTML = `<div class="bs-game${g.broken ? ' is-broken' : ''}">
       <div class="bs-leftbg" aria-hidden="true">${g.cover_url ? `<i style="background-image:url('${esc(g.cover_url)}')"></i>` : ''}</div>
       <nav class="bs-menu" id="bs-menu" aria-label="${esc(g.title)}"></nav>
