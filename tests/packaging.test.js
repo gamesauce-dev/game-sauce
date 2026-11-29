@@ -23,6 +23,19 @@ test('the Unraid template matches the Docker image: same image, port and folders
   const raw = 'https://raw.githubusercontent.com/gamesauce-dev/game-sauce/main/';
   for (const tag of ['TemplateURL', 'Icon']) { const u = new RegExp(`<${tag}>([^<]+)</${tag}>`).exec(xml)[1]; assert.ok(u.startsWith(raw) && exists(u.slice(raw.length)), `${tag} points at a file in the repo`); }
   assert.ok(read('docs/UNRAID.md').includes('install/unraid/game-sauce.xml'));
+  // Community Apps reads ca_profile.xml from the root of the repository and wants a Profile in it.
+  const profile = read('ca_profile.xml');
+  assert.match(profile, /<CommunityApplications>[\s\S]*<Profile>\s*\S[\s\S]*<\/Profile>[\s\S]*<\/CommunityApplications>\s*$/);
+  const picture = /<Icon>([^<]+)<\/Icon>/.exec(profile)[1];
+  assert.ok(picture.startsWith(raw) && exists(picture.slice(raw.length)), 'the profile icon points at a file in the repo');
+});
+
+test('Docker "latest" is the newest release: a push to main publishes "main" instead', () => {
+  const yml = read('.github/workflows/docker.yml');
+  assert.match(yml, /flavor: latest=false/);
+  assert.match(yml, /type=raw,value=latest,enable=\$\{\{ startsWith\(github\.ref, 'refs\/tags\/v'\) && !contains\(github\.ref_name, '-'\) \}\}/);
+  assert.match(yml, /type=raw,value=main,enable=\{\{is_default_branch\}\}/);
+  assert.equal((yml.match(/value=latest/g) || []).length, 1);
 });
 
 test('the release workflow builds the four downloads on their own runners, checks the tag, and publishes with checksums', () => {

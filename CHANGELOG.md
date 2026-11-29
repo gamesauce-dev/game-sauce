@@ -6,6 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Changed
 
+- **Docker's `latest` image is now the newest release.** It was rebuilt on every change to the `main` branch; those builds are now tagged `main`. If you want to keep getting unreleased builds, change your image to `:main`. Until the next release, `latest` stays on the last build made before this change.
 - **Sources page.** Add a folder is now a wide, shallow panel between the explanation and your list of folders, in both looks, and the list uses the full width. In the Modern look its buttons show words. "Folder renamed or moved?" is now "Folder moved?" and "Use this folder" in the folder list is now "Use folder". Disable, Enable, the last scan line and the scan results are now translated too.
 - **Duplicate finder.** Each copy now shows its whole cover at the size of the Library's comfortable grid, with the file details underneath.
 - **Reports & stats.** "Collection size by day" shows the day before the month, and "The same game on several platforms" is now "The same game title across multiple platforms".

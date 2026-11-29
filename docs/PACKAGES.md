@@ -13,7 +13,7 @@ It writes `install/packages/winget/<version>/`, `install/packages/scoop/game-sau
 | Windows | **winget** | the desktop app (installs for you only) | a pull request to `microsoft/winget-pkgs` |
 | Windows | **Scoop** | the portable download | your own bucket repository |
 | Apple Silicon Mac | **Homebrew** | the desktop app | your own tap repository |
-| Unraid | **Community Applications** | the Docker image | the Unraid forum's submission thread |
+| Unraid | **Community Applications** | the Docker image | the web form at <https://ca.unraid.net/submit> |
 
 ## winget
 
@@ -48,7 +48,19 @@ The cask clears the "downloaded from the internet" mark after installing, becaus
 
 ## Unraid Community Applications
 
-The template is `install/unraid/game-sauce.xml` and already works by hand (see [UNRAID.md](UNRAID.md)). To be listed in the Community Applications store, post it in the *Application submission* thread of the Unraid forum (Community Applications section), with a support thread of your own for the app; the maintainers add it after a check.
+The template is `install/unraid/game-sauce.xml` and can be added by hand (see [UNRAID.md](UNRAID.md)). `ca_profile.xml` at the root of the repository describes its publisher, and `install/unraid/icon.png` is the icon for both (made from `public/logo.svg`: make it again if the logo changes). Neither the template nor the app is listed in Community Applications yet.
+
+Unraid's pages were read on 28 November 2026; check them again before submitting. Their starter project keeps templates in a `templates/` folder. The pages read do not say whether a template may sit elsewhere inside an app's own repository, as ours does, so the form's **Validate** and **Scan** steps are the test.
+
+Before submitting:
+
+1. Merge these files into `main`: the template and profile point at the files there.
+2. Know what the template installs: the `latest` image, which is the newest release. Pushes to `main` publish the `main` image instead. (`latest` moves with the next version tag; until the first one after this change it stays on the last build of `main` made before it.)
+3. Try a fresh install and an update on a real Unraid server.
+4. Make a support thread on the Unraid forum, then put its address in the template's `<Support>` and in `ca_profile.xml` as `<Forum>`.
+5. Turn on two-factor sign-in on GitHub. Unraid's policy asks for it, and for you to tell them it is on.
+
+Then submit the repository at <https://ca.unraid.net/submit>. After it is listed, do not rename or move the GitHub account or the repository: Unraid's policy says that can get the app removed. Once it is listed, update the line in [UNRAID.md](UNRAID.md) that says it is not.
 
 ## Linux
 

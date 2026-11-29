@@ -1,8 +1,10 @@
 name: Docker image
 
 # Builds the image and publishes it to GitHub Container Registry:
-#   ghcr.io/gamesauce-dev/game-sauce:latest   (every push to main)
+#   ghcr.io/gamesauce-dev/game-sauce:main     (every push to main: not released, for testing)
 #   ghcr.io/gamesauce-dev/game-sauce:vX.Y.Z   (every version tag, e.g. v0.1.1)
+#   ghcr.io/gamesauce-dev/game-sauce:latest   (the newest release: moved by a version tag with no "-" in it, never by main)
+# Each build is also tagged with its short commit id.
 # The published image is multi-architecture: linux/amd64 (PCs, servers, Proxmox VMs) and
 # linux/arm64 (Raspberry Pi 4/5, Apple-silicon and other ARM servers). The ARM half is built
 # with QEMU emulation, so a push takes a few minutes longer than amd64 alone.
@@ -36,8 +38,10 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
+          flavor: latest=false   # "latest" moves only where the line below says so
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
+            type=raw,value=main,enable={{is_default_branch}}
             type=ref,event=tag
             type=sha,prefix=
       - uses: docker/build-push-action@v6

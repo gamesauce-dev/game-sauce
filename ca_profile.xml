@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommunityApplications>
+  <Profile>game-sauce is a self-hosted game library for your household. This repository holds the game-sauce app itself and its one Unraid template (install/unraid/game-sauce.xml). Report a problem on the project's GitHub issues page: https://github.com/gamesauce-dev/game-sauce/issues</Profile>
+  <Icon>https://raw.githubusercontent.com/gamesauce-dev/game-sauce/main/install/unraid/icon.png</Icon>
+  <WebPage>https://gamesauce.app</WebPage>
+</CommunityApplications>
