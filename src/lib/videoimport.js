@@ -109,7 +109,7 @@ export async function previewVideoImport(user, opts) {
   return {
     mode: opts.mode, scanned: scan.scanned, games: plan.games, matched: plan.matched, will: plan.will, skipped: plan.skipped,
     unmatched: plan.unmatched, unmatched_total: plan.unmatched_total, unknown_platforms: plan.unknown_platforms,
-    unsupported_videos: plan.unsupported_videos, unsupported_list: plan.unsupported_list, seen: plan.seen, links: scan.links || [],
+    unsupported_videos: plan.unsupported_videos, unsupported_list: plan.unsupported_list, seen: plan.seen, links: scan.links || [], skipped_video_folders: scan.videoFolders || 0,
     replacing: plan.items.filter((b) => b.replacing).length,
     ...spaceFor(files, opts.mode === 'move'),
     not_removable: opts.mode === 'move' ? notRemovable(files) : 0
@@ -162,7 +162,7 @@ export async function startVideoImport(user, opts) {
   if (opts.replace && opts.confirm_replace !== true) throw bad('Confirm that videos you replace may be removed from the video folder.');
   if (job.running) throw bad('Videos are already being added. Wait for that to finish.', 409);
   requireFolder();
-  const { plan } = await planImport(Number(user.id), { ...opts, admin });
+  const { plan } = await planImport(Number(user.id), { ...opts, admin }, { fresh: true });   // what is in the folder now, not what an earlier look saw
   if (job.running) throw bad('Videos are already being added. Wait for that to finish.', 409);
   const space = spaceFor(plan.items.map((b) => b.entry.file), move);
   if (!space.fits) throw bad('There is not enough room in the video folder for these videos. Free some space, or choose another video folder.', 409);

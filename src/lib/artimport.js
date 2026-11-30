@@ -31,7 +31,7 @@ import { titleKey as videoTitleKey } from './emumovies.js';
 import { setRomFile } from './romfiles.js';
 import { visibleSql } from './visibility.js';
 import { saveCover } from './storage.js';
-import { resolveVideoPath, fileThere } from './videostore.js';
+import { resolveVideoPath, fileThere, NOTE_NAME } from './videostore.js';
 
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 // Videos a browser can play. Other formats (avi, mkv, flv...) are not played, so they are only counted and the person is told to convert them first.
@@ -196,10 +196,12 @@ const CACHE_MS = 5 * 60 * 1000;
 async function walk(root, force = null) {
   const files = []; let scanned = 0;
   const ignored = new Map(), links = [];   // folders with pictures nobody could place, and links that were not followed
+  let videoFolders = 0;   // game-sauce's own video folders, which are never read, by whatever path they are reached
   const go = async (dir, depth, segs) => {
     if (depth > MAX_DEPTH || scanned > MAX_FILES) return;
     let items;
     try { items = await fsp.readdir(dir, { withFileTypes: true }); } catch { return; }
+    if (items.some((it) => it.name === NOTE_NAME)) { videoFolders++; return; }
     for (const it of items) {
       if (it.name.startsWith('.')) continue;
       if (it.isSymbolicLink()) { if (links.length < 20) links.push(segs.slice(1).concat(it.name).join(' / ')); continue; }   // never follow a link out of the folder
@@ -208,7 +210,7 @@ async function walk(root, force = null) {
     }
   };
   await go(root, 0, [path.basename(root).toLowerCase()]);   // the chosen folder's own name counts too (so a platform folder can be chosen on its own)
-  return { files, scanned, ignored: [...ignored].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([folder, count]) => ({ folder, count })), links };
+  return { files, scanned, ignored: [...ignored].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([folder, count]) => ({ folder, count })), links, videoFolders };
 }
 
 /** Everything useful under one of the listed folders. Remembered for a few minutes so a preview and the import that follows do not scan twice. */
@@ -220,8 +222,8 @@ export async function scanArtFolder(folder, { fresh = false, force = null } = {}
   if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.result;
   let ok = false; try { ok = (await fsp.stat(listed)).isDirectory(); } catch { /* missing */ }
   if (!ok) throw Object.assign(new Error('That folder is not available on the server right now.'), { status: 400 });
-  const { files, scanned, ignored, links } = await walk(listed, force);
-  const result = { files, scanned, ignored, links };
+  const { files, scanned, ignored, links, videoFolders } = await walk(listed, force);
+  const result = { files, scanned, ignored, links, videoFolders };
   scanCache.set(ckey, { at: Date.now(), result });
   return result;
 }

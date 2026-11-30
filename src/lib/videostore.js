@@ -68,6 +68,21 @@ function folderId() {
   return id;
 }
 
+/**
+ * True when a file sits in a video folder reached by a path the app does not know as its own: the same share mounted twice, a linked folder, another install's folder.
+ * The note says so whatever the path. Two connections to one share may not agree on a file's number, so comparing files cannot be relied on for this.
+ * The folder in use and the default one are known by their paths: older downloads are sorted from inside them.
+ */
+export function inAnotherPathToAVideoFolder(file) {
+  const abs = path.resolve(file);
+  if (isInside(abs, videoRoot()) || isInside(abs, defaultVideoRoot())) return false;
+  for (let dir = path.dirname(abs); ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, NOTE_NAME))) return true;
+    if (dir === path.dirname(dir)) return false;
+  }
+}
+export const PROTECTED = 'that file is in a game-sauce video folder, so it was left where it is';
+
 /** True when the video folder is the real one and can be used. The default folder is set up on first use; a chosen one only when it is chosen. */
 export function folderAvailable() {
   const root = videoRoot(), id = folderId();
@@ -192,6 +207,7 @@ async function checkedCopy(source, dest) {
  */
 export async function addVideoFile({ source, platform, kind, key, ext, move = false, record, keepSource = () => false }) {
   requireFolder();
+  if (move && inAnotherPathToAVideoFolder(source)) throw new Error(PROTECTED);
   const bytes = (await fsp.stat(source)).size;
   const place = await placeFor({ platform, kind, key, ext, source });
   if (path.resolve(source) === path.resolve(place.abs)) throw new Error('that file is already the one in the video folder');
@@ -221,7 +237,10 @@ export async function addVideoFile({ source, platform, kind, key, ext, move = fa
     throw err;
   }
   let removed = false, left = '';
-  if (move && !keepSource()) {
+  // Asked again at the moment of removing: copying takes time. And a file a record keeps by its place in the folder is that record's video, not an original.
+  const kept = () => keepSource() || (isInside(source, videoRoot()) && inUse(path.relative(videoRoot(), path.resolve(source)).split(path.sep).join('/')));
+  if (move && inAnotherPathToAVideoFolder(source)) left = PROTECTED;
+  else if (move && !kept()) {
     try { await fsp.unlink(source); removed = true; }
     catch (err) { left = err.code === 'EACCES' || err.code === 'EPERM' || err.code === 'EROFS' ? 'game-sauce has no permission to remove it' : 'it could not be removed'; }
   }

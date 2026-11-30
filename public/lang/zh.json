@@ -2841,5 +2841,7 @@
  "Choose which videos to bring in.": "请选择要移入的视频。",
  "Confirm that the videos may be removed from the folders they are in now.": "请确认可以从视频当前所在的文件夹中删除它们。",
  "Choose Move or Copy.": "请选择“移动”或“复制”。",
- "this game has a video already": "该游戏已有视频"
+ "this game has a video already": "该游戏已有视频",
+ "Video folders of game-sauce that were left out of this search: {a}.": "本次搜索中排除的 game-sauce 视频文件夹：{a}。",
+ "that file is in a game-sauce video folder, so it was left where it is": "该文件位于 game-sauce 视频文件夹中，因此保留在原处"
 }

@@ -261,3 +261,37 @@ test('a file reached by a second path to the video folder is never removed as an
   } finally { fs.rmSync(alias, { recursive: true, force: true }); }
   assert.equal(await plays(), 'PLAY');
 });
+
+// A second connection to one share can give the same file another number, so only the note can be relied on: these stand-ins are different files.
+test('a folder carrying the video folder note is never searched, and nothing in it is removed by a move, whatever its path', async () => {
+  const elsewhere = path.join(PACK, 'mounted-again');
+  write(path.join(elsewhere, NOTE), 'note');
+  const inside = write(path.join(elsewhere, 'videos', 'snes', 'Folder Game.mp4'), mp4('ONLY COPY'));
+  const r = await post('/api/video-library/import', { folder: PACK, mode: 'move' });
+  assert.equal(r.body.will.video || 0, 0); assert.equal(r.body.skipped_video_folders, 1);
+  const job = await add({ mode: 'move', replace: true });
+  assert.equal(job.added.video, 0); assert.ok(fs.existsSync(inside));
+  db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source) VALUES ('snes', 'folder game', ?, 33, 'folder')").run(inside);   // an older linked record that points into it
+  await post('/api/video-library/adopt', { group: 'linked', mode: 'move', confirm_move: true, apply: true });
+  const moved = await finished();
+  assert.equal(moved.added.video, 0); assert.equal(moved.failed, 1); assert.match(moved.failures[0].reason, /left where it is/);
+  assert.ok(fs.existsSync(inside)); assert.equal(row().path, inside);
+  await post('/api/video-library/adopt', { group: 'linked', mode: 'copy', apply: true });
+  assert.equal((await finished()).added.video, 1, 'a copy removes nothing, so it is allowed');
+  assert.ok(fs.existsSync(inside));
+});
+
+test('a listed folder that is itself a video folder offers nothing', async () => {
+  inPack(); write(path.join(PACK, NOTE), 'note');
+  const r = await post('/api/video-library/import', { folder: PACK, mode: 'move' });
+  assert.equal(r.body.scanned, 0); assert.equal(r.body.skipped_video_folders, 1);
+});
+
+test('an older record pointing at a file another record keeps in the folder does not take it away', async () => {
+  inPack(); await add();
+  db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source) VALUES ('snes', 'twin game', ?, 1, 'screenscraper')").run(path.join(DEFAULT, ...IN_FOLDER.split('/')));
+  await post('/api/video-library/adopt', { group: 'downloads', apply: true });
+  const job = await finished();
+  assert.equal(job.added.video, 1, JSON.stringify(job));
+  assert.equal(await plays(), 'PLAY', 'the first game still has its file');
+});

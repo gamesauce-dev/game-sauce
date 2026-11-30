@@ -2841,5 +2841,7 @@
  "Choose which videos to bring in.": "Elija qué vídeos traer.",
  "Confirm that the videos may be removed from the folders they are in now.": "Confirme que los vídeos pueden eliminarse de las carpetas donde están ahora.",
  "Choose Move or Copy.": "Elija Mover o Copiar.",
- "this game has a video already": "este juego ya tiene un vídeo"
+ "this game has a video already": "este juego ya tiene un vídeo",
+ "Video folders of game-sauce that were left out of this search: {a}.": "Carpetas de vídeos de game-sauce excluidas de esta búsqueda: {a}.",
+ "that file is in a game-sauce video folder, so it was left where it is": "ese archivo está en una carpeta de vídeos de game-sauce, así que se ha dejado donde estaba"
 }

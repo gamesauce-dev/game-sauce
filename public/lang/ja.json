@@ -2841,5 +2841,7 @@
  "Choose which videos to bring in.": "取り込む動画を選んでください。",
  "Confirm that the videos may be removed from the folders they are in now.": "現在のフォルダーから動画を削除してよいか確認してください。",
  "Choose Move or Copy.": "「移動」か「コピー」を選んでください。",
- "this game has a video already": "このゲームにはすでに動画があります"
+ "this game has a video already": "このゲームにはすでに動画があります",
+ "Video folders of game-sauce that were left out of this search: {a}.": "この検索から除外した game-sauce の動画フォルダー：{a}。",
+ "that file is in a game-sauce video folder, so it was left where it is": "そのファイルは game-sauce の動画フォルダー内にあるため、そのまま残しました"
 }

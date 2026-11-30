@@ -157,7 +157,7 @@ async function paintAdd(ctx, host, info, watch, again, select) {
     try {
       const p = await ask({});
       const total = (p.will.video || 0) + (p.will.theme || 0), move = p.mode === 'move';
-      res.innerHTML = `${seenBlock(p)}
+      res.innerHTML = `${p.skipped_video_folders ? warn(`Video folders of game-sauce that were left out of this search: ${n(p.skipped_video_folders)}.`) : ''}${seenBlock(p)}
         <table class="art-table"><thead><tr><th></th><th>Found for your games</th><th>Will be added</th><th>Already there</th></tr></thead><tbody>
           ${[['video', 'Videos'], ['theme', 'Theme videos']].filter(([k]) => p.matched[k] !== undefined).map(([k, l]) => `<tr><th>${l}</th><td>${n(p.matched[k])}</td><td><b>${n(p.will[k])}</b></td><td>${n(p.skipped[k])}</td></tr>`).join('')}</tbody></table>
         ${p.unmatched_total ? `<details><summary>Videos that match none of your games and stay where they are: ${n(p.unmatched_total)}</summary><ul class="hint" style="margin:6px 0 0 1.1rem">${p.unmatched.map((u) => `<li translate="no">${esc(u.title)} <span class="note">(${esc(u.platform)})</span></li>`).join('')}</ul></details>` : ''}
