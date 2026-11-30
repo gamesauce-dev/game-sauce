@@ -6,6 +6,7 @@ import { librarySummary, previewFolder, setFolder, NOTE_NAME } from '../lib/vide
 import { previewVideoImport, startVideoImport, previewAdopt, startAdopt, videoJobStatus, videoJobRunning } from '../lib/videoimport.js';
 import { downloadsRunning } from '../lib/emumovies.js';
 import { folderFromLabel, getArtFolders } from '../lib/artimport.js';
+import { migrationStatus, checkMigration, startMigration, stopMigration, removeOldCopies, keepOldCopies } from '../lib/videomigrate.js';
 
 const router = express.Router();
 const fail = (res, next, err) => (err.status ? res.status(err.status).json({ error: err.message }) : next(err));
@@ -50,5 +51,21 @@ router.post('/adopt', requireAdmin, handle((req) => {
 }));
 
 router.get('/job', handle((req) => videoJobStatus(req.user)));
+
+// Moving the video folder to a new location (src/lib/videomigrate.js). All of it an admin's.
+router.get('/migration', requireAdmin, handle(() => migrationStatus()));
+router.post('/migration/check', requireAdmin, handle((req) => checkMigration(String(req.body?.to || '').slice(0, 1000), getArtFolders())));
+router.post('/migration/start', requireAdmin, handle((req) => {
+  const out = startMigration({ to: String(req.body?.to || '').slice(0, 1000), accept_missing: req.body?.accept_missing === true }, getArtFolders());
+  req.auditDetail = { from: out.from, to: out.to, videos: out.total };
+  return out;
+}));
+router.post('/migration/stop', requireAdmin, handle(() => stopMigration()));
+router.post('/migration/remove-old', requireAdmin, handle((req) => {
+  const out = removeOldCopies({ confirm: req.body?.confirm === true });
+  req.auditDetail = { old_location: out.from };
+  return out;
+}));
+router.post('/migration/keep-old', requireAdmin, handle(() => keepOldCopies()));
 
 export default router;

@@ -30,7 +30,8 @@ import { MAX_COVER_BYTES, sniffImage } from './coverzip.js';
 import { titleKey as videoTitleKey } from './emumovies.js';
 import { setRomFile } from './romfiles.js';
 import { visibleSql } from './visibility.js';
-import { saveCover } from './storage.js';
+import { saveCover, storageDir } from './storage.js';
+import { measureSpace, roomFor, NOT_ENOUGH, OUT_OF_ROOM } from './space.js';
 import { resolveVideoPath, fileThere, NOTE_NAME } from './videostore.js';
 
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
@@ -418,6 +419,21 @@ function planPictures(userId, scan, { target = 'physical', replace = false, cut 
   };
 }
 
+/** Where each thing an import saves goes, and how big it is (by the file it comes from). The pieces of one full wrap come out of one picture, so it is counted once a game. */
+function importSizes(target, items) {
+  const wraps = new Set(), dirs = new Map();
+  const dirFor = (name) => { if (!dirs.has(name)) dirs.set(name, storageDir(name)); return dirs.get(name); };
+  return items.map((b) => {
+    const list = target === 'both' || target === 'all' ? b.game._list : target;
+    const dir = dirFor(list === 'rom' ? (b.kind === 'cover' ? 'covers' : 'rom-files') : b.kind === 'manual' ? 'manuals' : 'covers');
+    const once = b.fromWrap ? `${list}|${b.id}|${b.entry.file}` : null;
+    if (once && wraps.has(once)) return { dir, bytes: 0 };
+    if (once) wraps.add(once);
+    let bytes = 0; try { bytes = fs.statSync(b.entry.file).size; } catch { /* gone: the import will say so */ }
+    return { dir, bytes };
+  });
+}
+
 const publicPlan = (p, scan, folder) => ({
   folder, scanned: scan.scanned, files: scan.files.length, games: p.games,
   candidates: p.candidates, matched: p.matched, will: p.will, skipped: p.skipped,
@@ -428,7 +444,8 @@ const publicPlan = (p, scan, folder) => ({
 const forceOf = (kind, platform) => (['cover', 'spine', 'disc', 'manual', 'wrap', 'back', 'video', 'theme', 'logo', 'marquee', 'fanart'].includes(kind) ? { kind, platform: String(platform || '') } : null);
 export async function previewArtImport(userId, { target, folder, replace = false, cut = '', kind = '', platform = '', split = {}, admin = false }) {
   const scan = await scanArtFolder(folder, { fresh: true, force: forceOf(kind, platform) });
-  return publicPlan(planArtImport(userId, scan, { target, replace, cut, split, admin }), scan, folder);
+  const plan = planArtImport(userId, scan, { target, replace, cut, split, admin });
+  return { ...publicPlan(plan, scan, folder), space: measureSpace(importSizes(target, plan.items)) };
 }
 
 /* ───────── the import itself, in the background ───────── */
@@ -485,11 +502,15 @@ export async function startArtImport(userId, { target, folder, replace = false, 
   if (cur?.running) return artJobStatus(userId);
   const scan = await scanArtFolder(folder, { force: forceOf(kind, platform) });
   const plan = planArtImport(userId, scan, { target, replace, cut, split, admin });
+  const sizes = importSizes(target, plan.items), space = measureSpace(sizes);
+  if (!space.fits) throw Object.assign(new Error(NOT_ENOUGH), { status: 409 });
+  if (jobs.get(userId)?.running) return artJobStatus(userId);
   const job = { ...blank(), running: true, target, total: plan.items.length, started_at: new Date().toISOString() };
   jobs.set(userId, job);
   (async () => {
     try {
-      for (const b of plan.items) {
+      for (const [i, b] of plan.items.entries()) {
+        if (!roomFor(sizes[i].dir, sizes[i].bytes, space.need_bytes)) { job.error = OUT_OF_ROOM; break; }
         try { await applyOne(userId, target, b); job.applied[b.kind] = (job.applied[b.kind] || 0) + 1; }
         catch (err) { job.failed++; if (job.failures.length < 10) job.failures.push({ title: b.game.title, kind: b.kind, reason: failureReason(err) }); }
         job.done++;

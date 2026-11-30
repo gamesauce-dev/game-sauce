@@ -8,8 +8,9 @@ import db from '../db.js';
 import { scanArtFolder, planVideos, clearScanCache } from './artimport.js';
 import { setThemeVideo } from './themevideos.js';
 import {
-  addVideoFile, removeReplaced, inUse, videoRows, videoRoot, resolveVideoPath, isInside, isStored, fileThere, freeBytes, requireFolder, SPARE_BYTES
+  addVideoFile, removeReplaced, inUse, videoRows, videoRoot, resolveVideoPath, isInside, isStored, fileThere, requireFolder, requireNotMigrating
 } from './videostore.js';
+import { measureSpace, NOT_ENOUGH, OUT_OF_ROOM } from './space.js';
 
 const bad = (message, status = 400) => Object.assign(new Error(message), { status });
 const MODES = ['move', 'copy'];
@@ -41,7 +42,8 @@ function run(base, items, each, after = () => {}) {
       for (const item of items) {
         try { requireFolder(); await each(item, mine); }
         catch (err) {
-          if (err.status === 409) { mine.error = err.message; break; }   // the folder has gone: stop, with everything not yet done left where it is
+          if (err.code === 'ENOSPC') { mine.error = OUT_OF_ROOM; break; }
+          if (err.status === 409) { mine.error = err.message; break; }   // the folder has gone, or the room has: stop, with everything not yet done left where it is
           mine.failed++;
           if (mine.failures.length < 10) mine.failures.push({ title: item.label, kind: item.kind, reason: failureReason(err) });
         }
@@ -72,8 +74,7 @@ function spaceFor(files, move) {
     total += s.size;
     if (move && root && s.dev === root.dev) instant++; else need += s.size;
   }
-  const free = freeBytes();
-  return { total_bytes: total, need_bytes: need, free_bytes: free, same_drive_files: instant, fits: free === null || need === 0 || need <= free - SPARE_BYTES };
+  return { total_bytes: total, same_drive_files: instant, ...measureSpace([{ dir: videoRoot(), bytes: need }]) };
 }
 /** How many of the originals sit in a folder game-sauce may not remove files from (a read-only share, say). */
 function notRemovable(files) {
@@ -103,6 +104,7 @@ async function planImport(userId, { folder, replace = false, cut = '', kind = ''
 
 export async function previewVideoImport(user, opts) {
   const admin = checkAsk(user, opts);
+  requireNotMigrating();
   requireFolder();
   const { scan, plan } = await planImport(Number(user.id), { ...opts, admin }, { fresh: true });
   const files = plan.items.map((b) => b.entry.file);
@@ -135,7 +137,7 @@ function videoExt(file) {
   } finally { fs.closeSync(fd); }
 }
 
-async function importOne(b, move, j) {
+async function importOne(b, move, j, planned) {
   const ext = videoExt(b.entry.file);
   if (!ext) throw new Error('not an mp4 or webm video (convert it first)');
   // One may have arrived since the plan was made: looked for before the copy, and again at the moment of saving (copying takes time).
@@ -143,7 +145,7 @@ async function importOne(b, move, j) {
   if (taken()) throw new Error('this game has a video already');
   let old = null;
   const out = await addVideoFile({
-    source: path.resolve(b.entry.file), platform: b.slug, kind: b.kind, key: b.key, ext, move,
+    source: path.resolve(b.entry.file), platform: b.slug, kind: b.kind, key: b.key, ext, move, planned,
     record: (rel, bytes) => {   // nothing waits between this look and the save
       old = storedFor(b.kind, b.slug, b.key);
       if (old !== rel && taken()) throw new Error('this game has a video already');
@@ -161,14 +163,16 @@ export async function startVideoImport(user, opts) {
   if (move && opts.confirm_move !== true) throw bad('Confirm that the matched videos may be removed from the source folder.');
   if (opts.replace && opts.confirm_replace !== true) throw bad('Confirm that videos you replace may be removed from the video folder.');
   if (job.running) throw bad('Videos are already being added. Wait for that to finish.', 409);
+  requireNotMigrating();
   requireFolder();
   const { plan } = await planImport(Number(user.id), { ...opts, admin }, { fresh: true });   // what is in the folder now, not what an earlier look saw
   if (job.running) throw bad('Videos are already being added. Wait for that to finish.', 409);
   const space = spaceFor(plan.items.map((b) => b.entry.file), move);
-  if (!space.fits) throw bad('There is not enough room in the video folder for these videos. Free some space, or choose another video folder.', 409);
+  if (!space.fits) throw bad(NOT_ENOUGH, 409);
+  requireNotMigrating();
   const items = plan.items.map((b) => ({ ...b, label: b.game.title }));
   run({ what: 'import', mode: opts.mode, started_by: Number(user.id), skipped: Object.values(plan.skipped).reduce((a, b) => a + b, 0), unmatched: plan.unmatched_total, unsupported: plan.unsupported_videos },
-    items, (b, j) => importOne(b, move, j), clearScanCache);   // the folder has changed: the next look reads it again
+    items, (b, j) => importOne(b, move, j, space.need_bytes), clearScanCache);   // the folder has changed: the next look reads it again
   return videoJobStatus(user);
 }
 
@@ -180,6 +184,7 @@ const outside = () => videoRows().filter((r) => !isStored(r.path));
 export function previewAdopt(group, mode) {
   if (!['downloads', 'linked'].includes(group)) throw bad('Choose which videos to bring in.');
   const move = group === 'downloads' || mode === 'move';
+  requireNotMigrating();
   requireFolder();
   const rows = outside().filter((r) => GROUP_OF(r) === group);
   const there = rows.filter((r) => fileThere(r.path));
@@ -187,12 +192,12 @@ export function previewAdopt(group, mode) {
   return { group, count: there.length, missing: rows.length - there.length, ...spaceFor(files, move), not_removable: move ? notRemovable(files) : 0 };
 }
 
-async function adoptOne(r, move, j) {
+async function adoptOne(r, move, j, planned) {
   const table = r.kind === 'theme' ? 'theme_videos' : 'game_videos';
   const ext = videoExt(r.path);
   if (!ext) throw new Error('not an mp4 or webm video (convert it first)');
   const out = await addVideoFile({
-    source: r.path, platform: r.platform, kind: r.kind, key: r.title_key, ext, move,
+    source: r.path, platform: r.platform, kind: r.kind, key: r.title_key, ext, move, planned,
     record: (rel, bytes) => {
       const done = db.prepare(`UPDATE ${table} SET path = ?, bytes = ? WHERE platform = ? AND title_key = ? AND path = ?`).run(rel, bytes, r.platform, r.title_key, r.path);
       if (!done.changes) throw new Error('the record changed while the video was being saved');
@@ -208,9 +213,11 @@ export function startAdopt(user, { group, mode, confirm_move = false }) {
   const use = group === 'downloads' ? 'move' : mode, move = use === 'move';
   if (group === 'linked' && move && confirm_move !== true) throw bad('Confirm that the videos may be removed from the folders they are in now.');
   if (job.running) throw bad('Videos are already being added. Wait for that to finish.', 409);
+  requireNotMigrating();
   requireFolder();
   const items = outside().filter((r) => GROUP_OF(r) === group && fileThere(r.path)).map((r) => ({ ...r, label: `${r.platform}: ${r.title_key}` }));
-  if (!spaceFor([...new Set(items.map((r) => r.path))], move).fits) throw bad('There is not enough room in the video folder for these videos. Free some space, or choose another video folder.', 409);
-  run({ what: group, mode: use, started_by: Number(user.id) }, items, (r, j) => adoptOne(r, move, j));
+  const space = spaceFor([...new Set(items.map((r) => r.path))], move);
+  if (!space.fits) throw bad(NOT_ENOUGH, 409);
+  run({ what: group, mode: use, started_by: Number(user.id) }, items, (r, j) => adoptOne(r, move, j, space.need_bytes));
   return videoJobStatus(user);
 }

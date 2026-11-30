@@ -1,5 +1,6 @@
 // "Import pictures & manuals" (Physical) and "Import covers" (Digital): bring in pictures you already have, from a folder on the server that an admin has listed
 // (Settings > Game assets). Shown in the details window. A preview says what would happen; nothing is saved until Import is pressed, and it runs in the background.
+import { spaceLines, line } from './videofolder-ui.js';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n = (v) => Number(v || 0).toLocaleString();
@@ -75,8 +76,9 @@ export async function renderArtImport(ctx, body, { target, onDone = () => {}, se
         ${p.wraps?.odd ? `<details><summary>${n(p.wraps.odd)} wrap${p.wraps.odd === 1 ? '' : 's'} a different shape from the rest: left alone</summary><ul class="hint" style="margin:6px 0 0 1.1rem">${p.wraps.odd_list.map((u) => `<li>${esc(u.title)} <span class="note">(${esc(u.platform)}, ${u.ratio} wide for 1 tall; the rest are ${esc(String((p.wraps.platforms.find((x) => x.slug === u.platform) || {}).ratio || ''))})</span></li>`).join('')}</ul></details>` : ''}
         ${p.videos_found ? `<p style="margin:6px 0 0"><b>Videos in this folder that are not imported here: ${n(p.videos_found)}.</b> <span>Add them under Tools &gt; Game Videos, and keep them until you have.</span></p>` : ''}
         ${p.unknown_platforms.length ? `<p class="hint" style="margin:6px 0 0">Folders not recognised as a platform: ${p.unknown_platforms.map((u) => `${esc(u.name)} (${n(u.files)})`).join(', ')}</p>` : ''}
-        ${total ? '' : '<p class="hint" style="margin:6px 0 0">Nothing to import: every match is already filled in.</p>'}`;
-      applyBtn.disabled = total === 0;
+        ${total ? `<p class="hint" style="margin:6px 0 0">${line(...spaceLines(p.space))}</p>` : '<p class="hint" style="margin:6px 0 0">Nothing to import: every match is already filled in.</p>'}
+        ${p.space.fits ? '' : '<p style="margin:6px 0 0"><b>There is not enough space, so this cannot start.</b></p>'}`;
+      applyBtn.disabled = total === 0 || !p.space.fits;
       if (p.wraps?.platforms?.length) mountWraps($('#art-wraps', res), p, sel.value, edited);
     } catch (err) { res.innerHTML = `<p class="hint">${esc(err.message)}</p>`; }
     finally { previewBtn.disabled = false; sel.disabled = false; replace.disabled = false; kindSel.disabled = false; platSel.disabled = false; }

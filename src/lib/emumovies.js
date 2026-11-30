@@ -17,7 +17,7 @@ import db from '../db.js';
 import { titleKey } from './titlekey.js';
 import { providerEnv } from '../settings.js';
 import { PLATFORMS } from './platforms.js';
-import { videoRoot, resolveVideoPath, fileThere, folderAvailable, requireFolder, placeFor, UNAVAILABLE } from './videostore.js';
+import { videoRoot, resolveVideoPath, fileThere, folderAvailable, requireFolder, placeFor, UNAVAILABLE, isMigrating, requireNotMigrating, MIGRATING } from './videostore.js';
 
 const relativeInFolder = (file) => path.relative(videoRoot(), file).split(path.sep).join('/');
 
@@ -178,7 +178,7 @@ async function download(url, placeOf, fetchImpl, { headers = {}, throttle = null
     throw new Error(tooBig ? `The video is larger than the ${Math.round(max / 1048576)} MB limit` : 'What the video source sent was not a video');
   }
   let file;
-  try { requireFolder(); file = await placeOf(kind); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.renameSync(part, file); }
+  try { requireNotMigrating(); requireFolder(); file = await placeOf(kind); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.renameSync(part, file); }
   catch (err) { try { fs.unlinkSync(part); } catch { /* gone */ } throw err; }
   return { file, bytes };
 }
@@ -254,6 +254,7 @@ export function ensureVideo({ title, platform, force = false }, { apiImpl = defa
   if (have) return Promise.resolve({ status: 'ready', ...have });
   const sources = sourcesFor(apiImpl).filter((x) => x.enabled());
   if (!sources.length) return Promise.resolve({ status: 'disabled' });
+  if (isMigrating()) return Promise.resolve({ status: 'error', error: MIGRATING });
   if (!folderAvailable()) return Promise.resolve({ status: 'error', error: UNAVAILABLE });   // before any source is asked: nothing could be kept
   if (!force && recentlyMissed({ title, platform: slug })) return Promise.resolve({ status: 'none' });
   const id = `${slug}:${key}`;

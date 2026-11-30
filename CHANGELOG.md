@@ -6,6 +6,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
+- **Moving your videos to another location, from inside the app.** Tools > Game Videos shows where your videos are stored. Choose a new, empty location and every check is shown before anything happens: it can be written to, there is room, and no video would be left behind. The videos are copied and checked while the old ones keep playing, and the new location is used only when all of them have arrived. The old copies are removed only when you say so. A move can be stopped, carries on after a restart without copying anything twice, and leaves a report.
+- **Disk space is checked before anything large is added.** Importing game assets, adding videos, bringing in older videos and moving the video folder each say how much space they need. That space plus 10% must be free to start, and they stop before using up the 10% if something else is filling the drive.
 - **Game Videos (Tools).** One video folder holds every gameplay and theme video game-sauce adds, whether it downloaded it or you brought it in from your own pack, laid out as `<platform>/gameplay` and `<platform>/theme`. You can choose the folder, and move the whole of it later and choose its new place. Bring videos in by **Move** or **Copy**; only videos that match a game are taken. With Move, an original is removed only after its video is saved, checked and recorded. Videos downloaded or linked before can be brought into the folder from the same screen.
 
 ### Changed

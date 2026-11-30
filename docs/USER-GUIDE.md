@@ -390,7 +390,17 @@ Under **Tools > Game Videos**:
 
 Only videos that match a game are taken, so **a finished run is not a copy of the whole folder**. Unmatched and unsupported files stay where they are, and may still be wanted: an unmatched one can match after you add its game or correct its name. A game's video is kept unless an admin ticks **Replace**. Move and Replace are for admins; members can Copy a video to a game that has none. mp4, m4v and webm files are accepted; whether one plays also depends on how it is encoded and on the browser (H.264 video with AAC audio is the safest).
 
-Admins can also choose the video folder here. To move it, move the whole folder with its contents unchanged, then choose its new place: game-sauce shows how many videos it finds there before you confirm. If the folder cannot be reached, videos are not added or downloaded and no record is removed. Videos downloaded or linked by earlier versions can be moved or copied in from the same screen.
+**Moving your videos to another location (admin).** The top of the screen shows where your videos are stored. Press **Move videos to another location** and follow the three steps:
+
+1. **Choose the new location**, an empty folder on a drive already connected to the server, and press **Check this location**. Each check is marked ✓ or ✕. **Start moving** works when everything is right.
+2. **Wait** while the videos are copied and checked. They keep playing, and you can leave the page or press **Stop**. A stopped or interrupted move can be carried on.
+3. **Play a few videos**, then press **Remove the old copies**, or keep them.
+
+The new location is used only when every video has arrived. **Report of the last move** says what happened. If you moved the folder yourself, use the line under the card that asks about that.
+
+**Disk space.** Importing game assets, adding videos and moving them show the space needed. That space plus 10% must be free, or they will not start.
+
+If the folder cannot be reached, videos are not added or downloaded and no record is removed. Videos downloaded or linked by earlier versions can be moved or copied in from the same screen.
 
 **Theme videos.** **Tools > Game Videos** also reads a **theme** folder of videos, one per game, in the same layout as the other assets: `<platform>/theme/<game or ROM name>.mp4`, for example `arcade/theme/ggx15.mp4` (a file named like the ROM matches it, as arcade sets are named). mp4 and webm play in a browser; other formats are listed and skipped. Theme videos are moved or copied into the video folder and are kept apart from gameplay videos, so neither replaces the other. Hovering a game's tile (Library, Physical, Digital, and the Big Screen looks) previews its theme video when it has one, and its gameplay video when it has not; a game's details window still plays the gameplay video.
 

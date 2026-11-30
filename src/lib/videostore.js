@@ -15,10 +15,10 @@ import crypto from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
 import db from '../db.js';
+import { freeOn, roomFor, outOfRoom } from './space.js';
 
 export const NOTE_NAME = 'GAME-SAUCE VIDEOS - DO NOT DELETE.txt';
 export const LOW_SPACE_BYTES = 5 * 1024 ** 3;
-export const SPARE_BYTES = 500 * 1024 ** 2;   // an import leaves at least this much free
 export const KINDS = { video: 'gameplay', theme: 'theme' };
 const TABLES = { video: 'game_videos', theme: 'theme_videos' };
 
@@ -94,18 +94,26 @@ export function folderAvailable() {
 export const UNAVAILABLE = 'The video folder is not available, so nothing can be added to it. Check its drive or share, or choose its new place under Tools, Game Videos.';
 export function requireFolder() { if (!folderAvailable()) throw bad(UNAVAILABLE, 409); }
 
-export function freeBytes(dir = videoRoot()) {
-  try { const s = fs.statfsSync(dir); return Number(s.bavail) * Number(s.bsize); } catch { return null; }
-}
+export const freeBytes = (dir = videoRoot()) => freeOn(dir);
+
+/* While the video folder is being moved (src/lib/videomigrate.js) nothing is added to it, so what was counted is what gets moved. */
+let migrating = false;
+export const setMigrating = (on) => { migrating = on; };
+export const isMigrating = () => migrating;
+export const MIGRATING = 'The videos are being moved to a new location. Adding and downloading videos waits until that has finished.';
+export function requireNotMigrating() { if (migrating) throw bad(MIGRATING, 409); }
 
 /** What the Game Videos screen shows about the folder and what is recorded. */
 export function librarySummary() {
   const available = folderAvailable();
-  const c = { in_folder: 0, in_folder_missing: 0, outside_downloads: 0, outside_linked: 0, outside_missing: 0, outside_bytes: { downloads: 0, linked: 0 } };
+  const c = { in_folder: 0, in_folder_bytes: 0, in_folder_missing: 0, outside_downloads: 0, outside_linked: 0, outside_missing: 0, outside_bytes: { downloads: 0, linked: 0 } };
   const counted = new Set();   // two records can share one file: its size counts once
   for (const r of videoRows()) {
     const there = fileThere(resolveVideoPath(r.path));
-    if (isStored(r.path)) c[there ? 'in_folder' : 'in_folder_missing']++;
+    if (isStored(r.path)) {
+      c[there ? 'in_folder' : 'in_folder_missing']++;
+      if (there && !counted.has(r.path)) { counted.add(r.path); c.in_folder_bytes += fs.statSync(resolveVideoPath(r.path)).size; }
+    }
     else if (!there) c.outside_missing++;
     else {
       const k = r.source === 'folder' ? 'linked' : 'downloads';
@@ -119,7 +127,7 @@ export function librarySummary() {
 
 /* ───────── choosing the folder ───────── */
 
-function checkCandidate(raw, artFolders) {
+export function checkCandidate(raw, artFolders) {
   const given = String(raw || '').trim();
   if (!given) return { root: defaultVideoRoot(), chosen: '' };
   if (!path.isAbsolute(given)) throw bad('Give the full path of the folder (it must start with / or a drive letter such as D:\\).');
@@ -150,14 +158,23 @@ export function previewFolder(raw, artFolders = []) {
   return { folder: root, is_default: !chosen, found, missing, free_bytes: freeBytes(root), current: videoRoot() };
 }
 
-export function setFolder(raw, artFolders = []) {
-  const { root, chosen } = checkCandidate(raw, artFolders);
-  const preview = previewFolder(raw, artFolders);
+/** Make `root` the video folder. `chosen` is what is remembered ('' for the default). */
+export function useFolder(root, chosen) {
   fs.mkdirSync(root, { recursive: true });
   const id = readNoteId(root) || folderId();   // a moved folder brings its id with it
   writeNote(root, id);
   metaSet('video_folder_id', id);
   metaSet('video_folder', chosen);
+}
+/** Mark `root` as a video folder of this library before anything is copied into it: from then on no import reads it. */
+export const markFolder = (root) => writeNote(root, folderId());
+export const folderMarked = (root) => readNoteId(root) === folderId();
+
+export function setFolder(raw, artFolders = []) {
+  requireNotMigrating();
+  const { root, chosen } = checkCandidate(raw, artFolders);
+  const preview = previewFolder(raw, artFolders);
+  useFolder(root, chosen);
   return preview;
 }
 
@@ -166,12 +183,12 @@ export function setFolder(raw, artFolders = []) {
 const fileSlug = (s) => String(s).replace(/[^a-z0-9_-]/gi, '_');
 const fileStem = (key) => String(key).replace(/ /g, '-').slice(0, 120);
 
-async function sha1Of(file) {
+export async function sha1Of(file) {
   const h = crypto.createHash('sha1');
   for await (const chunk of fs.createReadStream(file)) h.update(chunk);
   return h.digest('hex');
 }
-const sameFile = (a, b) => { try { const x = fs.statSync(a), y = fs.statSync(b); return x.ino !== 0 && x.ino === y.ino && x.dev === y.dev; } catch { return false; } };
+export const sameFile = (a, b) => { try { const x = fs.statSync(a), y = fs.statSync(b); return x.ino !== 0 && x.ino === y.ino && x.dev === y.dev; } catch { return false; } };
 
 /** A place in the folder for this game's video that overwrites nothing: { rel, abs, have } (have: the very same video is there already). */
 export async function placeFor({ platform, kind, key, ext, source = null }) {
@@ -185,7 +202,7 @@ export async function placeFor({ platform, kind, key, ext, source = null }) {
 }
 
 /** A copy that is proved: written beside its place, read back and compared with what was read from the source, and only then given its name. */
-async function checkedCopy(source, dest) {
+export async function checkedCopy(source, dest) {
   const part = `${dest}.part`;
   const read = crypto.createHash('sha1');
   try {
@@ -205,7 +222,8 @@ async function checkedCopy(source, dest) {
  * not touched, and anything that fails leaves it where it is. A move on one drive makes a second name for the same file (instant, no extra room); otherwise it is copied and checked.
  * keepSource() true keeps the original even in a move (another record still needs it). Returns { rel, bytes, removed, left } (left: why a move could not remove the original).
  */
-export async function addVideoFile({ source, platform, kind, key, ext, move = false, record, keepSource = () => false }) {
+export async function addVideoFile({ source, platform, kind, key, ext, move = false, record, keepSource = () => false, planned = 0 }) {
+  requireNotMigrating();
   requireFolder();
   if (move && inAnotherPathToAVideoFolder(source)) throw new Error(PROTECTED);
   const bytes = (await fsp.stat(source)).size;
@@ -220,8 +238,7 @@ export async function addVideoFile({ source, platform, kind, key, ext, move = fa
     let linked = false;
     if (move) { try { await fsp.link(source, place.abs); linked = true; } catch { /* another drive, or one without such links: copy */ } }
     if (!linked) {
-      const free = freeBytes();
-      if (free !== null && bytes > free) throw Object.assign(new Error('there is not enough room in the video folder'), { code: 'ENOSPC' });
+      if (!roomFor(videoRoot(), bytes, planned)) throw outOfRoom();
       await checkedCopy(source, place.abs);
     } else if (!sameFile(source, place.abs) && (await fsp.stat(place.abs)).size !== bytes) {
       await fsp.rm(place.abs, { force: true });

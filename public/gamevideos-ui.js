@@ -1,18 +1,10 @@
 // Tools > Game Videos: the video folder, and bringing videos into it by Move or Copy (src/routes/videolibrary.js). There is no linking.
 // Nothing is moved, copied or replaced until a preview has been shown and the button pressed.
 import { wireAddFolder, seenBlock } from './artimport-ui.js';
+import { paintVideoFolder, n, size, hint, warn, spin, line, spaceLines } from './videofolder-ui.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const n = (v) => Number(v || 0).toLocaleString();
-const size = (b) => {
-  const v = Number(b || 0);
-  return v >= 1024 ** 3 ? `${(v / 1024 ** 3).toFixed(1)} GB` : v >= 1024 ** 2 ? `${(v / 1024 ** 2).toFixed(1)} MB` : `${Math.ceil(v / 1024)} KB`;
-};
-const hint = (html) => `<p class="hint" style="margin:0">${html}</p>`;
-const warn = (html) => `<p style="margin:0"><b>${html}</b></p>`;
-const line = (...sentences) => sentences.filter(Boolean).map((s) => `<span>${s}</span>`).join(' ');   // each sentence is its own piece of text, so each is translated
-const spin = (text) => hint(`<span class="spin" aria-hidden="true"></span>${text}`);
 const PANEL = 'class="panel" style="padding:12px;display:grid;gap:10px"';
 
 /** Draw the screen into `body`. ctx: the page's { api, toast }. onDone runs after videos were added or the folder changed. */
@@ -27,51 +19,12 @@ export async function renderGameVideos(ctx, body, { onDone = () => {}, select = 
   let info;
   try { info = await ctx.api('/video-library'); } catch (err) { $('#gv-folder', body).innerHTML = hint(esc(err.message)); return; }
   const again = (extra = {}) => renderGameVideos(ctx, body, { onDone, ...extra });
-  paintFolder(ctx, $('#gv-folder', body), info, again, onDone);
-  const watch = watcher(ctx, body, async () => { onDone(); try { info = await ctx.api('/video-library'); paintFolder(ctx, $('#gv-folder', body), info, again, onDone); paintOld(ctx, $('#gv-old', body), info, watch); } catch { /* the figures stay */ } });
+  paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone);
+  const watch = watcher(ctx, body, async () => { onDone(); try { info = await ctx.api('/video-library'); paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone); paintOld(ctx, $('#gv-old', body), info, watch); } catch { /* the figures stay */ } });
   paintOld(ctx, $('#gv-old', body), info, watch);
   await paintAdd(ctx, $('#gv-add', body), info, watch, again, select);
   // Opened while a run is going: follow it.
   try { const j = await ctx.api('/video-library/job'); if (j.running) watch(j); } catch { /* none */ }
-}
-
-/* ───────── the folder ───────── */
-
-function paintFolder(ctx, host, s, again, onDone) {
-  if (!s.can_manage) {
-    host.innerHTML = s.available ? hint('The video folder is ready.') : warn('The video folder is not available, so videos cannot be added. Tell an admin.');
-    return;
-  }
-  host.innerHTML = `
-    <h3 style="margin:0">Video folder</h3>
-    <p style="margin:0"><code translate="no">${esc(s.folder)}</code>${s.is_default ? ' <span class="note">(the default, inside game-sauce storage)</span>' : ''}</p>
-    ${s.available ? '' : warn('This folder is not available, so nothing is added to it or downloaded. Every record is kept. Check its drive or share, or choose its new place below.')}
-    ${hint(line(`Videos in the folder: ${n(s.in_folder)}.`, s.in_folder_missing ? `Not found there: ${n(s.in_folder_missing)}. Their records are kept.` : '', s.free_bytes === null ? '' : `Free space: ${size(s.free_bytes)}.`))}
-    ${s.low_space ? warn('Less than 5 GB is free where the videos are kept.') : ''}
-    ${warn('Backups do not include videos. Back up the video folder yourself.')}
-    <details id="gv-change"><summary>Choose another folder, or the new place of a folder you moved</summary>
-      <div style="display:grid;gap:10px;margin-top:8px">
-        ${hint('To move the videos: move the whole folder yourself, keeping everything inside it as it is, then choose its new place here. Choosing a folder does not move any files. In Docker, Unraid or a Proxmox container, the folder must be visible inside it, with permission to add files.')}
-        <label class="field"><span>Full path of the folder on the server (leave empty for the default)</span><input id="gv-path" value="${s.is_default ? '' : esc(s.folder)}" placeholder="/mnt/videos" autocomplete="off" spellcheck="false" /></label>
-        <div><button class="btn" type="button" id="gv-check">Check folder</button></div>
-        <div id="gv-found" style="display:grid;gap:8px"></div>
-      </div></details>`;
-  const input = $('#gv-path', host), found = $('#gv-found', host);
-  input.oninput = () => { found.innerHTML = ''; };
-  $('#gv-check', host).onclick = async () => {
-    found.innerHTML = spin('Checking…');
-    try {
-      const p = await ctx.api('/video-library/folder', { method: 'POST', body: JSON.stringify({ folder: input.value.trim() }) });
-      found.innerHTML = `${hint(`<code translate="no">${esc(p.folder)}</code>`)}
-        ${hint(line(`Videos found: ${n(p.found)}. Missing: ${n(p.missing)}.`, p.free_bytes === null ? '' : `Free space: ${size(p.free_bytes)}.`))}
-        ${p.missing ? warn('Some videos are not in this folder. Their records are kept, but they will not play from here. If you moved the folder, check that all of it arrived.') : ''}
-        <div><button class="btn btn-primary" type="button" id="gv-use">Use this folder</button></div>`;
-      $('#gv-use', found).onclick = async () => {
-        try { await ctx.api('/video-library/folder', { method: 'POST', body: JSON.stringify({ folder: input.value.trim(), apply: true }) }); ctx.toast('Video folder chosen'); onDone(); again(); }
-        catch (err) { ctx.toast(err.message, true); }
-      };
-    } catch (err) { found.innerHTML = hint(esc(err.message)); }
-  };
 }
 
 /* ───────── videos recorded outside the folder ───────── */
@@ -95,7 +48,7 @@ function paintOld(ctx, host, s, watch) {
       ask.innerHTML = `${hint(line(`Videos: ${n(p.count)} (${size(p.total_bytes)}).`, ...spaceLines(p)))}
         ${mode === 'move' ? warn(line(`Originals that will be removed from where they are now: ${n(p.count)}.`, 'Each is removed only after it is saved in the video folder.')) : hint('The originals stay where they are.')}
         ${p.not_removable ? warn(`Originals that game-sauce has no permission to remove, which will be copied and left: ${n(p.not_removable)}.`) : ''}
-        ${p.fits ? '' : warn('There is not enough room in the video folder.')}
+        ${p.fits ? '' : warn('There is not enough space, so this cannot start.')}
         <div><button class="btn btn-primary" type="button" id="gv-old-go"${p.fits && p.count ? '' : ' disabled'}>${mode === 'move' ? 'Yes, move them' : 'Copy them'}</button></div>`;
       $('#gv-old-go', ask).onclick = async () => {
         try { const j = await ctx.api('/video-library/adopt', { method: 'POST', body: JSON.stringify({ group, mode, confirm_move: mode === 'move', apply: true }) }); ask.innerHTML = ''; watch(j); }
@@ -104,8 +57,6 @@ function paintOld(ctx, host, s, watch) {
     } catch (err) { ask.innerHTML = hint(esc(err.message)); }
   };
 }
-
-const spaceLines = (p) => [p.need_bytes ? `Room needed: ${size(p.need_bytes)}.` : 'On the same drive as the video folder, so little or no extra room should be needed.', p.free_bytes === null ? '' : `Free space: ${size(p.free_bytes)}.`];
 
 /* ───────── adding videos from a folder ───────── */
 
@@ -164,7 +115,7 @@ async function paintAdd(ctx, host, info, watch, again, select) {
         ${p.unsupported_videos ? `<details open><summary>Videos in a format a browser cannot play, which stay where they are: ${n(p.unsupported_videos)}</summary><ul class="hint" style="margin:6px 0 0 1.1rem">${(p.unsupported_list || []).map((u) => `<li translate="no">${esc(u)}</li>`).join('')}</ul></details>` : ''}
         ${p.unknown_platforms.length ? hint(`Folders not recognised as a platform: ${p.unknown_platforms.map((u) => `${esc(u.name)} (${n(u.files)})`).join(', ')}`) : ''}
         ${total ? hint(line(`Videos to add: ${n(total)} (${size(p.total_bytes)}).`, ...spaceLines(p))) : hint('There is nothing to add from this folder.')}
-        ${p.fits ? '' : warn('There is not enough room in the video folder for these videos.')}
+        ${p.fits ? '' : warn('There is not enough space, so this cannot start.')}
         ${p.not_removable ? warn(`Originals that game-sauce has no permission to remove, which will be copied and left: ${n(p.not_removable)}.`) : ''}
         ${total && move ? `<label class="policy-row"><input type="checkbox" id="gv-ok-move" /> <span>Remove the matched videos (${n(total)}) from the source folder once each is saved.</span></label>` : ''}
         ${total && p.replacing ? `<label class="policy-row"><input type="checkbox" id="gv-ok-replace" /> <span>Replace the videos these games already have (${n(p.replacing)}). Each old one in the video folder is removed after the new one is saved.</span></label>` : ''}
