@@ -2,7 +2,7 @@
 // Choosing the folder and bringing in videos recorded elsewhere are an admin's. Anyone may Copy videos from a listed folder into games that have none.
 import express from 'express';
 import { requireAdmin } from './auth.js';
-import { librarySummary, previewFolder, setFolder, NOTE_NAME } from '../lib/videostore.js';
+import { librarySummary, previewFolder, setFolder, missingRecords, forgetMissing, NOTE_NAME } from '../lib/videostore.js';
 import { previewVideoImport, startVideoImport, previewAdopt, startAdopt, videoJobStatus, videoJobRunning } from '../lib/videoimport.js';
 import { downloadsRunning } from '../lib/emumovies.js';
 import { folderFromLabel, getArtFolders } from '../lib/artimport.js';
@@ -51,6 +51,15 @@ router.post('/adopt', requireAdmin, handle((req) => {
 }));
 
 router.get('/job', handle((req) => videoJobStatus(req.user)));
+
+// Records of videos from before the video folder whose files are gone. Without apply: what would be forgotten.
+router.post('/forget-missing', requireAdmin, handle((req) => {
+  if (req.body?.apply !== true) return missingRecords();
+  if (videoJobRunning()) throw Object.assign(new Error('Videos are already being added. Wait for that to finish.'), { status: 409 });
+  const removed = forgetMissing({ confirm: req.body?.confirm === true });
+  req.auditDetail = { forgot_videos: removed.video, forgot_theme_videos: removed.theme };
+  return removed;
+}));
 
 // Moving the video folder to a new location (src/lib/videomigrate.js). All of it an admin's.
 router.get('/migration', requireAdmin, handle(() => migrationStatus()));

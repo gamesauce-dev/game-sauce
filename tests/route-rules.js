@@ -256,6 +256,7 @@ export const ROUTES = {
     'PUT /art/folders',
     'POST /video-library/folder',
     'POST /video-library/adopt',
+    'POST /video-library/forget-missing',
     'GET /video-library/migration',
     'POST /video-library/migration/check',
     'POST /video-library/migration/start',

@@ -2945,5 +2945,17 @@
  "The copy in the new location is not the same.": "新しい場所のコピーが一致しません。",
  "Stopped: adding more would not leave enough free disk space (what is needed, plus 10%). What was already added stays.": "停止しました：これ以上追加すると必要な空き容量（必要容量＋10%）を残せません。追加済みのものは残ります。",
  "Not enough free disk space. The space needed, plus 10%, must be free before this can start.": "空き容量が足りません。開始するには必要容量＋10% の空きが必要です。",
- "The videos are being moved to a new location. Adding and downloading videos waits until that has finished.": "動画を新しい場所へ移動中です。完了するまで追加とダウンロードは待機します。"
+ "The videos are being moved to a new location. Adding and downloading videos waits until that has finished.": "動画を新しい場所へ移動中です。完了するまで追加とダウンロードは待機します。",
+ "Forget missing videos": "見つからない動画の記録を削除",
+ "There is nothing that can safely be forgotten. A file that cannot be checked keeps its record.": "安全に削除できる記録はありません。確認できないファイルの記録は保持されます。",
+ "Videos to forget: {a}.": "記録を削除する動画：{a}。",
+ "Theme videos to forget: {a}.": "記録を削除するテーマ動画：{a}。",
+ "Show the folders they were in": "元のフォルダーを表示",
+ "Other folders not listed: {a}.": "表示していないその他のフォルダー：{a}。",
+ "Do this only if these files are gone for good. If a drive or share is just disconnected, reconnect it first.": "ファイルが完全に失われた場合にのみ実行してください。ドライブや共有が切断されているだけなら、先に再接続してください。",
+ "This removes only what game-sauce remembers about these missing videos. No video file and no game is deleted. It cannot be undone without restoring a backup of the database.": "削除されるのは、見つからない動画に関する game-sauce の記録だけです。動画ファイルもゲームも削除されません。元に戻すにはデータベースのバックアップを復元する必要があります。",
+ "These files are gone for good. Forget them.": "これらのファイルは完全に失われました。記録を削除します。",
+ "Yes, forget them": "はい、記録を削除する",
+ "Missing videos forgotten: {a}.": "記録を削除した動画：{a}。",
+ "Confirm that these videos are gone for good.": "これらの動画が完全に失われたことを確認してください。"
 }

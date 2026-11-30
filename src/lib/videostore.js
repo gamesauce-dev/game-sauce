@@ -125,6 +125,43 @@ export function librarySummary() {
   return { folder: videoRoot(), is_default: !chosenVideoFolder(), available, free_bytes: free, low_space: free !== null && free < LOW_SPACE_BYTES, ...c };
 }
 
+/* ───────── forgetting videos that are gone for good ───────── */
+
+/** Only "there is no such file" counts. A file that cannot be looked at (no permission, a failing drive, a share that has stopped answering) may well still exist. */
+function goneForSure(file) {
+  try { fs.statSync(file); return false; } catch (err) { return err.code === 'ENOENT' || err.code === 'ENOTDIR'; }
+}
+/** Records from before the video folder (full paths) whose file is not there. Records of videos kept in the video folder are never among them. */
+const goneRecords = () => videoRows().filter((r) => !isStored(r.path) && goneForSure(r.path));
+
+/** What "Forget missing videos" would remove, for the person to judge: how many of each kind, and the folders they point to. */
+export function missingRecords() {
+  const folders = new Map();
+  const out = { video: 0, theme: 0, folders: [], more_folders: 0 };
+  for (const r of goneRecords()) {
+    out[r.kind]++;
+    const dir = path.dirname(r.path);
+    folders.set(dir, (folders.get(dir) || 0) + 1);
+  }
+  const all = [...folders].sort((a, b) => b[1] - a[1]);
+  out.folders = all.slice(0, 50).map(([folder, count]) => ({ folder, count }));
+  out.more_folders = Math.max(0, all.length - 50);
+  return out;
+}
+
+/** Remove those records, on an admin's word. Each file is looked for again as its record is removed. No file and no game is touched. */
+export function forgetMissing({ confirm = false } = {}) {
+  requireNotMigrating();
+  if (confirm !== true) throw bad('Confirm that these videos are gone for good.');
+  const removed = { video: 0, theme: 0 };
+  db.transaction(() => {
+    for (const r of goneRecords()) {
+      removed[r.kind] += db.prepare(`DELETE FROM ${TABLES[r.kind]} WHERE platform = ? AND title_key = ? AND path = ?`).run(r.platform, r.title_key, r.path).changes;
+    }
+  })();
+  return removed;
+}
+
 /* ───────── choosing the folder ───────── */
 
 export function checkCandidate(raw, artFolders) {

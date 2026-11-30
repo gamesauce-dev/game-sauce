@@ -2945,5 +2945,17 @@
  "The copy in the new location is not the same.": "A cópia no novo local não é igual.",
  "Stopped: adding more would not leave enough free disk space (what is needed, plus 10%). What was already added stays.": "Parado: adicionar mais não deixaria espaço livre suficiente (o necessário mais 10%). O que já foi adicionado fica.",
  "Not enough free disk space. The space needed, plus 10%, must be free before this can start.": "Espaço livre insuficiente. O espaço necessário mais 10% tem de estar livre antes de começar.",
- "The videos are being moved to a new location. Adding and downloading videos waits until that has finished.": "Os vídeos estão a ser movidos para um novo local. Adicionar e transferir fica em espera até terminar."
+ "The videos are being moved to a new location. Adding and downloading videos waits until that has finished.": "Os vídeos estão a ser movidos para um novo local. Adicionar e transferir fica em espera até terminar.",
+ "Forget missing videos": "Esquecer os vídeos em falta",
+ "There is nothing that can safely be forgotten. A file that cannot be checked keeps its record.": "Não há nada que se possa esquecer com segurança. Um ficheiro que não possa ser verificado mantém o registo.",
+ "Videos to forget: {a}.": "Vídeos a esquecer: {a}.",
+ "Theme videos to forget: {a}.": "Vídeos de tema a esquecer: {a}.",
+ "Show the folders they were in": "Mostrar as pastas onde estavam",
+ "Other folders not listed: {a}.": "Outras pastas não listadas: {a}.",
+ "Do this only if these files are gone for good. If a drive or share is just disconnected, reconnect it first.": "Faça isto apenas se estes ficheiros se perderam de vez. Se uma unidade ou partilha estiver apenas desligada, volte a ligá-la primeiro.",
+ "This removes only what game-sauce remembers about these missing videos. No video file and no game is deleted. It cannot be undone without restoring a backup of the database.": "Só é removido o que o game-sauce guarda sobre estes vídeos em falta. Nenhum ficheiro de vídeo nem jogo é apagado. Só é possível anular restaurando uma cópia da base de dados.",
+ "These files are gone for good. Forget them.": "Estes ficheiros perderam-se de vez. Esquecê-los.",
+ "Yes, forget them": "Sim, esquecê-los",
+ "Missing videos forgotten: {a}.": "Vídeos em falta esquecidos: {a}.",
+ "Confirm that these videos are gone for good.": "Confirme que estes vídeos se perderam de vez."
 }

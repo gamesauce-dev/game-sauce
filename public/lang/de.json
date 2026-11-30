@@ -2945,5 +2945,17 @@
  "The copy in the new location is not the same.": "Die Kopie am neuen Ort ist nicht gleich.",
  "Stopped: adding more would not leave enough free disk space (what is needed, plus 10%). What was already added stays.": "Angehalten: Weiteres Hinzufügen ließe nicht genug Speicher frei (Bedarf plus 10 %). Bereits Hinzugefügtes bleibt.",
  "Not enough free disk space. The space needed, plus 10%, must be free before this can start.": "Nicht genug freier Speicher. Vor dem Start muss der benötigte Platz plus 10 % frei sein.",
- "The videos are being moved to a new location. Adding and downloading videos waits until that has finished.": "Die Videos werden an einen neuen Ort verschoben. Hinzufügen und Herunterladen warten, bis das beendet ist."
+ "The videos are being moved to a new location. Adding and downloading videos waits until that has finished.": "Die Videos werden an einen neuen Ort verschoben. Hinzufügen und Herunterladen warten, bis das beendet ist.",
+ "Forget missing videos": "Fehlende Videos vergessen",
+ "There is nothing that can safely be forgotten. A file that cannot be checked keeps its record.": "Es gibt nichts, was sicher vergessen werden kann. Eine nicht prüfbare Datei behält ihren Eintrag.",
+ "Videos to forget: {a}.": "Zu vergessende Videos: {a}.",
+ "Theme videos to forget: {a}.": "Zu vergessende Themenvideos: {a}.",
+ "Show the folders they were in": "Ordner anzeigen, in denen sie lagen",
+ "Other folders not listed: {a}.": "Weitere nicht aufgeführte Ordner: {a}.",
+ "Do this only if these files are gone for good. If a drive or share is just disconnected, reconnect it first.": "Tun Sie dies nur, wenn diese Dateien endgültig weg sind. Ist nur ein Laufwerk oder eine Freigabe getrennt, verbinden Sie sie zuerst wieder.",
+ "This removes only what game-sauce remembers about these missing videos. No video file and no game is deleted. It cannot be undone without restoring a backup of the database.": "Entfernt wird nur, was game-sauce sich zu diesen fehlenden Videos gemerkt hat. Keine Videodatei und kein Spiel wird gelöscht. Rückgängig machen lässt es sich nur durch Wiederherstellen einer Datenbanksicherung.",
+ "These files are gone for good. Forget them.": "Diese Dateien sind endgültig weg. Vergessen.",
+ "Yes, forget them": "Ja, vergessen",
+ "Missing videos forgotten: {a}.": "Vergessene fehlende Videos: {a}.",
+ "Confirm that these videos are gone for good.": "Bestätigen Sie, dass diese Videos endgültig weg sind."
 }

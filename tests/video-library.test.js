@@ -295,3 +295,38 @@ test('an older record pointing at a file another record keeps in the folder does
   assert.equal(job.added.video, 1, JSON.stringify(job));
   assert.equal(await plays(), 'PLAY', 'the first game still has its file');
 });
+
+test('Forget missing videos: only older records whose file is certainly gone, only when confirmed, and no file or game with them', async () => {
+  inPack(); await add();   // one in the video folder
+  const kept = write(path.join(TMP, 'older', 'here.mp4'), mp4('HERE'));
+  const blocked = path.join(TMP, 'older', 'blocked.mp4');
+  const record = (key, file) => db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source) VALUES ('snes', ?, ?, 1, 'folder')").run(key, file);
+  record('here game', kept); record('gone game', path.join(TMP, 'deleted pack', 'gone.mp4')); record('blocked game', blocked);
+  db.prepare("INSERT INTO theme_videos (platform, title_key, path, bytes) VALUES ('snes', 'gone theme', ?, 1)").run(path.join(TMP, 'deleted pack', 'theme.mp4'));
+  fs.rmSync(path.join(DEFAULT, ...IN_FOLDER.split('/')));   // missing from the video folder: not this button's business
+  const games = db.prepare('SELECT COUNT(*) c FROM roms').get().c;
+  const realStat = fs.statSync;
+  fs.statSync = (p, ...rest) => { if (p === blocked) throw Object.assign(new Error('permission denied'), { code: 'EACCES' }); return realStat(p, ...rest); };
+  try {
+    assert.equal((await post('/api/video-library/forget-missing', {}, member)).status, 403);
+    const look = (await post('/api/video-library/forget-missing', {})).body;
+    assert.equal(look.video, 1); assert.equal(look.theme, 1); assert.equal(look.folders[0].count, 2);
+    assert.equal(db.prepare('SELECT COUNT(*) c FROM game_videos').get().c, 4, 'looking removes nothing');
+    assert.equal((await post('/api/video-library/forget-missing', { apply: true })).status, 400, 'it is confirmed');
+    assert.deepEqual((await post('/api/video-library/forget-missing', { apply: true, confirm: true })).body, { video: 1, theme: 1 });
+  } finally { fs.statSync = realStat; }
+  assert.deepEqual(db.prepare('SELECT title_key FROM game_videos ORDER BY title_key').all().map((r) => r.title_key), ['blocked game', 'folder game', 'here game']);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM theme_videos').get().c, 0);
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM roms').get().c, games);
+  assert.ok(fs.existsSync(kept));
+});
+
+test('a file that has come back by the time of confirming keeps its record', async () => {
+  const back = path.join(TMP, 'older', 'returns.mp4');
+  fs.rmSync(back, { force: true });
+  db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source) VALUES ('snes', 'returning game', ?, 1, 'folder')").run(back);
+  assert.equal((await post('/api/video-library/forget-missing', {})).body.video, 1);
+  write(back, mp4('BACK'));
+  assert.deepEqual((await post('/api/video-library/forget-missing', { apply: true, confirm: true })).body, { video: 0, theme: 0 });
+  assert.equal(db.prepare('SELECT COUNT(*) c FROM game_videos').get().c, 1);
+});

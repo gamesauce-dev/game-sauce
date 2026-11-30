@@ -2945,5 +2945,17 @@
  "The copy in the new location is not the same.": "新位置中的副本内容不一致。",
  "Stopped: adding more would not leave enough free disk space (what is needed, plus 10%). What was already added stays.": "已停止：继续添加将无法保留足够的可用空间（所需空间加 10%）。已添加的内容会保留。",
  "Not enough free disk space. The space needed, plus 10%, must be free before this can start.": "可用磁盘空间不足。开始前必须有所需空间加 10% 的可用空间。",
- "The videos are being moved to a new location. Adding and downloading videos waits until that has finished.": "视频正在迁移到新位置。完成之前，添加和下载视频会暂停等待。"
+ "The videos are being moved to a new location. Adding and downloading videos waits until that has finished.": "视频正在迁移到新位置。完成之前，添加和下载视频会暂停等待。",
+ "Forget missing videos": "清除缺失视频的记录",
+ "There is nothing that can safely be forgotten. A file that cannot be checked keeps its record.": "没有可以安全清除的记录。无法检查的文件会保留其记录。",
+ "Videos to forget: {a}.": "将清除记录的视频：{a}。",
+ "Theme videos to forget: {a}.": "将清除记录的主题视频：{a}。",
+ "Show the folders they were in": "显示它们原来所在的文件夹",
+ "Other folders not listed: {a}.": "未列出的其他文件夹：{a}。",
+ "Do this only if these files are gone for good. If a drive or share is just disconnected, reconnect it first.": "仅在这些文件确实永久丢失时执行。如果只是磁盘或共享断开了连接，请先重新连接。",
+ "This removes only what game-sauce remembers about these missing videos. No video file and no game is deleted. It cannot be undone without restoring a backup of the database.": "这只会清除 game-sauce 中关于这些缺失视频的记录。不会删除任何视频文件或游戏。只有恢复数据库备份才能撤销。",
+ "These files are gone for good. Forget them.": "这些文件已永久丢失。清除它们的记录。",
+ "Yes, forget them": "是，清除记录",
+ "Missing videos forgotten: {a}.": "已清除缺失视频记录：{a}。",
+ "Confirm that these videos are gone for good.": "请确认这些视频已永久丢失。"
 }

@@ -20,8 +20,8 @@ export async function renderGameVideos(ctx, body, { onDone = () => {}, select = 
   try { info = await ctx.api('/video-library'); } catch (err) { $('#gv-folder', body).innerHTML = hint(esc(err.message)); return; }
   const again = (extra = {}) => renderGameVideos(ctx, body, { onDone, ...extra });
   paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone);
-  const watch = watcher(ctx, body, async () => { onDone(); try { info = await ctx.api('/video-library'); paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone); paintOld(ctx, $('#gv-old', body), info, watch); } catch { /* the figures stay */ } });
-  paintOld(ctx, $('#gv-old', body), info, watch);
+  const watch = watcher(ctx, body, async () => { onDone(); try { info = await ctx.api('/video-library'); paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone); paintOld(ctx, $('#gv-old', body), info, watch, () => { onDone(); again(); }); } catch { /* the figures stay */ } });
+  paintOld(ctx, $('#gv-old', body), info, watch, () => { onDone(); again(); });
   await paintAdd(ctx, $('#gv-add', body), info, watch, again, select);
   // Opened while a run is going: follow it.
   try { const j = await ctx.api('/video-library/job'); if (j.running) watch(j); } catch { /* none */ }
@@ -29,7 +29,7 @@ export async function renderGameVideos(ctx, body, { onDone = () => {}, select = 
 
 /* ───────── videos recorded outside the folder ───────── */
 
-function paintOld(ctx, host, s, watch) {
+function paintOld(ctx, host, s, watch, changed) {
   if (!s.can_manage || !(s.outside_downloads || s.outside_linked || s.outside_missing)) { host.innerHTML = ''; return; }
   host.innerHTML = `<div ${PANEL}>
     <h3 style="margin:0">Videos from before the video folder</h3>
@@ -37,8 +37,11 @@ function paintOld(ctx, host, s, watch) {
     ${s.outside_linked ? `${hint(line(`Videos that are still linked: ${n(s.outside_linked)} (${size(s.outside_bytes.linked)}).`, 'They play from the folders they were added from. Keep those folders until you have moved or copied them in.'))}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-gv-old="linked" data-mode="move">Move linked videos in</button><button class="btn" type="button" data-gv-old="linked" data-mode="copy">Copy linked videos in</button></div>` : ''}
     ${s.outside_missing ? hint(line(`Older videos that cannot be found: ${n(s.outside_missing)}.`, 'Their records are kept: adding a replacement fills them, and they play again if the files return to where they were.')) : ''}
+    ${s.outside_missing ? '<div><button class="btn" type="button" id="gv-forget">Forget missing videos</button></div><div id="gv-forget-ask" style="display:grid;gap:8px"></div>' : ''}
     <div id="gv-old-ask" style="display:grid;gap:8px"></div>
   </div>`;
+  const forget = $('#gv-forget', host);
+  if (forget) forget.onclick = () => askForget(ctx, $('#gv-forget-ask', host), changed);
   const ask = $('#gv-old-ask', host);
   for (const b of host.querySelectorAll('[data-gv-old]')) b.onclick = async () => {
     const group = b.dataset.gvOld, mode = b.dataset.mode;
@@ -56,6 +59,31 @@ function paintOld(ctx, host, s, watch) {
       };
     } catch (err) { ask.innerHTML = hint(esc(err.message)); }
   };
+}
+
+/** Show what would be forgotten, warn, and only then (a ticked box) remove those records. No file is touched. */
+async function askForget(ctx, host, changed) {
+  host.innerHTML = spin('Checking…');
+  try {
+    const p = await ctx.api('/video-library/forget-missing', { method: 'POST', body: JSON.stringify({}) });
+    if (!(p.video + p.theme)) { host.innerHTML = hint('There is nothing that can safely be forgotten. A file that cannot be checked keeps its record.'); return; }
+    host.innerHTML = `${hint(line(`Videos to forget: ${n(p.video)}.`, `Theme videos to forget: ${n(p.theme)}.`))}
+      <details><summary>Show the folders they were in</summary><ul class="hint" style="margin:6px 0 0 1.1rem">${p.folders.map((f) => `<li><code translate="no">${esc(f.folder)}</code> (${n(f.count)})</li>`).join('')}</ul>${p.more_folders ? hint(`Other folders not listed: ${n(p.more_folders)}.`) : ''}</details>
+      ${warn('Do this only if these files are gone for good. If a drive or share is just disconnected, reconnect it first.')}
+      ${hint('This removes only what game-sauce remembers about these missing videos. No video file and no game is deleted. It cannot be undone without restoring a backup of the database.')}
+      <label class="policy-row"><input type="checkbox" id="gv-forget-ok" /> <span>These files are gone for good. Forget them.</span></label>
+      <div><button class="btn btn-primary" type="button" id="gv-forget-yes" disabled>Yes, forget them</button></div>`;
+    const yes = $('#gv-forget-yes', host);
+    $('#gv-forget-ok', host).onchange = (e) => { yes.disabled = !e.target.checked; };
+    yes.onclick = async () => {
+      yes.disabled = true;
+      try {
+        const done = await ctx.api('/video-library/forget-missing', { method: 'POST', body: JSON.stringify({ apply: true, confirm: true }) });
+        ctx.toast(`Missing videos forgotten: ${n(done.video + done.theme)}.`);
+        changed();
+      } catch (err) { ctx.toast(err.message, true); yes.disabled = false; }
+    };
+  } catch (err) { host.innerHTML = hint(esc(err.message)); }
 }
 
 /* ───────── adding videos from a folder ───────── */

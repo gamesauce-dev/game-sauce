@@ -398,6 +398,8 @@ Only videos that match a game are taken, so **a finished run is not a copy of th
 
 The new location is used only when every video has arrived. **Report of the last move** says what happened. If you moved the folder yourself, use the line under the card that asks about that.
 
+**Missing videos that are gone for good (admin).** If the screen says older videos cannot be found, and a drive or share being disconnected is why, reconnect it. If the files no longer exist, press **Forget missing videos**: it shows how many there are and where they were, and asks you to confirm. Until you do, a game may be treated as having a video. Videos kept in the video folder are never forgotten this way.
+
 **Disk space.** Importing game assets, adding videos and moving them show the space needed. That space plus 10% must be free, or they will not start.
 
 If the folder cannot be reached, videos are not added or downloaded and no record is removed. Videos downloaded or linked by earlier versions can be moved or copied in from the same screen.
