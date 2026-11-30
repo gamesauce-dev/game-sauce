@@ -4381,7 +4381,7 @@ const TOOLS_MODULES = [
   { id: 'controller', label: 'Controller', mi: 'gamepad' },
   { id: 'addgames', label: 'Add My Games', mi: 'game-add', own: true },
   { id: 'gameassets', label: 'Game Assets', mi: 'game-assets', own: true },
-  { id: 'gamevideos', label: 'Game Videos', mi: 'preview-2', own: true },
+  { id: 'gamevideos', label: 'Game Videos', mi: 'game-videos', own: true },
   { id: 'steam', label: 'Steam', mi: 'steam', own: true }
 ];
 /** A play-only account has no Digital or Physical list, so it gets the Emulators and the Controller only. */
