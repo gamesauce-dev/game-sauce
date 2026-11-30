@@ -140,9 +140,9 @@ game-sauce keeps two folders of its own, and each can be on any drive:
 | Folder (setting) | What is in it |
 |---|---|
 | `data/` (`GAMESAUCE_DATA_DIR`) | the database and `secret.key` (keep this one small, private and backed up) |
-| `storage/` (`GAMESAUCE_STORAGE_DIR`) | everything game-sauce stores itself, in subfolders: `roms` (copies made by Add ROMs), `covers` and `media` (cover art and provider pictures), `videos` (videos fetched from EmuMovies), `manuals`, `rom-files` (spines, discs, backs and manuals imported for Library games) and `saves` |
+| `storage/` (`GAMESAUCE_STORAGE_DIR`) | everything game-sauce stores itself, in subfolders: `roms` (copies made by Add ROMs), `covers` and `media` (cover art and provider pictures), `videos` (the video folder, unless you choose another one under Tools, Game Videos), `manuals`, `rom-files` (spines, discs, backs and manuals imported for Library games) and `saves` |
 
-There is one `storage/` setting, not one per kind of file, but you can still put a single kind on its own drive:
+Videos have a folder setting of their own (see **The video folder** below). For the other kinds there is one `storage/` setting, but you can still put a single kind on its own drive:
 
 - **Everything on another drive:** point `GAMESAUCE_STORAGE_DIR` at it (`/mnt/media/game-sauce`, `D:\game-sauce-storage`). In Docker, bind-mount that folder to `/app/storage` instead of the `gs-storage` volume.
 - **Only one kind on another drive (for example the videos):**
@@ -151,13 +151,20 @@ There is one `storage/` setting, not one per kind of file, but you can still put
   - *Bare Node on Linux or macOS:* a symlink, `ln -s /mnt/big-disk/gs-videos storage/videos`.
   - *Bare Node on Windows:* a junction, `mklink /J storage\videos E:\gs-videos`.
 - **Moving files that already exist:** stop game-sauce, move the folder (or its contents) to the new place, then set up the mount or link so the old path leads there, and start it again. Make sure the account game-sauce runs as can write to the new drive (on Linux, `chown` it).
-- **Backups:** the built-in backup holds the database and settings, not `storage/`. Back the drive up yourself.
+- **Backups:** the built-in backup holds the database, the key and saves. It does not hold videos or the rest of `storage/`. Back those up yourself.
 
 You can also avoid copying files at all:
 
 - **Library ROMs** can be scanned in place from any drive (Sources), so they are never copied into `storage/`.
-- **Video packs** (an EmuMovies or LaunchBox pack) can be linked where they sit with **Import videos**: no copy is made and no storage is used. The videos cannot play while that drive is offline. Videos fetched from EmuMovies are the only ones kept in `storage/videos`; they are capped (`EMUMOVIES_MAX_VIDEO_MB`, `EMUMOVIES_CACHE_GB`), oldest removed first.
-- **Game asset folders** (Settings, Library tools, Game assets) you import pictures, manuals and videos from stay where they are; imported pictures and manuals are small copies, and videos are linked, not copied.
+- **Game asset folders** (Settings, Library tools, Game assets) are where you bring pictures, manuals and videos from. Only matched files that your games need are taken: an import is **not** a copy of the whole folder.
+
+**The video folder.** Every video game-sauce adds, downloaded or from your own pack, is kept in one folder: `storage/videos` unless an admin chooses another under **Tools, Game Videos**.
+
+- **Another folder:** create it, make sure the account game-sauce runs as can add files to it, then choose it by its full path. In Docker or Unraid it must be mounted into the container (writable), and in a Proxmox LXC added as a mount point; give the path as game-sauce sees it. It has to be separate from your game asset folders and the database folder.
+- **Moving it:** move the whole folder, keeping everything inside it as it is, then choose its new place. Choosing a folder does not move files. Renaming or rearranging files inside it stops them being found.
+- **If its drive or share is away,** nothing is downloaded or added, and no record is removed. The folder carries a note file, `GAME-SAUCE VIDEOS - DO NOT DELETE.txt`, which also identifies it: an empty folder left behind by a drive that is not mounted does not count. Keep the file.
+- **Move and Copy:** Copy needs read access to the source folder. Move also needs permission to remove files from it, so a folder mounted read-only can only be copied from. A move within one drive usually needs no extra room; across drives or mounts each video is copied, checked, then removed from the source.
+- **Videos from earlier versions** that were linked keep playing while their files are there. Bring them in with **Move linked videos in** or **Copy linked videos in**.
 
 ### 3.4a Use the prebuilt image (no building on the server)
 

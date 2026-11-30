@@ -84,11 +84,11 @@ router.get('/file', (req, res) => {
   const game = resolveGame(req);
   if (!game) return notFound(res);
   // ?variant=theme is the game's theme video (what a tile plays on hover); without it, always the gameplay video (the details window).
-  const have = req.query.variant === 'theme' ? themeVideoFile(game) : videoFile(game, mayBorrow(req, game));
+  const have = (req.query.variant === 'theme' ? themeVideoFile(game) : null) || videoFile(game, mayBorrow(req, game));   // no theme video to be had: the gameplay one plays
   if (!have) return res.status(404).json({ error: 'No video for this game' });
   res.setHeader('Cache-Control', 'private, max-age=3600');
   res.type(path.extname(have.path) === '.webm' ? 'video/webm' : 'video/mp4');
-  res.sendFile(path.resolve(have.path));   // Range requests are answered, so the player can seek
+  res.sendFile(path.resolve(have.path), { dotfiles: 'allow' });   // the admin may keep the video folder under a hidden one   // Range requests are answered, so the player can seek
 });
 
 export default router;

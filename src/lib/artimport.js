@@ -30,8 +30,8 @@ import { MAX_COVER_BYTES, sniffImage } from './coverzip.js';
 import { titleKey as videoTitleKey } from './emumovies.js';
 import { setRomFile } from './romfiles.js';
 import { visibleSql } from './visibility.js';
-import { setThemeVideo } from './themevideos.js';
 import { saveCover } from './storage.js';
+import { resolveVideoPath, fileThere } from './videostore.js';
 
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 // Videos a browser can play. Other formats (avi, mkv, flv...) are not played, so they are only counted and the person is told to convert them first.
@@ -190,6 +190,7 @@ export function cutTitle(title, cut) {
 /* ───────── scanning a folder ───────── */
 
 const scanCache = new Map();   // folder -> { at, result }
+export const clearScanCache = () => scanCache.clear();
 const CACHE_MS = 5 * 60 * 1000;
 
 async function walk(root, force = null) {
@@ -264,7 +265,7 @@ function videoGames(userId, admin) {
   return out;
 }
 
-/** What a video import would do. Videos are kept per platform and title (one per game, shared by every list), and are linked where they are, not copied. */
+/** What bringing videos in would do (src/lib/videoimport.js does it). Videos are kept per platform and title: one per game, shared by every list. */
 function planVideoImport(userId, scan, { replace = false, cut = '', admin = false } = {}, vkind = 'video') {
   const mayReplace = replace && admin;   // videos are shared by everyone: only an admin's import changes one that is there
   const games = videoGames(userId, admin);
@@ -293,8 +294,8 @@ function planVideoImport(userId, scan, { replace = false, cut = '', admin = fals
   const items = [];
   for (const b of best.values()) {
     const row = have.get(b.slug, b.key);
-    const there = Boolean(row?.path) && hasFile(row.path);
-    if (!there || (mayReplace && row.source === 'folder')) items.push({ ...b, addOnly: !admin });   // a video that was fetched from EmuMovies is never replaced by a file
+    const there = Boolean(row?.path) && fileThere(resolveVideoPath(row.path));
+    if (!there || mayReplace) items.push({ ...b, replacing: there });   // a game's video is kept unless an admin asked to replace
   }
   const seenMap = new Map();
   for (const e of scan.files) { if (e.kind !== vkind) continue; const k = `${e.platform || '?'}\n${e.folder || ''}`; seenMap.set(k, (seenMap.get(k) || 0) + 1); }
@@ -308,28 +309,13 @@ function planVideoImport(userId, scan, { replace = false, cut = '', admin = fals
   };
 }
 
-/** A real mp4 / webm by its first bytes, then the video is linked where it is: nothing is copied, and the cache limit never deletes it. */
-async function applyVideo(b) {
-  const fh = await fsp.open(b.entry.file, 'r');
-  let head;
-  try { head = Buffer.alloc(16); const { bytesRead } = await fh.read(head, 0, 16, 0); head = head.subarray(0, bytesRead); } finally { await fh.close(); }
-  const ok = (head.length >= 12 && head.toString('latin1', 4, 8) === 'ftyp') || (head.length >= 4 && head.readUInt32BE(0) === 0x1a45dfa3);
-  if (!ok) throw new Error('not an mp4 or webm video (convert it first)');
-  const st = await fsp.stat(b.entry.file);
-  // Looked at again at the moment of saving: one may have arrived since the plan was made. (No waiting happens between this look and the save.)
-  if (b.addOnly && hasFile(db.prepare(`SELECT path FROM ${b.kind === 'theme' ? 'theme_videos' : 'game_videos'} WHERE platform = ? AND title_key = ?`).get(b.slug, b.key)?.path)) throw new Error('this game has a video already');
-  if (b.kind === 'theme') { setThemeVideo(b.slug, b.key, path.resolve(b.entry.file), st.size); return; }
-  db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source, fetched_at, tried_at) VALUES (?, ?, ?, ?, 'folder', datetime('now'), datetime('now')) ON CONFLICT(platform, title_key) DO UPDATE SET path = excluded.path, bytes = excluded.bytes, source = 'folder', fetched_at = datetime('now'), tried_at = datetime('now')")
-    .run(b.slug, b.key, path.resolve(b.entry.file), st.size);
-}
-
 /** The best file for each (game, kind). `target`: 'physical' (cover, spine, disc, manual) or 'digital' (covers of console games). Nothing is changed. */
 /**
  * What an import would do for a list (physical, digital or rom): its pictures and manuals, and the videos in the same folder (videos belong to a game wherever it is listed,
  * so they are planned the same way for every list). Nothing is changed.
  */
 /** Gameplay videos and theme videos of a folder, planned separately (each in its own table, so neither replaces the other) and reported together. Rows appear only for a kind the folder has. */
-function planVideos(userId, scan, opts, always = false) {
+export function planVideos(userId, scan, opts, always = false) {
   const o = { replace: opts.replace, cut: opts.cut, admin: opts.admin === true };
   const parts = [['video', planVideoImport(userId, scan, o, 'video')], ['theme', planVideoImport(userId, scan, o, 'theme')]];
   const out = { items: [], matched: {}, will: {}, skipped: {}, candidates: {}, games: parts[0][1].games, wraps: parts[0][1].wraps, seen: [], unmatched: [], unmatched_total: 0, unknown_platforms: [], unsupported_videos: 0, unsupported_list: [] };
@@ -348,24 +334,14 @@ function planVideos(userId, scan, opts, always = false) {
   return out;
 }
 
+/** Pictures and manuals only. Videos in the folder are counted, so the person can be told they were not brought in and where to do that (Game Videos). */
 export function planArtImport(userId, scan, opts = {}) {
   const base = planPictures(userId, scan, opts);
-  if (opts.target === 'video') return base;   // (the video-only plan below is planVideos too)
-  const v = planVideos(userId, scan, opts);
-  base.items.push(...v.items);
-  // The Videos and Theme videos rows only appear when the folder has them (so a pictures-only folder reads exactly as before).
-  for (const k of ['matched', 'will', 'skipped', 'candidates']) base[k] = { ...base[k], ...v[k] };
-  base.unmatched_total += v.unmatched_total; base.unmatched = [...base.unmatched, ...v.unmatched].slice(0, 14);
-  const unk = new Map(base.unknown_platforms.map((u) => [u.name, u.files]));
-  for (const u of v.unknown_platforms) unk.set(u.name, (unk.get(u.name) || 0) + u.files);
-  base.unknown_platforms = [...unk].slice(0, 20).map(([name, files]) => ({ name, files }));
-  base.seen = [...base.seen, ...v.seen].slice(0, 16);
-  base.unsupported_videos = v.unsupported_videos; base.unsupported_list = v.unsupported_list;
+  base.videos_found = scan.files.filter((e) => e.kind === 'video' || e.kind === 'theme').length;
   return base;
 }
 
-function planPictures(userId, scan, { target = 'physical', replace = false, cut = '', split = {}, admin = false } = {}) {
-  if (target === 'video') return planVideos(userId, scan, { replace, cut, admin }, true);
+function planPictures(userId, scan, { target = 'physical', replace = false, cut = '', split = {} } = {}) {
   // 'both' is the person's shelf and their Digital list in one pass, and 'all' adds the Library (an admin's): what each list takes goes to it. The shelf takes covers, spines, discs, backs and manuals
   // (and cuts a full wrap into three); Digital takes covers; the Library takes those and its logo, marquee and background too (it does not take a wrap).
   const multi = target === 'both' || target === 'all';
@@ -443,7 +419,7 @@ function planPictures(userId, scan, { target = 'physical', replace = false, cut 
 const publicPlan = (p, scan, folder) => ({
   folder, scanned: scan.scanned, files: scan.files.length, games: p.games,
   candidates: p.candidates, matched: p.matched, will: p.will, skipped: p.skipped,
-  unmatched: p.unmatched, unmatched_total: p.unmatched_total, unknown_platforms: p.unknown_platforms, wraps: p.wraps, seen: p.seen, ignored: scan.ignored || [], links: scan.links || [], unsupported_videos: p.unsupported_videos || 0, unsupported_list: p.unsupported_list || []
+  unmatched: p.unmatched, unmatched_total: p.unmatched_total, unknown_platforms: p.unknown_platforms, wraps: p.wraps, seen: p.seen, ignored: scan.ignored || [], links: scan.links || [], videos_found: p.videos_found || 0
 });
 
 /** What an import would do (nothing is saved). */
@@ -479,7 +455,6 @@ async function applyRomArt(b) {
 }
 
 async function applyOne(userId, target, b) {
-  if (b.kind === 'video' || b.kind === 'theme') return applyVideo(b);
   const list = target === 'both' || target === 'all' ? b.game._list : target;   // which list this one belongs to
   if (list === 'rom') return applyRomArt(b);
   const st = await fsp.stat(b.entry.file);

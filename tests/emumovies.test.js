@@ -111,6 +111,19 @@ const call = async (p, { token = adminToken, method = 'GET', body } = {}) => {
 };
 const saveCreds = (fields) => call('/api/metadata/providers', { method: 'PUT', body: { fields } });
 
+/** Game Videos, as the screen does it: preview, then add (a copy unless told otherwise), and wait for the run. */
+async function addVideos(folder, extra = {}) {
+  const ask = { folder, mode: 'copy', ...extra };
+  const preview = await call('/api/video-library/import', { method: 'POST', body: ask });
+  assert.equal(preview.status, 200, JSON.stringify(preview.body));
+  if (extra.apply === false) return { preview: preview.body };
+  const started = await call('/api/video-library/import', { method: 'POST', body: { ...ask, apply: true } });
+  assert.equal(started.status, 200, JSON.stringify(started.body));
+  let job; for (let i = 0; i < 200; i++) { job = (await call('/api/video-library/job')).body; if (!job.running) break; await new Promise((r) => setTimeout(r, 25)); }
+  return { preview: preview.body, job };
+}
+const inVideoFolder = (rel) => path.join(process.env.GAMESAUCE_STORAGE_DIR, 'videos', ...rel.split('/'));
+
 test('EmuMovies is a provider entry: fields, off until set, and secrets are never echoed', async () => {
   const first = await call('/api/metadata/providers');
   const prov = first.body.providers.find((p) => p.id === 'emumovies');
@@ -143,7 +156,7 @@ test('Test connection signs in; a wrong password says so without echoing it', as
 });
 
 test('a video is fetched on demand by title and platform, kept, and not fetched twice', async () => {
-  const { ensureVideo, videoFile, videoUsage, systemNameFor } = await import('../src/lib/emumovies.js');
+  const { ensureVideo, videoFile, systemNameFor } = await import('../src/lib/emumovies.js');
   calls.searched.length = 0; calls.file = 0;
   const r = await ensureVideo({ title: 'Super Metroid (USA)', platform: 'snes' });
   assert.equal(r.status, 'ready');
@@ -153,7 +166,8 @@ test('a video is fetched on demand by title and platform, kept, and not fetched 
   const again = await ensureVideo({ title: 'super metroid', platform: 'snes' });
   assert.equal(again.status, 'ready'); assert.equal(calls.searched.length, 1); assert.equal(calls.file, 1);
   assert.equal(videoFile({ title: 'Super Metroid', platform: 'snes' }).bytes, MP4.length);
-  assert.ok(videoUsage().videos >= 1);
+  const { db } = await import('../src/db.js');
+  assert.equal(db.prepare("SELECT path FROM game_videos WHERE platform = 'snes' AND title_key = 'super metroid'").get().path, 'snes/gameplay/super-metroid.mp4', 'recorded by its place inside the video folder');
 });
 
 test('no video found is remembered for a week; a service error is not', async () => {
@@ -177,23 +191,19 @@ test('a download over the size limit, or that is not a video, is refused and lea
   const notVideo = await ensureVideo({ title: 'Fake Video', platform: 'nes' });
   assert.equal(notVideo.status, 'error'); assert.match(notVideo.error, /not a video/);
   assert.equal(videoFile({ title: 'Huge Game', platform: 'nes' }), null);
-  const left = fs.readdirSync(path.join(process.env.GAMESAUCE_STORAGE_DIR, 'videos', 'nes'));
+  const left = fs.readdirSync(path.join(process.env.GAMESAUCE_STORAGE_DIR, 'videos'), { recursive: true }).map(String);
   assert.ok(!left.some((f) => f.endsWith('.part')), `no partial files: ${left}`);
 });
 
-test('the cache is trimmed oldest-first when over its limit', async () => {
+test('no download is ever removed to make room, whatever the old limit was set to', async () => {
   const { ensureVideo, videoFile } = await import('../src/lib/emumovies.js');
-  process.env.EMUMOVIES_CACHE_GB = String(MP4.length * 1.5 / (1024 ** 3));
+  process.env.EMUMOVIES_CACHE_GB = String(MP4.length * 0.5 / (1024 ** 3));
   const a = await ensureVideo({ title: 'Cache Old', platform: 'gb' });
-  assert.equal(a.status, 'ready');
-  const { db } = await import('../src/db.js');
-  db.prepare("UPDATE game_videos SET fetched_at = datetime('now', '-1 day') WHERE title_key = 'cache old'").run();
   const b = await ensureVideo({ title: 'Cache New', platform: 'gb' });
-  assert.equal(b.status, 'ready');
-  assert.equal(videoFile({ title: 'Cache Old', platform: 'gb' }), null, 'older one went');
-  assert.ok(videoFile({ title: 'Cache New', platform: 'gb' }), 'newer one stayed');
-  assert.ok(!fs.existsSync(a.path));
   delete process.env.EMUMOVIES_CACHE_GB;
+  assert.equal(a.status, 'ready'); assert.equal(b.status, 'ready');
+  assert.ok(videoFile({ title: 'Cache Old', platform: 'gb' }) && videoFile({ title: 'Cache New', platform: 'gb' }), 'both stay');
+  assert.ok(fs.existsSync(a.path) && fs.existsSync(b.path));
 });
 
 test('details windows: status, fetch and play for Library, Physical and Digital games; other accounts see nothing of yours', async () => {
@@ -228,9 +238,8 @@ test('details windows: status, fetch and play for Library, Physical and Digital 
   assert.equal((await call(`/api/videos/status?kind=rom&id=${romId}`, { token: null })).status, 401);
 });
 
-test('video packs: matched by platform and title from a listed folder, linked in place (no copy), unplayable formats skipped, and never deleted by the cache limit', async () => {
+test('video packs: matched by platform and title from a listed folder and copied into the video folder, unplayable formats skipped', async () => {
   const { db } = await import('../src/db.js');
-  const { ensureVideo } = await import('../src/lib/emumovies.js');
   const pack = path.join(TMP, 'pack');
   const put = (rel, buf) => { const f = path.join(pack, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, buf); return f; };
   const good = put('snes/videos/Pack Link Game (USA).mp4', MP4);
@@ -246,19 +255,17 @@ test('video packs: matched by platform and title from a listed folder, linked in
   db.prepare("INSERT INTO roms (title, sort_title, filename, storage_path, platform_id, size_bytes, sha1) VALUES ('Pack Rom Only', 'pack rom only', 'pro.sfc', 'x', (SELECT id FROM platforms WHERE slug = 'snes'), 1, 'sha-pack-rom-only')").run();
   await mk('snes', 'Pack Link Game'); await mk('snes', 'Pack Dash Suffix'); await mk('nes', 'Pack Bad Header'); await mk('snes', 'Pack Reverse Layout');
 
-  const prev = await call('/api/art/import', { method: 'POST', body: { target: 'video', folder: pack } });
-  assert.equal(prev.status, 200);
-  assert.equal(prev.body.matched.video, 5); assert.equal(prev.body.will.video, 5);
-  assert.equal(prev.body.unsupported_videos, 1); assert.deepEqual(prev.body.unsupported_list, ['Pack Old Format.avi']);
-  assert.equal(prev.body.unmatched_total, 1, 'a video for a game nobody has is not imported');
+  const { preview: prev } = await addVideos(pack, { apply: false });
+  assert.equal(prev.matched.video, 5); assert.equal(prev.will.video, 5);
+  assert.equal(prev.unsupported_videos, 1); assert.deepEqual(prev.unsupported_list, ['Pack Old Format.avi']);
+  assert.equal(prev.unmatched_total, 1, 'a video for a game nobody has is not taken');
   assert.equal(db.prepare("SELECT COUNT(*) c FROM game_videos WHERE source = 'folder'").get().c, 0, 'a preview saves nothing');
 
-  await call('/api/art/import', { method: 'POST', body: { target: 'video', folder: pack, apply: true } });
-  let st; for (let i = 0; i < 80; i++) { st = (await call('/api/art/import/status')).body; if (!st.running && st.finished_at) break; await new Promise((r) => setTimeout(r, 50)); }
-  assert.equal(st.applied.video, 4); assert.equal(st.failed, 1); assert.match(st.failures[0].reason, /not an mp4 or webm/);
+  const { job } = await addVideos(pack);
+  assert.equal(job.added.video, 4); assert.equal(job.failed, 1); assert.match(job.failures[0].reason, /not an mp4 or webm/);
   const row = db.prepare("SELECT path, source FROM game_videos WHERE title_key = 'pack link game'").get();
-  assert.equal(row.source, 'folder'); assert.equal(row.path, path.resolve(good), 'linked where it is, not copied');
-  assert.ok(!fs.existsSync(path.join(process.env.GAMESAUCE_STORAGE_DIR, 'videos', 'snes', 'pack-link-game.mp4')), 'nothing was copied into storage');
+  assert.equal(row.source, 'folder'); assert.equal(row.path, 'snes/gameplay/pack-link-game.mp4');
+  assert.ok(fs.readFileSync(inVideoFolder(row.path)).equals(MP4) && fs.existsSync(good), 'a copy: the pack keeps its own');
   assert.ok(db.prepare("SELECT 1 FROM game_videos WHERE title_key = 'pack reverse layout' AND platform = 'snes'").get(), 'the videos / platform layout works too');
 
   // a game that is only in the ROM Library gets its video too, and it plays in the Library's details
@@ -266,22 +273,14 @@ test('video packs: matched by platform and title from a listed folder, linked in
   assert.equal((await call(`/api/videos/status?kind=rom&id=${romRow.id}`)).body.available, true);
   assert.equal((await call(`/api/videos/file?kind=rom&id=${romRow.id}`)).status, 200);
 
-  // it plays for the game, and a second import finds nothing new
+  // it plays for the game, even with the pack gone, and a second run finds nothing new
+  fs.rmSync(good);
   const g = (await call('/api/physical/games')).body.items.find((x) => x.title === 'Pack Link Game');
   assert.equal(g.has_video, true);
   const f = await call(`/api/videos/file?kind=physical&id=${g.id}`);
   assert.equal(f.status, 200); assert.equal(f.body.length, MP4.length);
-  const again = await call('/api/art/import', { method: 'POST', body: { target: 'video', folder: pack } });
-  assert.equal(again.body.will.video, 1);   // only the bad-header file is still left to try assert.equal(again.body.skipped.video, 4);
-
-  // the cache limit trims only what EmuMovies sent, never a person's own pack
-  await saveCreds({ EMUMOVIES_USER: 'frank', EMUMOVIES_PASSWORD: 'hunter2-secret' });
-  process.env.EMUMOVIES_CACHE_GB = String(MP4.length * 0.5 / (1024 ** 3));
-  const r = await ensureVideo({ title: 'Pack Cache Probe', platform: 'gbc' });
-  assert.equal(r.status, 'ready');
-  delete process.env.EMUMOVIES_CACHE_GB;
-  assert.ok(fs.existsSync(good), 'the pack file is still there');
-  assert.ok(db.prepare("SELECT 1 FROM game_videos WHERE title_key = 'pack link game' AND path IS NOT NULL").get(), 'and still linked');
+  const { preview: again } = await addVideos(pack, { apply: false });
+  assert.equal(again.will.video, 1);   // only the bad-header file is still left to try
 });
 
 
@@ -365,7 +364,7 @@ test('a video is shared between consoles of one generation (PS2, Xbox, GameCube.
 });
 
 
-test('Import game assets does pictures, manuals and videos in one run from the same folder', async () => {
+test('Import game assets does pictures and manuals only: videos in the folder are counted, left alone, and added by Game Videos', async () => {
   const { db } = await import('../src/db.js');
   const { PNG: PngLib } = (await import('pngjs')).default; const img = new PngLib({ width: 80, height: 110 }); img.data.fill(180); const PNG = PngLib.sync.write(img);   // a real picture, big enough to be a cover
   const pack = path.join(TMP, 'combo');
@@ -377,19 +376,21 @@ test('Import game assets does pictures, manuals and videos in one run from the s
   const g = (await call('/api/physical/games', { method: 'POST', body: { platform: 'snes', title: 'Combo Game', region: 'USA' } })).body;
 
   const prev = await call('/api/art/import', { method: 'POST', body: { target: 'physical', folder: pack } });
-  assert.equal(prev.body.matched.cover, 1); assert.equal(prev.body.matched.video, 1); assert.equal(prev.body.will.video, 1);
-  assert.equal(prev.body.unsupported_videos, 1);
+  assert.equal(prev.body.matched.cover, 1); assert.equal(prev.body.matched.video, undefined); assert.equal(prev.body.videos_found, 2);
   await call('/api/art/import', { method: 'POST', body: { target: 'physical', folder: pack, apply: true } });
   let st; for (let i = 0; i < 80; i++) { st = (await call('/api/art/import/status')).body; if (!st.running && st.finished_at) break; await new Promise((r) => setTimeout(r, 50)); }
-  assert.equal(st.applied.cover, 1); assert.equal(st.applied.video, 1); assert.equal(st.failed, 0);
+  assert.equal(st.applied.cover, 1); assert.equal(st.applied.video, undefined); assert.equal(st.failed, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM game_videos WHERE title_key = 'combo game'").get().c, 0, 'nothing is recorded for the video');
+  assert.equal((await call('/api/art/import', { method: 'POST', body: { target: 'video', folder: pack } })).status, 400);
+  assert.equal((await addVideos(pack)).job.added.video, 1);
   const shelf = (await call('/api/physical/games')).body.items.find((x) => x.id === g.id);
   assert.equal(shelf.has_cover, true); assert.equal(shelf.has_video, true);
 
-  // a folder with pictures only reads exactly as it did: no Videos row
+  // a folder with pictures only has no videos to mention
   const plain = path.join(TMP, 'plainpics'); fs.mkdirSync(path.join(plain, 'snes', 'covers'), { recursive: true }); fs.writeFileSync(path.join(plain, 'snes', 'covers', 'Other (USA).png'), PNG);
   await call('/api/art/folders', { method: 'PUT', body: { folders: [pack, plain] } });
   const p2 = await call('/api/art/import', { method: 'POST', body: { target: 'physical', folder: plain } });
-  assert.equal(p2.body.matched.video, undefined);
+  assert.equal(p2.body.videos_found, 0);
 });
 
 
@@ -543,12 +544,13 @@ test('arcade sets: pictures, videos and manuals named like the ROM (ggx15.png fo
   const prev = await call('/api/art/import', { method: 'POST', body: { target: 'rom', folder: pack } });
   assert.equal(prev.status, 200);
   assert.equal(prev.body.matched.cover, 3, 'the arcade picture, the one named like a non-arcade ROM, and one with a word added');
-  assert.equal(prev.body.matched.manual, 1); assert.equal(prev.body.matched.video, 1);
+  assert.equal(prev.body.matched.manual, 1); assert.equal((await addVideos(pack, { apply: false })).preview.matched.video, 1);
   assert.equal(prev.body.unmatched_total, 1, 'a file that is named like nothing is left');
 
   await call('/api/art/import', { method: 'POST', body: { target: 'rom', folder: pack, apply: true } });
   let st; for (let k = 0; k < 80; k++) { st = (await call('/api/art/import/status')).body; if (!st.running && st.finished_at) break; await new Promise((r) => setTimeout(r, 50)); }
-  assert.equal(st.failed, 0); assert.equal(st.applied.cover, 3); assert.equal(st.applied.manual, 1); assert.equal(st.applied.video, 1);
+  assert.equal(st.failed, 0); assert.equal(st.applied.cover, 3); assert.equal(st.applied.manual, 1);
+  assert.equal((await addVideos(pack)).job.added.video, 1);
   assert.ok(db.prepare('SELECT cover_path FROM roms WHERE id = ?').get(ggx).cover_path, 'the cover of ggx15');
   assert.ok(db.prepare('SELECT cover_path FROM roms WHERE id = ?').get(odd).cover_path, 'by file name on any platform');
   assert.ok(db.prepare('SELECT cover_path FROM roms WHERE id = ?').get(another).cover_path, 'anothr_snap.png belongs to anothr.zip');
@@ -559,7 +561,7 @@ test('arcade sets: pictures, videos and manuals named like the ROM (ggx15.png fo
 
   // the same run again has nothing new, and a title match still wins over a file name
   const again = await call('/api/art/import', { method: 'POST', body: { target: 'rom', folder: pack } });
-  assert.equal(again.body.will.cover + again.body.will.manual + again.body.will.video, 0);
+  assert.equal(again.body.will.cover + again.body.will.manual + (await addVideos(pack, { apply: false })).preview.will.video, 0);
 });
 
 test('several endings at once ("Image|Manual|Video") let assets split over folders, each adding its own word, find one game', async () => {
@@ -577,13 +579,14 @@ test('several endings at once ("Image|Manual|Video") let assets split over folde
   await call('/api/art/folders', { method: 'PUT', body: { folders: [pack] } });
   const id = Number(db.prepare("INSERT INTO roms (title, sort_title, filename, storage_path, platform_id, size_bytes, sha1) VALUES ('The King of Fighters 98', 'the king of fighters 98', 'kof98.zip', 'x', (SELECT id FROM platforms WHERE slug = 'neogeo'), 1, 'sha-kof98')").run().lastInsertRowid);
   const none = await call('/api/art/import', { method: 'POST', body: { target: 'rom', folder: pack } });
-  assert.equal(none.body.matched.cover + none.body.matched.manual + (none.body.matched.video || 0), 0, 'without the endings nothing matches');
+  assert.equal(none.body.matched.cover + none.body.matched.manual + (await addVideos(pack, { apply: false })).preview.matched.video, 0, 'without the endings nothing matches');
   const all = await call('/api/art/import', { method: 'POST', body: { target: 'rom', folder: pack, cut: 'Image|Manual|Video' } });
-  assert.equal(all.body.matched.cover, 1); assert.equal(all.body.matched.manual, 1); assert.equal(all.body.matched.video, 1);
+  assert.equal(all.body.matched.cover, 1); assert.equal(all.body.matched.manual, 1); assert.equal((await addVideos(pack, { apply: false, cut: 'Image|Manual|Video' })).preview.matched.video, 1);
   await call('/api/art/import', { method: 'POST', body: { target: 'rom', folder: pack, cut: 'Image|Manual|Video', apply: true } });
   let st; for (let k = 0; k < 80; k++) { st = (await call('/api/art/import/status')).body; if (!st.running && st.finished_at) break; await new Promise((r) => setTimeout(r, 50)); }
   assert.equal(st.failed, 0); assert.ok(db.prepare('SELECT cover_path FROM roms WHERE id = ?').get(id).cover_path);
   assert.deepEqual((await call('/api/roms/' + id)).body.files.map((f) => f.kind), ['manual']);
+  await addVideos(pack, { cut: 'Image|Manual|Video' });
   assert.equal((await call('/api/videos/status?kind=rom&id=' + id)).body.available, true);
 });
 
@@ -661,7 +664,7 @@ test('a video in the details window stops when the window is closed or its page 
   assert.ok(js.includes("v.addEventListener('timeupdate', () => { if (!v.isConnected || !v.offsetParent) v.pause(); })"), 'and when it is no longer on screen');
 });
 
-test('theme videos: a theme folder is imported as its own kind; a tile previews the theme video first and the gameplay video otherwise, and the details window keeps the gameplay video', async () => {
+test('theme videos: a theme folder is added as its own kind; a tile previews the theme video first and the gameplay video otherwise, and the details window keeps the gameplay video', async () => {
   const { db } = await import('../src/db.js');
   const pack = path.join(TMP, 'themepack');
   const put = (rel, buf) => { const f = path.join(pack, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, buf); return f; };
@@ -675,15 +678,14 @@ test('theme videos: a theme folder is imported as its own kind; a tile previews 
   const a = ins('Theme Game A', 'tpa.sfc'), b = ins('Theme Game B', 'tpb.sfc');
   for (const t of ['theme game a', 'theme game b']) db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source) VALUES ('snes', ?, ?, ?, 'folder')").run(t, play, MP4.length);
 
-  const prev = await call('/api/art/import', { method: 'POST', body: { target: 'video', folder: pack } });
-  assert.equal(prev.body.matched.theme, 1); assert.equal(prev.body.will.theme, 1);
-  assert.equal(prev.body.unsupported_videos, 1, 'a format a browser cannot play is listed, as for gameplay videos');
+  const { preview: prev } = await addVideos(pack, { apply: false });
+  assert.equal(prev.matched.theme, 1); assert.equal(prev.will.theme, 1);
+  assert.equal(prev.unsupported_videos, 1, 'a format a browser cannot play is listed, as for gameplay videos');
   assert.equal(db.prepare('SELECT COUNT(*) c FROM theme_videos').get().c, 0, 'a preview saves nothing');
-  await call('/api/art/import', { method: 'POST', body: { target: 'video', folder: pack, apply: true } });
-  let st; for (let i = 0; i < 80; i++) { st = (await call('/api/art/import/status')).body; if (!st.running && st.finished_at) break; await new Promise((r) => setTimeout(r, 50)); }
-  assert.equal(st.applied.theme, 1);
+  assert.equal((await addVideos(pack)).job.added.theme, 1);
   const row = db.prepare("SELECT path FROM theme_videos WHERE platform = 'snes' AND title_key = 'theme game a'").get();
-  assert.equal(row.path, path.resolve(theme), 'linked where it is');
+  assert.equal(row.path, 'snes/theme/theme-game-a.mp4', 'in the video folder, apart from the gameplay videos');
+  assert.ok(fs.existsSync(theme) && fs.readFileSync(inVideoFolder(row.path)).equals(THEME));
   assert.equal(db.prepare("SELECT bytes FROM game_videos WHERE title_key = 'theme game a'").get().bytes, MP4.length, 'the gameplay video was not replaced');
 
   const list = (await call('/api/roms?q=Theme%20Game&limit=50')).body.items;
@@ -692,12 +694,13 @@ test('theme videos: a theme folder is imported as its own kind; a tile previews 
   assert.ok(!gb.has_theme && gb.has_video, 'no theme video: the tile falls back to gameplay');
   assert.equal((await call(`/api/videos/file?kind=rom&id=${a}`)).body.length, MP4.length, 'the details window still gets the gameplay video');
   assert.equal((await call(`/api/videos/file?kind=rom&id=${a}&variant=theme`)).body.length, THEME.length);
-  assert.equal((await call(`/api/videos/file?kind=rom&id=${b}&variant=theme`)).status, 404);
+  assert.equal((await call(`/api/videos/file?kind=rom&id=${b}&variant=theme`)).body.length, MP4.length, 'with no theme video to be had, the gameplay one plays');
   assert.equal((await call(`/api/videos/status?kind=rom&id=${a}`)).body.available, true);
 
-  // the same folder through the all-in-one importer reads the theme folder too, and a second run finds nothing to do
+  // the asset importer only counts them, and a second run of Game Videos finds nothing to do
   const all = await call('/api/art/import', { method: 'POST', body: { target: 'rom', folder: pack } });
-  assert.equal(all.body.matched.theme, 1); assert.equal(all.body.will.theme, 0);
+  assert.equal(all.body.matched.theme, undefined); assert.ok(all.body.videos_found >= 1);
+  assert.equal((await addVideos(pack, { apply: false })).preview.will.theme, 0);
   const js = fs.readFileSync(new URL('../public/video.js', import.meta.url), 'utf8');
   assert.ok(js.includes("tile.dataset.theme === '1'") && js.includes("q.set('variant', 'theme')"), 'the tile preview asks for the theme video');
   assert.ok(!/variant/.test(js.slice(js.indexOf('const query ='), js.indexOf('const MUTE_KEY'))), 'the details window never asks for it');

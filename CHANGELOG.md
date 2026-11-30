@@ -4,8 +4,16 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Added
+
+- **Game Videos (Tools).** One video folder holds every gameplay and theme video game-sauce adds, whether it downloaded it or you brought it in from your own pack, laid out as `<platform>/gameplay` and `<platform>/theme`. You can choose the folder, and move the whole of it later and choose its new place. Bring videos in by **Move** or **Copy**; only videos that match a game are taken. With Move, an original is removed only after its video is saved, checked and recorded. Videos downloaded or linked before can be brought into the folder from the same screen.
+
 ### Changed
 
+- **Videos are no longer linked.** Earlier versions saved only the location of a video from your own folder, although the button said Import, so deleting that folder lost the video. Videos are now moved or copied into the video folder. Videos linked before still play while their files are there; move or copy them in under Tools > Game Videos.
+- **No video is removed to make room.** The 20 GB limit on downloaded videos, which deleted the oldest ones, is gone, and so is the `EMUMOVIES_CACHE_GB` setting. The limit on one download (`EMUMOVIES_MAX_VIDEO_MB`) stays.
+- **Import game assets does pictures and manuals only.** It says how many videos it saw and left, and that what it copies is not the whole folder. Moving videos, and replacing them, is for admins; members can copy a video to a game that has none.
+- **The storage clean-up leaves videos alone.**
 - **Docker's `latest` image is now the newest release.** It was rebuilt on every change to the `main` branch; those builds are now tagged `main`. If you want to keep getting unreleased builds, change your image to `:main`. Until the next release, `latest` stays on the last build made before this change.
 - **Sources page.** Add a folder is now a wide, shallow panel between the explanation and your list of folders, in both looks, and the list uses the full width. In the Modern look its buttons show words. "Folder renamed or moved?" is now "Folder moved?" and "Use this folder" in the folder list is now "Use folder". Disable, Enable, the last scan line and the scan results are now translated too.
 - **Duplicate finder.** Each copy now shows its whole cover at the size of the Library's comfortable grid, with the file details underneath.
@@ -15,6 +23,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Fixed
 
+- **A video that cannot be found is no longer forgotten.** Hovering over, opening or playing a game while its video's drive or folder was away erased the record. A search for a video that found nothing could do the same. Records are now kept, and the video plays again when its file is back.
 - **Less English showing in other languages.** The top bar's ticker, the search across all libraries on the home screen, Preferences, DAT files (including Collection completeness, the DAT cards and the Have / want report, where counts now read like "431 / 2,173"), CSV tools, Duplicate finder, Pictures, Backups, Metadata providers, the game details windows (ROM, Physical and Digital), the ROM Library's filter menu and hover text, the Emulators page (including each emulator's description), Tools > Add My Games (including its preview results and problem lines), and the Steam row and Big Screen art note under Platforms are now translated in all seven languages. The results of an Add My Games import are now short sentences with the numbers after a colon. Sentences that include a number or a name are now translated whole, so each language can use its own word order.
 - **Hover text in the Modern look.** Hover text that appeared while you used the app, such as on game tiles, could stay in English even when a translation existed.
 - **"Choose file" and "No file chosen" follow your language.** The browser words its own file box in the browser's language, so game-sauce now draws it.

@@ -55,8 +55,9 @@ router.put('/folders', requireAdmin, (req, res) => {
 
 // body: { target: 'physical' | 'digital', folder, replace, apply }. Without apply: what it would do. With apply: starts it in the background.
 router.post('/import', async (req, res, next) => {
-  const target = ['digital', 'video', 'rom', 'both', 'all'].includes(req.body?.target) ? req.body.target : 'physical';
-  // The Library is shared by everyone, so only an admin changes the pictures and manuals of its games (videos are shared too, but only ever added).
+  if (req.body?.target === 'video') return res.status(400).json({ error: 'Videos are added under Tools, Game Videos.' });
+  const target = ['digital', 'rom', 'both', 'all'].includes(req.body?.target) ? req.body.target : 'physical';
+  // The Library is shared by everyone, so only an admin changes the pictures and manuals of its games.
   if ((target === 'rom' || target === 'all') && req.user?.role !== 'admin') return res.status(403).json({ error: 'Only an admin can import pictures and manuals for the Library.' });
   const sentFolder = String(req.body?.folder || '');
   const opts = { target, folder: folderFromLabel(sentFolder), replace: req.body?.replace === true, cut: String(req.body?.cut || '').slice(0, 200), kind: String(req.body?.kind || ''), platform: String(req.body?.platform || '').slice(0, 60) };

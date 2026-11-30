@@ -5,8 +5,8 @@
 // !! a best guess that has NOT been checked against the live service. When the real documentation arrives, only `defaultApi`
 // !! (login, findVideo) needs to change; the caching, caps, routes and tests all go through `apiImpl` and do not care.
 //
-// Videos are fetched on demand (the person opens a game and asks for its video), never in bulk, and are kept in
-// storage/videos/<platform>/<title>.<ext>. A video belongs to a game title, not to a person, so two people who own the same
+// Videos are fetched on demand (the person opens a game and asks for its video), never in bulk, and are kept in the
+// video folder (src/lib/videostore.js), where nothing is removed on its own. A video belongs to a game title, not to a person, so two people who own the same
 // game share the one file; who owns what is never recorded here and a fetch only ever runs for a game the caller can see.
 // Credentials come from settings (stored encrypted) and are never logged or echoed.
 
@@ -17,6 +17,9 @@ import db from '../db.js';
 import { titleKey } from './titlekey.js';
 import { providerEnv } from '../settings.js';
 import { PLATFORMS } from './platforms.js';
+import { videoRoot, resolveVideoPath, fileThere, folderAvailable, requireFolder, placeFor, UNAVAILABLE } from './videostore.js';
+
+const relativeInFolder = (file) => path.relative(videoRoot(), file).split(path.sep).join('/');
 
 const envVal = (key) => { const v = process.env[key]; return v == null || String(v).trim() === '' ? undefined : String(v).trim(); };
 const cred = (key) => { const v = envVal(key) ?? providerEnv()[key]; return typeof v === 'string' && v.trim() ? v.trim() : null; };
@@ -25,9 +28,6 @@ const API_BASE = () => (envVal('EMUMOVIES_API_BASE') || 'https://api.emumovies.c
 const TIMEOUT_MS = 20000;
 const MISS_RETRY_DAYS = 7;
 const MAX_VIDEO_BYTES = () => (Number(envVal('EMUMOVIES_MAX_VIDEO_MB')) > 0 ? Number(envVal('EMUMOVIES_MAX_VIDEO_MB')) : 200) * 1024 * 1024;
-const CACHE_LIMIT_BYTES = () => (Number(envVal('EMUMOVIES_CACHE_GB')) > 0 ? Number(envVal('EMUMOVIES_CACHE_GB')) : 20) * 1024 * 1024 * 1024;
-
-const videosDir = () => path.resolve(process.env.GAMESAUCE_STORAGE_DIR || 'storage', 'videos');
 
 /** EmuMovies system names for the platforms whose game-sauce name differs. Anything not listed is asked for by its own name. */
 const SYSTEM_NAMES = {
@@ -151,8 +151,8 @@ function sniffVideo(buf) {
   return null;
 }
 
-/** Streams a video to disk, refusing anything over the size cap or that is not a video. Returns { file, bytes } or throws. */
-async function download(url, destBase, fetchImpl, { headers = {}, throttle = null } = {}) {
+/** Streams a video into the video folder, refusing anything over the size cap or that is not a video. `placeOf(ext)` says where it goes once its kind is known. Returns { file, bytes } or throws. */
+async function download(url, placeOf, fetchImpl, { headers = {}, throttle = null, partName = 'video' } = {}) {
   if (!/^https?:/i.test(url)) throw new Error('The video source sent an address that is not a web link');
   const max = MAX_VIDEO_BYTES();
   const ask = () => fetchImpl(url, { signal: AbortSignal.timeout(120000), headers: { 'User-Agent': 'game-sauce', ...headers } });   // a source's own headers go only to that source
@@ -160,8 +160,8 @@ async function download(url, destBase, fetchImpl, { headers = {}, throttle = nul
   if (!res.ok) throw new Error(`The video download answered HTTP ${res.status}`);
   const declared = Number(res.headers.get('content-length'));
   if (declared && declared > max) throw new Error(`The video is larger than the ${Math.round(max / 1048576)} MB limit`);
-  const part = `${destBase}.part`;
-  fs.mkdirSync(path.dirname(part), { recursive: true });
+  requireFolder();
+  const part = path.join(videoRoot(), `.${partName}.part`);
   const out = fs.createWriteStream(part);
   let bytes = 0, head = Buffer.alloc(0), tooBig = false;
   try {
@@ -177,33 +177,13 @@ async function download(url, destBase, fetchImpl, { headers = {}, throttle = nul
     try { fs.unlinkSync(part); } catch { /* gone */ }
     throw new Error(tooBig ? `The video is larger than the ${Math.round(max / 1048576)} MB limit` : 'What the video source sent was not a video');
   }
-  const file = `${destBase}.${kind}`;
-  fs.renameSync(part, file);
+  let file;
+  try { requireFolder(); file = await placeOf(kind); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.renameSync(part, file); }
+  catch (err) { try { fs.unlinkSync(part); } catch { /* gone */ } throw err; }
   return { file, bytes };
 }
 
-/** Oldest videos go first once the folder is over its limit (EMUMOVIES_CACHE_GB, default 20). */
-export function trimCache(keep = null) {
-  const limit = CACHE_LIMIT_BYTES();
-  // Only videos downloaded from a provider are the cache's: ones linked from a pack the person keeps (source 'folder') are theirs, count for nothing here and are never deleted.
-  const rows = db.prepare("SELECT platform, title_key, path, bytes FROM game_videos WHERE path IS NOT NULL AND COALESCE(source, 'emumovies') <> 'folder' ORDER BY fetched_at DESC").all();
-  let total = rows.reduce((s, r) => s + (r.bytes || 0), 0);
-  for (const r of rows.reverse()) {
-    if (total <= limit) break;
-    if (keep && r.platform === keep.platform && r.title_key === keep.title_key) continue;
-    try { fs.unlinkSync(r.path); } catch { /* already gone */ }
-    db.prepare('DELETE FROM game_videos WHERE platform = ? AND title_key = ?').run(r.platform, r.title_key);
-    total -= r.bytes || 0;
-  }
-}
-
-export function videoUsage() {
-  const r = db.prepare("SELECT COUNT(path) AS videos, COALESCE(SUM(bytes), 0) AS bytes FROM game_videos WHERE COALESCE(source, 'emumovies') <> 'folder'").get();
-  const linked = db.prepare("SELECT COUNT(path) AS videos FROM game_videos WHERE source = 'folder'").get();
-  return { videos: r.videos, bytes: r.bytes, limit_bytes: CACHE_LIMIT_BYTES(), linked_videos: linked.videos };
-}
-
-/** The cached video for a game: { path, bytes } or null (a file that has gone missing is forgotten). */
+/** The video kept for a game: { path (where it is on disk), bytes, source } or null. A record whose file cannot be found is kept: a drive that is off comes back. */
 export function videoFile({ title, platform }, allowed = () => true) {
   const slug = String(platform?.slug || platform || ''), key = titleKey(title);
   if (!slug || !key) return null;
@@ -213,8 +193,9 @@ export function videoFile({ title, platform }, allowed = () => true) {
     if (!allowed(plat)) continue;   // not for this person: a Library game of this title on that console is one they are limited from
     const row = get.get(plat, key);
     if (!row) continue;
-    if (!fs.existsSync(row.path)) { db.prepare('DELETE FROM game_videos WHERE platform = ? AND title_key = ?').run(plat, key); continue; }   // a file that has gone is forgotten
-    return row;
+    const file = resolveVideoPath(row.path);
+    if (!fileThere(file)) continue;   // out of reach for now: the record stays
+    return { ...row, path: file };
   }
   return null;
 }
@@ -239,6 +220,7 @@ export function flagVideos(items, titleOf, platformOf, allowed = () => true) {
 }
 
 const inflight = new Map();
+export const downloadsRunning = () => inflight.size > 0;
 
 /**
  * Where a video can come from. Other modules register a source here (ScreenScraper does, in providers.js); EmuMovies is built in. They are tried in order and each fills the gaps
@@ -272,6 +254,7 @@ export function ensureVideo({ title, platform, force = false }, { apiImpl = defa
   if (have) return Promise.resolve({ status: 'ready', ...have });
   const sources = sourcesFor(apiImpl).filter((x) => x.enabled());
   if (!sources.length) return Promise.resolve({ status: 'disabled' });
+  if (!folderAvailable()) return Promise.resolve({ status: 'error', error: UNAVAILABLE });   // before any source is asked: nothing could be kept
   if (!force && recentlyMissed({ title, platform: slug })) return Promise.resolve({ status: 'none' });
   const id = `${slug}:${key}`;
   if (inflight.has(id)) return inflight.get(id);
@@ -283,17 +266,16 @@ export function ensureVideo({ title, platform, force = false }, { apiImpl = defa
         try { hit = await src.find({ title: String(title), platform: slug, force }); } catch (err) { errors.push(scrub(err.message)); continue; }
         if (!hit || hit.none !== undefined) { none.push(hit?.none ? `${src.label}: ${hit.none}` : src.label); continue; }   // no video there (and, when the source can say, why)
         try {
-          const dest = path.join(videosDir(), slug.replace(/[^a-z0-9_-]/gi, '_'), key.replace(/ /g, '-').slice(0, 120));
-          const got = await download(hit.signUrl ? hit.signUrl(hit.url) : hit.url, dest, fetchImpl, { headers: hit.headers, throttle: hit.throttle });
-          db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source, fetched_at, tried_at) VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now')) ON CONFLICT(platform, title_key) DO UPDATE SET path = excluded.path, bytes = excluded.bytes, source = excluded.source, fetched_at = datetime('now'), tried_at = datetime('now')").run(slug, key, got.file, got.bytes, src.id);
-          trimCache({ platform: slug, title_key: key });
+          const got = await download(hit.signUrl ? hit.signUrl(hit.url) : hit.url, async (ext) => (await placeFor({ platform: slug, kind: 'video', key, ext })).abs, fetchImpl,
+            { headers: hit.headers, throttle: hit.throttle, partName: `${slug}-${key}`.replace(/[^a-z0-9_-]/gi, '-').slice(0, 120) });
+          db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source, fetched_at, tried_at) VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now')) ON CONFLICT(platform, title_key) DO UPDATE SET path = excluded.path, bytes = excluded.bytes, source = excluded.source, fetched_at = datetime('now'), tried_at = datetime('now')").run(slug, key, relativeInFolder(got.file), got.bytes, src.id);
           return { status: 'ready', path: got.file, bytes: got.bytes, source: src.id };
         } catch (err) { errors.push(scrub(err.message)); }   // a bad download from one source: the next one is tried
       }
       // A service problem (login refused, rate limit, timeout) is not "no video": it is not remembered, so the next try asks again.
       // Say what each source said: "ScreenScraper has no video" is an answer, and a source that is down is a separate thing.
       if (errors.length) return { status: 'error', error: `${none.length ? `No video was found at ${none.join(' or ')}. ` : ''}${errors.join('; ')}` };
-      db.prepare("INSERT INTO game_videos (platform, title_key, tried_at) VALUES (?, ?, datetime('now')) ON CONFLICT(platform, title_key) DO UPDATE SET path = NULL, tried_at = datetime('now')").run(slug, key);
+      db.prepare("INSERT INTO game_videos (platform, title_key, tried_at) VALUES (?, ?, datetime('now')) ON CONFLICT(platform, title_key) DO UPDATE SET tried_at = datetime('now')").run(slug, key);
       return { status: 'none', why: none.join(' · ') };
     } finally { inflight.delete(id); }
   })();

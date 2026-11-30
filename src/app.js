@@ -24,6 +24,7 @@ import { CURRENCIES } from './lib/physical.js';
 import artRouter from './routes/art.js';
 import messagesRouter from './routes/messages.js';
 import videosRouter from './routes/videos.js';
+import videoLibraryRouter from './routes/videolibrary.js';
 import ratingsRouter from './routes/ratings.js';
 import groupsRouter from './routes/groups.js';
 import metadataRouter from './routes/metadata.js';
@@ -707,6 +708,7 @@ export function createApp() {
   api.use('/art', artRouter);   // import pictures and manuals from folders on the server
   api.use('/messages', messagesRouter);
   api.use('/videos', videosRouter);
+  api.use('/video-library', videoLibraryRouter);
   api.use('/metadata', metadataRouter);
   api.use('/emulators', emulatorsRouter);
 

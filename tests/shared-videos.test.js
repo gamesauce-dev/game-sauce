@@ -1,4 +1,4 @@
-// A game's videos are shared by everyone. A member's import may give a video to a game that has none, but only an admin's may change one.
+// A game's videos are shared by everyone. A member may Copy a video to a game that has none, but only an admin may change one, or Move.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,13 +21,14 @@ const call = async (p, { token = admin, method = 'GET', body } = {}) => {
 };
 const mp4 = (mark) => Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(12), Buffer.from(mark)]);
 const put = (rel, mark) => { const f = path.join(ART, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, mp4(mark)); return f; };
-/** Preview, then import, as the pages do. */
+/** Preview, then add, as the Game Videos screen does. Gives the preview and the finished run, or the refusal. */
 const bring = async (token, body) => {
   const folder = (await call('/api/art/folders', { token })).body.folders[0].path;
-  const preview = await call('/api/art/import', { token, method: 'POST', body: { folder, ...body } });
-  assert.equal(preview.status, 200, preview.text);
-  assert.equal((await call('/api/art/import', { token, method: 'POST', body: { folder, apply: true, ...body } })).status, 200);
-  let job; for (let i = 0; i < 200; i++) { job = (await call('/api/art/import/status', { token })).body; if (!job.running) break; await new Promise((r) => setTimeout(r, 25)); }
+  const ask = { folder, mode: 'copy', ...body, confirm_replace: true };
+  const preview = await call('/api/video-library/import', { token, method: 'POST', body: ask });
+  if (preview.status !== 200) return { refused: preview.status };
+  assert.equal((await call('/api/video-library/import', { token, method: 'POST', body: { ...ask, apply: true } })).status, 200);
+  let job; for (let i = 0; i < 200; i++) { job = (await call('/api/video-library/job', { token })).body; if (!job.running) break; await new Promise((r) => setTimeout(r, 25)); }
   return { preview: preview.body, job };
 };
 const sees = async (theme = false) => (await call(`/api/videos/file?kind=rom&id=${game}${theme ? '&variant=theme' : ''}`, { token: member })).text.slice(24);
@@ -51,56 +52,55 @@ before(async () => {
   put('snes/theme/Plain Game ~outtake.mp4', 'THEME-OTHER');
   await call('/api/art/folders', { method: 'PUT', body: { folders: [ART] } });
 });
-beforeEach(() => { db.prepare('DELETE FROM game_videos').run(); db.prepare('DELETE FROM theme_videos').run(); });
+beforeEach(() => {
+  db.prepare('DELETE FROM game_videos').run(); db.prepare('DELETE FROM theme_videos').run();
+  fs.rmSync(path.join(process.env.GAMESAUCE_STORAGE_DIR, 'videos'), { recursive: true, force: true });
+});
 after(async () => {
   server?.closeAllConnections(); await new Promise((r) => server?.close(r));
   db?.close();
   try { fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* best effort */ }
 });
 
-test('a member can give a video to a game that has none', async () => {
-  const { job } = await bring(member, { target: 'video' });
+test('a member can copy a video to a game that has none', async () => {
+  const { job } = await bring(member, {});
   assert.equal(job.failed, 0, JSON.stringify(job));
   assert.equal(await sees(), 'FIRST'); assert.equal(await sees(true), 'THEME-FIRST');
 });
 
-test('no kind of import lets a member change a video that is there', async () => {
-  await bring(admin, { target: 'video' });
-  for (const target of ['video', 'physical', 'digital', 'both', 'something-else']) {
-    for (const kind of ['video', 'theme']) {
-      const { preview, job } = await bring(member, { ...OTHER, target, kind });
-      assert.equal(preview.will[kind] || 0, 0, `${target} ${kind}: the preview offers nothing`);
-      assert.equal(job.applied[kind] || 0, 0, `${target} ${kind}`);
-    }
-    assert.equal(await sees(), 'FIRST', target); assert.equal(await sees(true), 'THEME-FIRST', target);
+test('a member cannot move, replace, or change a video that is there', async () => {
+  await bring(admin, {});
+  assert.equal((await bring(member, { mode: 'move' })).refused, 403);
+  for (const kind of ['video', 'theme']) {
+    assert.equal((await bring(member, { ...OTHER, kind })).refused, 403, kind);
+    const { preview, job } = await bring(member, { ...OTHER, kind, replace: false, admin: true });   // sending the server's own word for it changes nothing
+    assert.equal(preview.will[kind] || 0, 0, `${kind}: the preview offers nothing`);
+    assert.equal(job.added[kind] || 0, 0, kind);
   }
-  // sending the server's own word for it changes nothing
-  await bring(member, { ...OTHER, target: 'video', admin: true });
-  assert.equal(await sees(), 'FIRST');
+  assert.equal(await sees(), 'FIRST'); assert.equal(await sees(true), 'THEME-FIRST');
 });
 
 test('an admin can still replace both kinds, and only when asked', async () => {
-  await bring(admin, { target: 'video' });
-  await bring(admin, { ...OTHER, target: 'video', replace: false });
+  await bring(admin, {});
+  await bring(admin, { ...OTHER, replace: false });
   assert.equal(await sees(), 'FIRST', 'not without Replace');
-  await bring(admin, { ...OTHER, target: 'video' });
+  await bring(admin, OTHER);
   assert.match(await sees(), /OTHER$/);   // forcing a kind takes every file for that kind, so either folder's other file may be picked
-  await bring(admin, { ...OTHER, target: 'video', kind: 'theme' });
+  await bring(admin, { ...OTHER, kind: 'theme' });
   assert.match(await sees(true), /OTHER$/);
 });
 
-test("a video that arrives while a member's import is waiting is kept", async () => {
-  const { planArtImport, scanArtFolder, startArtImport, artJobIdle, artJobStatus } = await import('../src/lib/artimport.js');
+test("a video that arrives while a member's run is waiting is kept", async () => {
+  const { startVideoImport, videoJobIdle, videoJobStatus } = await import('../src/lib/videoimport.js');
   const { setThemeVideo } = await import('../src/lib/themevideos.js');
-  const memberId = db.prepare("SELECT id FROM users WHERE username = 'svmember'").get().id;
-  assert.equal(planArtImport(memberId, await scanArtFolder(ART, { fresh: true }), { target: 'video' }).will.video, 1, 'nothing there when it is planned');
-  const started = startArtImport(memberId, { target: 'video', folder: ART });
-  // someone else's arrive after the plan is made and before the files are written
+  const memberUser = { id: db.prepare("SELECT id FROM users WHERE username = 'svmember'").get().id, role: 'user' };
+  const started = startVideoImport(memberUser, { folder: ART, mode: 'copy' });
   await started;
+  // someone else's arrive after the plan is made and before the files are written
   db.prepare('DELETE FROM game_videos').run(); db.prepare('DELETE FROM theme_videos').run();
   const theirs = put('theirs.mp4', 'THEIRS');
   db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source, fetched_at, tried_at) VALUES ('snes', 'plain game', ?, 1, 'folder', datetime('now'), datetime('now'))").run(theirs);
   setThemeVideo('snes', 'plain game', theirs, 1);
-  await artJobIdle(memberId);
-  assert.equal(await sees(), 'THEIRS', JSON.stringify(artJobStatus(memberId))); assert.equal(await sees(true), 'THEIRS');
+  await videoJobIdle();
+  assert.equal(await sees(), 'THEIRS', JSON.stringify(videoJobStatus(memberUser))); assert.equal(await sees(true), 'THEIRS');
 });

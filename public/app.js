@@ -9,6 +9,7 @@ import * as modern from './modern.js';
 import * as physical from './physical.js';
 import * as digital from './digital.js';
 import { renderArtImport } from './artimport-ui.js';
+import { renderGameVideos } from './gamevideos-ui.js';
 import { splitByLibrary, importLine } from './csvsplit.js';   // Add My Games: the Library column
 import { assetWords } from './video.js';   // the video in a game's details window
 import * as carousel from './carousel.js';
@@ -4380,6 +4381,7 @@ const TOOLS_MODULES = [
   { id: 'controller', label: 'Controller', mi: 'gamepad' },
   { id: 'addgames', label: 'Add My Games', mi: 'game-add', own: true },
   { id: 'gameassets', label: 'Game Assets', mi: 'game-assets', own: true },
+  { id: 'gamevideos', label: 'Game Videos', mi: 'preview-2', own: true },
   { id: 'steam', label: 'Steam', mi: 'steam', own: true }
 ];
 /** A play-only account has no Digital or Physical list, so it gets the Emulators and the Controller only. */
@@ -4412,10 +4414,16 @@ function showToolsModule(id) {
   if (id === 'steam') initSteamPanel();
   if (id === 'addgames') initConsoleImport();
   if (id === 'gameassets') paintGameAssets();
+  if (id === 'gamevideos') paintGameVideos();
 }
 function loadTools() { showToolsModule(activeToolsModule || toolsVisible()[0].id); }
 
-/** Game Assets: the importer for pictures, manuals and videos from a folder on the server. It matches your Physical shelf and your Digital list in one pass: a game in both gets its cover in both. */
+/** Game Videos: the video folder, and moving or copying videos into it (public/gamevideos-ui.js). */
+function paintGameVideos() {
+  renderGameVideos({ api, toast }, $('#gv-body'), { onDone: () => { digital.load(true); physical.load(true); loadLibrary(); } });
+}
+
+/** Game Assets: the importer for pictures and manuals from a folder on the server. It matches your Physical shelf and your Digital list in one pass: a game in both gets its cover in both. */
 function paintGameAssets() {
   // An admin's import also fills the Library (logos, marquees and backgrounds too); anyone else's is their own Physical shelf and Digital list.
   renderArtImport({ api, toast }, $('#ga-body'), { target: authState.user?.role === 'admin' ? 'all' : 'both', openOptions: true, onDone: () => { digital.load(true); physical.load(true); loadLibrary(); } });
@@ -5382,7 +5390,7 @@ async function loadSettings() {
   showSettingsModule(activeSettingsModule || 'profile');
 }
 
-/* Game assets (admin): the folders on the server that pictures, manuals and videos can be imported from. */
+/* Game assets (admin): the folders on the server that pictures and manuals can be imported from, and videos added from. */
 async function loadArtFolders() {
   const { folders } = await api('/art/folders');
   $('#artfolders-text').value = folders.map((f) => f.path).join('\n');
