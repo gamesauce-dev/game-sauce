@@ -4,6 +4,12 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-01
+
+**Before updating, back up the database (Settings > Backups).** Videos added or moved from this version on are recorded in a way older versions do not understand: if you go back to an older version without restoring that backup, playing or hovering over a game can erase its video record. Backups do not include video files.
+
+**Videos you added from your own folders before this version were never copied: game-sauce only linked to them.** Keep those folders until you have moved or copied the videos in under **Tools > Game Videos**.
+
 ### Added
 
 - **Forget missing videos.** If videos from before the video folder are gone for good, an admin can remove what game-sauce remembers about them under Tools > Game Videos, after seeing how many there are and which folders they were in. Only a record whose file certainly does not exist is removed; no file and no game is deleted.
@@ -17,7 +23,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 - **No video is removed to make room.** The 20 GB limit on downloaded videos, which deleted the oldest ones, is gone, and so is the `EMUMOVIES_CACHE_GB` setting. The limit on one download (`EMUMOVIES_MAX_VIDEO_MB`) stays.
 - **Import game assets does pictures and manuals only.** It says how many videos it saw and left, and that what it copies is not the whole folder. Moving videos, and replacing them, is for admins; members can copy a video to a game that has none.
 - **The storage clean-up leaves videos alone.**
-- **Docker's `latest` image is now the newest release.** It was rebuilt on every change to the `main` branch; those builds are now tagged `main`. If you want to keep getting unreleased builds, change your image to `:main`. Until the next release, `latest` stays on the last build made before this change.
+- **Docker's `latest` image is now the newest release.** It was rebuilt on every change to the `main` branch; those builds are now tagged `main`. If you want to keep getting unreleased builds, change your image to `:main`.
 - **Sources page.** Add a folder is now a wide, shallow panel between the explanation and your list of folders, in both looks, and the list uses the full width. In the Modern look its buttons show words. "Folder renamed or moved?" is now "Folder moved?" and "Use this folder" in the folder list is now "Use folder". Disable, Enable, the last scan line and the scan results are now translated too.
 - **Duplicate finder.** Each copy now shows its whole cover at the size of the Library's comfortable grid, with the file details underneath.
 - **Reports & stats.** "Collection size by day" shows the day before the month, and "The same game on several platforms" is now "The same game title across multiple platforms".
