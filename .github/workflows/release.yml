@@ -229,7 +229,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          note="**Before updating from 0.26.0 or earlier:** back up the database. From 0.27.0 videos are kept in a video folder, and older versions do not understand its records: going back without restoring the backup can erase them. Videos you added from your own folders before 0.27.0 were only linked, never copied: keep those folders until you have moved or copied the videos in under **Tools > Game Videos**. Backups do not include video files.
+          note="**Before updating, back up the database (Settings > Backups).** If you go back to an older version, restore that backup: versions before 0.28.0 do not know about DLC or the new purchase details and will not protect them. The first start also brings games with titles in other scripts up to date: if different titles shared a video, add the right video again under **Tools > Game Videos**. The changelog has the details.
+
+          **If you use CSV imports:** in 0.27.0, **Remove games no longer in the file** in the Digital Library could remove games on consoles your file did not list. Update before using it.
+
+          **Coming from 0.26.0 or earlier:** from 0.27.0 videos are kept in a video folder, and older versions do not understand its records: going back without restoring the backup can erase them. Videos you added from your own folders before 0.27.0 were only linked, never copied: keep those folders until you have moved or copied the videos in under **Tools > Game Videos**. Backups do not include video files.
 
           **Coming from before 0.26.0:** do not use Delete orphans until you have updated: it could permanently delete games added through Add ROMs.
 

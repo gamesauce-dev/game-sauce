@@ -4,6 +4,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-01
+
 **Before updating, back up the database (Settings > Backups).** If you go back to an older version, restore that backup: older versions do not know about DLC or the new purchase details and will not protect them.
 
 ### Added
