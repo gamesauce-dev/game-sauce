@@ -10,7 +10,7 @@ import { decodeEntities, sortTitle } from './metadata.js';
 import { platformFor, CONSOLE_PLATFORMS, appIdFor, countryFor, removeConsoleGame, startDetailsJob, digitalHolds } from './consoles.js';
 import { CURRENCIES, defaultCurrency, cleanText, purchaseSources } from './purchase.js';
 import { knownOs, readOs } from './pcos.js';
-import { CONDITIONS, parseDetails, isComplete, baseKey, identityOf, knownRegion } from './physicalfields.js';
+import { CONDITIONS, parseDetails, isComplete, baseKey, identityOf, knownRegion, missingParts, valueDate } from './physicalfields.js';
 import { saveManual, deleteManualFile, cleanManualLink, manualType } from './manuals.js';
 import { saveCover, dropCustomCover } from './storage.js';
 import { isBlockedFile, noteShared } from './artmoderation.js';
@@ -91,6 +91,9 @@ export function resolvePlatform(input) {
 
 export { CURRENCIES, defaultCurrency, CONDITIONS, parseDetails, isComplete };
 export { importPhysicalCsv } from './physicalimport.js';
+
+/** The storage places this person has used, to suggest when typing one. */
+export const storageLocations = (userId) => db.prepare("SELECT MIN(storage_location) AS name FROM physical_games WHERE user_id = ? AND storage_location IS NOT NULL AND storage_location <> '' GROUP BY lower(storage_location) ORDER BY name COLLATE NOCASE LIMIT 300").all(userId).map((r) => r.name);
 
 /** Where the person has bought shelf games before, to suggest when typing. Digital keeps its own list. */
 export const purchaseSellers = (userId) => purchaseSources(userId, 'physical');
@@ -178,6 +181,7 @@ const toGame = (r) => ({
     : r.manual_link ? { kind: 'link', url: r.manual_link } : null,
   manual_link: r.manual_link || null, has_manual: Boolean(r.manual_path || r.manual_link),
   // what a collector records about this copy (all optional; null = not recorded)
+  serial_number: r.serial_number || null, missing_parts: missingParts(r), value_dated: r.value_dated || null,
   os: r.os || null, activation_code: r.activation_code || null, edition: r.edition || null, catalog_number: r.catalog_number || null, medium: r.medium || null, completeness: r.completeness || null, grading_company: r.grading_company || null, grading_score: r.grading_score || null,
   condition: r.condition || null, required_hardware: r.required_hardware || null, storage_location: r.storage_location || null, value_estimate: r.value_estimate ?? null, value_currency: r.value_currency || null,
   price_paid: r.price_paid ?? null, price_currency: r.price_currency || null, bought_from: r.bought_from || null, bought_on: r.bought_on || null,
@@ -208,7 +212,7 @@ export function listPhysical(userId, { platforms = [], q = '', sort = 'title', f
   if (unmatched) rows = rows.filter((r) => !r.meta_source);
   if (spine) rows = rows.filter((r) => r.spine_path);
   const terms = squash(q) ? String(q).toLowerCase().split(/\s+/).filter(Boolean) : [];
-  if (terms.length) rows = rows.filter((r) => { const hay = [r.os, r.title, r.developer, r.publisher, r.genre, r.region, r.edition, r.catalog_number, r.storage_location, r.notes, r.platform].join(' ').toLowerCase(); return terms.every((t) => hay.includes(t)); });
+  if (terms.length) rows = rows.filter((r) => { const hay = [r.os, r.serial_number, r.title, r.developer, r.publisher, r.genre, r.region, r.edition, r.catalog_number, r.storage_location, r.notes, r.platform].join(' ').toLowerCase(); return terms.every((t) => hay.includes(t)); });
   const letters = {}; for (const r of rows) { const b = bucketOf(r.title); letters[b] = (letters[b] || 0) + 1; }
   if (/^[A-Z#]$/.test(letter)) rows = rows.filter((r) => bucketOf(r.title) === letter);
   const cmp = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }).compare;
@@ -256,11 +260,12 @@ export function addPhysical(userId, { platform, title, region = '', notes = '', 
   const t = clean(title);
   if (!appIdFor(t)) throw Object.assign(new Error('Type the game\'s title.'), { status: 400 });
   const details = parseDetails(rest, userId);   // refused before anything is saved
+  Object.assign(details, valueDate(details));
   const regionText = clean(region, 40);
   const copy = { ...details, title: t, region: knownRegion(regionText) || regionText || null };
   // The same game with the same region, edition, medium and catalog number is most likely a mistake: a second copy is added only when the person says so.
   const ids = identityOf(copy).join('|');
-  const twin = db.prepare('SELECT title, region, edition, medium, catalog_number, os FROM physical_games WHERE user_id = ? AND platform = ?').all(userId, slug)
+  const twin = db.prepare('SELECT title, region, edition, medium, catalog_number, os, serial_number FROM physical_games WHERE user_id = ? AND platform = ?').all(userId, slug)
     .some((g) => appIdFor(g.title) === appIdFor(t) && identityOf(g).join('|') === ids);
   if (twin && anotherCopy !== true) throw Object.assign(new Error('You already have this game on your shelf, with the same region, edition, medium and catalog number.'), { status: 409, code: 'copy_exists' });
   const y = Math.round(Number(year));
@@ -293,6 +298,7 @@ export function updatePhysical(userId, id, body = {}) {
   const num = (f, lo, hi, round) => { if (body[f] === undefined) return; const n = body[f] === null || body[f] === '' ? null : Number(body[f]); if (n !== null && !(Number.isFinite(n) && n >= lo && n <= hi)) throw Object.assign(new Error(`${f.replace('_', ' ')} is out of range`), { status: 400 }); sets.push(`${f} = ?`); vals.push(n === null ? null : round ? Math.round(n) : n); };
   num('release_year', 1950, 2100, true); num('players', 1, 16, true); num('rating', 0, 5, false);
   const details = parseDetails(body, userId, r);
+  Object.assign(details, valueDate(details, r));
   // operating systems belong to a PC game only
   if ((body.platform !== undefined ? resolvePlatform(body.platform) : r.platform) !== 'pc' && (r.os || details.os !== undefined)) details.os = null;
   for (const [k, v] of Object.entries(details)) { sets.push(`${k} = ?`); vals.push(v); }

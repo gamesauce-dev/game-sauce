@@ -3,12 +3,13 @@ import express from 'express';
 import path from 'node:path';
 import multer from 'multer';
 import db from '../db.js';
-import { listPhysical, physicalPlatforms, physicalCounts, getPhysical, addPhysical, updatePhysical, removePhysical, setDigitalCounterpart, linkAllDigital, physicalCoverPath, physicalSpinePath, physicalDiscPath, physicalBackPath, physicalManualPath, setPhysicalArt, removePhysicalArt, setManualLink, setManualFile, removeManual, applyMatch, clearMatch, matchOne, importPhysicalCsv, purchaseSellers, startMatchJob, matchJobStatus } from '../lib/physical.js';
+import { listPhysical, physicalPlatforms, physicalCounts, getPhysical, addPhysical, updatePhysical, removePhysical, setDigitalCounterpart, linkAllDigital, physicalCoverPath, physicalSpinePath, physicalDiscPath, physicalBackPath, physicalManualPath, setPhysicalArt, removePhysicalArt, setManualLink, setManualFile, removeManual, applyMatch, clearMatch, matchOne, importPhysicalCsv, purchaseSellers, storageLocations, startMatchJob, matchJobStatus } from '../lib/physical.js';
 
 import { flagVideos } from '../lib/emumovies.js';
 import { flagThemeVideos } from '../lib/themevideos.js';
 import { titleWithinLimits } from '../lib/visibility.js';
 import { fillAfterLookup } from '../lib/assets.js';
+import { REPORTS, reportCsv } from '../lib/collectionreports.js';
 import { reviewCounterparts, dropCounterparts } from '../lib/twincleanup.js';
 import { MAX_MANUAL_BYTES, manualType } from '../lib/manuals.js';
 import { sendImage } from '../lib/webp.js';
@@ -44,6 +45,25 @@ router.post('/games', (req, res) => {
   try { const g = addPhysical(me(req), req.body || {}); res.status(201).json(g); }
   catch (err) { fail(res, err); }
 });
+
+// The collection reports (src/lib/collectionreports.js): the signed-in person's own shelf only, on screen or as a spreadsheet.
+const buildReport = (req, res) => {
+  const make = Object.hasOwn(REPORTS, req.params.report) ? REPORTS[req.params.report] : null;
+  if (!make) { res.status(404).json({ error: 'Unknown report' }); return null; }
+  return make(me(req), { threshold: req.query.threshold, currency: req.query.currency, platform: String(req.query.platform || '').slice(0, 40) });
+};
+router.get('/reports/:report', (req, res) => { const out = buildReport(req, res); if (out) res.json(out); });
+router.get('/reports/:report/csv', (req, res) => {
+  const out = buildReport(req, res);
+  if (!out) return;
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="game-sauce-${out.report}-${out.generated}.csv"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(reportCsv(out));
+});
+
+// Where this person keeps their games (for suggestions when typing a storage place).
+router.get('/locations', (req, res) => { res.json({ locations: storageLocations(me(req)) }); });
 
 // Where this person has bought games before (for suggestions when typing one).
 router.get('/sellers', (req, res) => { res.json({ sellers: purchaseSellers(me(req)) }); });

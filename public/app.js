@@ -18,6 +18,7 @@ import * as messages from './messages.js';
 import * as reports from './reports.js';   // Settings > Reports
 import { ageLine, fillAgePicker, rateMany, initRatingsPanel } from './ratings-ui.js';
 import { initCountryPanel, mountCountryCard } from './country-ui.js';
+import { renderCollectionReports } from './collreports.js';
 import { initGroupsPanel, userRestrictions, bindUserRestrictions, fillNewUserGroup, fillBlockPicker } from './groups-ui.js';   // age limits, groups and blocks
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
 import { initDescScroll } from './descscroll.js';   // a long description scrolls itself
@@ -4390,7 +4391,8 @@ const TOOLS_MODULES = [
   { id: 'addgames', label: 'Add My Games', mi: 'game-add', own: true },
   { id: 'gameassets', label: 'Game Assets', mi: 'game-assets', own: true },
   { id: 'gamevideos', label: 'Game Videos', mi: 'game-videos', own: true },
-  { id: 'steam', label: 'Steam', mi: 'steam', own: true }
+  { id: 'steam', label: 'Steam', mi: 'steam', own: true },
+  { id: 'collreports', label: 'Collection Reports', mi: 'stats', ico: '📈', own: true }
 ];
 /** A play-only account has no Digital or Physical list, so it gets the Emulators and the Controller only. */
 const toolsVisible = () => TOOLS_MODULES.filter((m) => !m.own || !authState.user?.play_only);
@@ -4423,6 +4425,7 @@ function showToolsModule(id) {
   if (id === 'addgames') initConsoleImport();
   if (id === 'gameassets') paintGameAssets();
   if (id === 'gamevideos') paintGameVideos();
+  if (id === 'collreports') renderCollectionReports({ api, toast, state }, $('#cr-body'));
 }
 function loadTools() { showToolsModule(activeToolsModule || toolsVisible()[0].id); }
 
@@ -5049,7 +5052,7 @@ function initConsoleImport() {
 /** A blank CSV with the column names, to fill in a spreadsheet. */
 const CSV_TEMPLATES = {
   digital: ['Platform', 'Game Title', 'Operating System', 'DLC Title', 'Purchase Price', 'Currency', 'Purchase Date', 'Purchase Source', 'Country', 'Media'],
-  physical: ['Platform', 'Game Title', 'Operating System', 'Activation Code', 'Edition', 'Region', 'Catalog Number', 'Medium', 'Completeness', 'Grading Company', 'Grading Score', 'Condition', 'Required Hardware', 'Storage Location',
+  physical: ['Platform', 'Game Title', 'Operating System', 'Activation Code', 'Serial Number', 'Missing Parts', 'Edition', 'Region', 'Catalog Number', 'Medium', 'Completeness', 'Grading Company', 'Grading Score', 'Condition', 'Required Hardware', 'Storage Location',
     'Purchase Price', 'Currency', 'Purchase Date', 'Purchase Source', 'Estimated Value', 'Value Currency', 'Notes']
 };
 function downloadTemplate(lib) {

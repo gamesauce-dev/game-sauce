@@ -755,7 +755,7 @@ export async function openDetail(id) {
     ['Details from', g.matched ? esc(g.meta_source) : 'not matched yet'],
     ['Notes', g.notes ? esc(g.notes) : '—'],
     ...purchaseRows(g),
-    ...(g.value_estimate != null ? [['Estimated Value', esc(money(g.value_estimate, g.value_currency))]] : [])
+    ...(g.value_estimate != null ? [['Estimated Value', esc(money(g.value_estimate, g.value_currency))], ['Value Recorded', g.value_dated ? esc(showDate(g.value_dated)) : 'Date unknown']] : [])
   ];
   const I = ctx.ICON;
   $('#drawer-body').innerHTML = `
@@ -1015,8 +1015,10 @@ function copyRows(g) {
   const rows = [['Region', g.region ? esc(g.region) : '—']];
   const add = (name, v) => { if (v) rows.push([name, esc(v)]); };
   if (g.platform === 'pc') add('Operating System', g.os ? g.os.split('; ').join(', ') : 'Not recorded');
-  add('Edition', g.edition ? t(g.edition) : ''); add('Catalog Number', g.catalog_number); add('Medium', g.medium ? t(g.medium) : 'Not recorded');
-  add('Completeness', g.completeness ? t(g.completeness) : ''); add('Grading Company', g.grading_company); add('Score', g.grading_score);
+  add('Edition', g.edition ? t(g.edition) : '');
+  add('Serial Number', g.serial_number); add('Catalog Number', g.catalog_number); add('Medium', g.medium ? t(g.medium) : 'Not recorded');
+  add('Completeness', g.completeness ? t(g.completeness) : '');
+  if (g.completeness === 'Loose' || g.completeness === 'Incomplete') add("What's missing?", g.missing_parts ? g.missing_parts.split('; ').map((x) => t(x)).join(', ') : t('Not recorded')); add('Grading Company', g.grading_company); add('Score', g.grading_score);
   if (g.activation_code) rows.push(['Activation Code', activationCell(g.activation_code)]);
   add('Condition', g.condition ? conditionText(g.condition) : ''); add('Required Hardware', g.required_hardware); add('Storage Location', g.storage_location);
   // The "comes with" ticks an earlier version recorded: kept, and shown as they were.

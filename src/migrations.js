@@ -844,6 +844,22 @@ for (const [table, col] of [['physical_games', 'os'], ['physical_games', 'activa
 }
 db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '77') ON CONFLICT(key) DO UPDATE SET value = '77'").run();
 
+/* ── v78: for the collection reports: a copy's serial number, which parts a loose or incomplete copy is missing, and the day its estimated value was
+   entered or last changed (blank for values from before, which have no known date). The first time only, a copy recorded earlier as having its box and
+   disc but not its manual or inserts gets the new completeness "Incomplete" where it had none. ── */
+{
+  const first = !db.prepare('PRAGMA table_info(physical_games)').all().some((c) => c.name === 'value_dated');
+  for (const col of ['serial_number', 'missing_parts', 'value_dated']) {
+    if (!db.prepare('PRAGMA table_info(physical_games)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE physical_games ADD COLUMN ${col} TEXT`);
+  }
+  if (first) carryIncomplete();
+}
+db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '78') ON CONFLICT(key) DO UPDATE SET value = '78'").run();
+
+export function carryIncomplete() {
+  db.exec("UPDATE physical_games SET completeness = 'Incomplete' WHERE (completeness IS NULL OR completeness = '') AND inc_box = 1 AND inc_media = 1 AND (inc_manual = 0 OR inc_inserts = 0)");
+}
+
 /* ── The Nintendo Switch was listed as generation 9; it is generation 8. Done once, and only to the old built-in value, so a number an admin
    chooses afterwards stays. No new table or column, so the schema version stays as it is. ── */
 if (!db.prepare("SELECT 1 FROM meta WHERE key = 'switch_generation_8'").get()) {

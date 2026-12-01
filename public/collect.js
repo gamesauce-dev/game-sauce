@@ -8,7 +8,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 export const REGIONS = ['PAL', 'NTSC-U', 'NTSC-J', 'Region Free'];
 export const MEDIA = ['Disc', 'Cartridge', 'Cassette', 'Disk'];
-export const COMPLETENESS = ['Loose', 'CIB', 'Sealed', 'Graded'];
+export const COMPLETENESS = ['Loose', 'Incomplete', 'CIB', 'Sealed', 'Graded'];
+export const PARTLY = ['Loose', 'Incomplete'];
+export const PARTS = ['Box', 'Manual', 'Inserts'];
 export const EDITIONS = ['First Print', 'Platinum', 'Greatest Hits', "Collector's Edition", 'Steelbook', 'Not for Resale'];
 export const CONDITIONS = ['New', 'Mint', 'Good', 'Fair', 'Poor', 'Resealed', 'Repro Label/Case', 'Disc Resurfaced', 'Damaged', 'Battery replaced'];
 export const OPERATING_SYSTEMS = ['Windows', 'Mac', 'Linux'];
@@ -75,7 +77,7 @@ export function osField(value) {
 
 /** An activation code is kept out of sight until the person asks to see it. */
 export function activationField(value) {
-  return `<div class="field">${label('Activation Code')}<span class="gs-amount"><input name="activation_code" type="password" maxlength="200" value="${esc(value || '')}" autocomplete="new-password" spellcheck="false" aria-label="Activation Code" />
+  return `<div class="field">${label('Activation Code')}<span class="gs-amount"><input name="activation_code" type="password" data-no-reveal maxlength="200" value="${esc(value || '')}" autocomplete="new-password" spellcheck="false" aria-label="Activation Code" />
     <button type="button" class="btn btn-sm" data-reveal aria-pressed="false">Show</button></span></div>`;
 }
 /** The same in the details table: dots, with a button that shows the code. */
@@ -126,8 +128,15 @@ export function copyFields(ctx, g = {}, { medium = '' } = {}) {
       ${choiceField('edition', 'Edition', EDITIONS, g.edition || '', { maxlength: 80 })}
       ${textField('catalog_number', 'Catalog Number', g.catalog_number, { maxlength: 60, placeholder: 'As printed on the box or label' })}
     </div>
+    <div class="field-row">
+      ${textField('serial_number', 'Serial Number', g.serial_number, { maxlength: 80, placeholder: 'The number of this one copy' })}
+      <span></span>
+    </div>
     ${activationField(g.activation_code)}
     ${listField('completeness', 'Completeness', COMPLETENESS, g.completeness || '')}
+    <div class="field hidden" data-missing>${label("What's missing?")}
+      <div class="gs-checks">${PARTS.map((p) => `<label class="check"><input type="checkbox" data-missing-tick value="${p}"${String(g.missing_parts || '').split('; ').includes(p) ? ' checked' : ''} /> <span>${p}</span></label>`).join('')}</div>
+    </div>
     <div class="field-row" data-graded>
       ${textField('grading_company', 'Grading Company', g.grading_company, { maxlength: 60 })}
       ${textField('grading_score', 'Score', g.grading_score, { maxlength: 30 })}
@@ -138,8 +147,10 @@ export function copyFields(ctx, g = {}, { medium = '' } = {}) {
     </div>
     <div class="field-row">
       ${textField('required_hardware', 'Required Hardware', g.required_hardware, { maxlength: 200 })}
-      ${textField('storage_location', 'Storage Location', g.storage_location, { maxlength: 120 })}
-    </div>`)
+      <label class="field">${label('Storage Location')}<input name="storage_location" maxlength="120" list="gs-places" placeholder="Bookcase A > Shelf 1" value="${esc(g.storage_location || '')}" autocomplete="off" /></label>
+    </div>
+    <datalist id="gs-places"></datalist>
+    <p class="hint" style="margin:-0.3rem 0 0">Use &gt; between levels, such as Bookcase A &gt; Shelf 1, and the storage report adds the shelves up under the bookcase.</p>`)
     + group('Purchase and value', `${purchaseFields(ctx, g)}
     <div class="field-row">${amountField(ctx, 'value_estimate', 'value_currency', 'Estimated Value', g.value_estimate, g.value_currency)}<span></span></div>`);
 }
@@ -157,6 +168,12 @@ export function wireCollect(ctx, form) {
     own.addEventListener('input', sync);
   }
   const graded = $('[data-graded]', form), completeness = form.elements.completeness;
+  const missing = $('[data-missing]', form);
+  if (missing && completeness) {
+    const paint = () => missing.classList.toggle('hidden', !PARTLY.includes(completeness.value));
+    completeness.addEventListener('change', paint); paint();
+  }
+  fillPlaces(ctx, form);
   if (graded && completeness) {
     const paint = () => graded.classList.toggle('hidden', completeness.value !== 'Graded');
     completeness.addEventListener('change', paint); paint();
@@ -181,6 +198,13 @@ export function wireCollect(ctx, form) {
   fillSources(ctx, form);
 }
 
+/** Suggest the storage places already used. */
+async function fillPlaces(ctx, form) {
+  const list = $('#gs-places', form);
+  if (!list) return;
+  try { list.innerHTML = ((await ctx.api('/physical/locations')).locations || []).map((x) => `<option value="${esc(x)}"></option>`).join(''); } catch { /* typing one still works */ }
+}
+
 async function fillSources(ctx, form) {
   const pick = $('[data-choice="bought_from"] [data-choice-pick]', form);
   if (!pick) return;
@@ -199,6 +223,8 @@ async function fillSources(ctx, form) {
 /** A form's fields as a request body. */
 export function formBody(form) {
   const body = Object.fromEntries(new FormData(form).entries());
+  const missing = $('[data-missing]', form);
+  if (missing && !missing.classList.contains('hidden')) body.missing_parts = $$('[data-missing-tick]', form).filter((x) => x.checked).map((x) => x.value);
   if ($('[data-os]', form)) body.os = $$('[data-os-tick]', form).filter((x) => x.checked && !x.closest('[data-os]').classList.contains('hidden')).map((x) => x.value);
   const own = $('[data-condition-own]', form);
   if (own) body.condition = [...$$('[data-condition]', form).filter((c) => c.checked).map((c) => c.value), ...own.value.split(';').map((x) => x.trim()).filter(Boolean)];

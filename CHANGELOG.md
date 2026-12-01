@@ -11,6 +11,9 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 - **Collector details on the Physical shelf:** edition, catalog number, medium, completeness (with grading company and score), several conditions per copy, required hardware, storage location, purchase price, date and source, and estimated value with its own currency. Fixed lists where they help, with your own words for edition and condition. Details recorded earlier are carried over and nothing is removed.
 - **Purchase details and DLC in the Digital Library,** for every game, Steam games included. DLC shows inside its game's details only.
 - **PSP and PS Vita** in the Digital Library.
+- **Collection Reports** (Tools), each person's own: insurance and high-value items, completeness and upgrades, storage and platforms, and duplicates. Download as CSV, or print or save as PDF. No currency is converted.
+- **Activation Code** has one control to show it, the Show button.
+- On a Physical copy: **Serial Number**, **Incomplete** as a completeness with **what is missing** (box, manual, inserts), and the **day an estimated value was recorded**. Storage places already used are suggested.
 - **PC,** in the Digital and Physical Libraries and the ROM Library's platform list, with Windows, Mac and Linux ticked on each game.
 - **Activation Code** on a Physical copy: hidden until you press Show, never searched or written into an import preview. It is stored as written and is part of database backups.
 - Choosing **Sealed** in a form ticks New. **Mint, Good, Fair and Poor** are condition choices; Sun-faded is no longer offered (a copy that has it keeps it).

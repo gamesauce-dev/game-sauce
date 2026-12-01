@@ -9,7 +9,7 @@ import { cleanManualLink } from './manuals.js';
 import { cleanText, parseAmount, parseDate, defaultCurrency } from './purchase.js';
 import { knownOs, readOs, osText } from './pcos.js';
 import { squash, readHeader, analyseDates, readDate, readMoney, capped } from './csvimport.js';
-import { knownRegion, knownMedium, knownCompleteness, knownEdition, conditionList, completenessFromTicks, identityOf, parseDetails, TEXT_FIELDS } from './physicalfields.js';
+import { knownRegion, knownMedium, knownCompleteness, knownEdition, conditionList, completenessFromTicks, identityOf, parseDetails, TEXT_FIELDS, PARTLY, readParts, valueDate } from './physicalfields.js';
 import { resolvePlatform, freeKey, DIGITAL_TWIN, linkDigital, dropDigital, shareSoon, startMatchJob } from './physical.js';
 
 const HEADER = {
@@ -18,6 +18,8 @@ const HEADER = {
   region: ['region', 'territory', 'country', 'countryofsourcestore'],
   edition: ['edition'],
   os: ['operatingsystem', 'operatingsystems', 'os'],
+  serial_number: ['serialnumber', 'serialno', 'serial'],
+  missing_parts: ['missingparts', 'missingitems', 'missing'],
   activation_code: ['activationcode', 'activationkey', 'productkey', 'cdkey', 'serialkey'],
   catalog_number: ['catalognumber', 'cataloguenumber', 'catalogno', 'catalogueno', 'catno', 'catalog', 'catalogue', 'productcode'],
   medium: ['medium'],
@@ -45,7 +47,7 @@ const HEADER = {
 
 /** The name each saved field goes by in the preview (the CSV's own column names). */
 export const FIELD_LABELS = {
-  os: 'Operating System', activation_code: 'Activation Code', title: 'Game Title', region: 'Region', edition: 'Edition', catalog_number: 'Catalog Number', medium: 'Medium', completeness: 'Completeness', grading_company: 'Grading Company', grading_score: 'Grading Score',
+  serial_number: 'Serial Number', missing_parts: 'Missing Parts', os: 'Operating System', activation_code: 'Activation Code', title: 'Game Title', region: 'Region', edition: 'Edition', catalog_number: 'Catalog Number', medium: 'Medium', completeness: 'Completeness', grading_company: 'Grading Company', grading_score: 'Grading Score',
   condition: 'Condition', required_hardware: 'Required Hardware', storage_location: 'Storage Location', price_paid: 'Purchase Price', bought_on: 'Purchase Date', bought_from: 'Purchase Source', value_estimate: 'Estimated Value',
   notes: 'Notes', manual_link: 'Manual', inc_box: 'Box', inc_manual: 'Has manual', inc_media: 'Disc', inc_inserts: 'Inserts'
 };
@@ -87,6 +89,17 @@ function readRow(userId, r, col, dates, warn, counts, { platform, platformText }
     }
   }
   if (cell('condition')) f.condition = conditionList(cell('condition')).join('; ');
+  if (cell('missing_parts')) {
+    const { parts, unknown } = readParts(cell('missing_parts'));
+    if (unknown.length) { extraNotes.push(`Missing: ${unknown.join(', ')}`); warn(`Missing Parts "${unknown.join(', ').slice(0, 40)}" is not Box, Manual or Inserts: it was kept in Notes.`); }
+    if (parts.length) {
+      if (f.completeness && !PARTLY.includes(f.completeness)) { extraNotes.push(`Missing: ${parts.join(', ')}`); warn('The missing parts were kept in Notes: Completeness is not Loose or Incomplete.'); }
+      else {
+        f.missing_parts = parts.join('; ');
+        if (!completeness) { f.completeness = 'Incomplete'; soft.add('completeness'); }
+      }
+    }
+  }
 
   for (const [k, currencyCell, valueColumn, currencyColumn, label, what] of [['price', 'currency', 'price_paid', 'price_currency', 'Purchase Price', 'price'], ['value', 'value_currency', 'value_estimate', 'value_currency', 'Estimated Value', 'value']]) {
     if (!cell(k)) continue;
@@ -173,7 +186,7 @@ function compare(row) {
 function holdsOf(s) {
   const what = [];
   if (['price_paid', 'bought_on', 'bought_from', 'value_estimate'].some((k) => !blank(s[k]))) what.push('purchase details');
-  if (['os', 'activation_code', 'edition', 'catalog_number', 'medium', 'completeness', 'condition', 'required_hardware', 'storage_location', 'notes', 'inc_box'].some((k) => !blank(s[k]))) what.push('collector details');
+  if (['serial_number', 'missing_parts', 'os', 'activation_code', 'edition', 'catalog_number', 'medium', 'completeness', 'condition', 'required_hardware', 'storage_location', 'notes', 'inc_box'].some((k) => !blank(s[k]))) what.push('collector details');
   if (s.manual_path || s.manual_link || s.cover_locked || s.spine_locked || s.disc_locked || s.back_locked) what.push('your own pictures or manual');
   return what;
 }
@@ -268,6 +281,7 @@ export function importPhysicalCsv(userId, csvText, { apply = false, replace = fa
         if (row.saved) {
           row.id = row.saved.id;
           const values = { ...row.write };
+          Object.assign(values, valueDate(values, row.saved));
           if (values.title) values.sort_title = sortTitle(values.title);
           const next = { ...row.saved, ...values };
           if (identityOf(next).join('|') !== identityOf(row.saved).join('|')) values.dedupe_key = freeKey(userId, row.platform, next, row.id);
@@ -275,7 +289,7 @@ export function importPhysicalCsv(userId, csvText, { apply = false, replace = fa
           if (row.year && !row.saved.release_year) db.prepare('UPDATE physical_games SET release_year = ? WHERE id = ?').run(row.year, row.id);
         } else {
           row.id = Number(ins.run(userId, row.platform, row.title, sortTitle(row.title), freeKey(userId, row.platform, { title: row.title, ...row.f }), row.year).lastInsertRowid);
-          write(row.id, row.f);
+          write(row.id, { ...row.f, ...valueDate(row.f) });
           fresh.push(row.id);
         }
       }

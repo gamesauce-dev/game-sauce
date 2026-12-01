@@ -522,6 +522,23 @@ The heading under the A-Z row says what is picked and how many games it holds. W
 
 Open a console game and its window offers the same tools as the Physical Library: **Identify this game** (search TheGamesDB, IGDB or LaunchBox and pick the right entry, cover included), look up again, clear your match, and **Edit** for the developer, publisher, genre, release, rating, description and store country. Your matches and edits are yours alone: nobody else's list changes, and a field you never edited keeps following the shared details. A Steam game's details come from Steam's own store page, so a Steam game has nothing to match or edit.
 
+## Collection reports
+
+**Tools → Collection Reports** has four reports on **your own Physical shelf**. Only you can see them: nobody else, an admin included, can open yours. (**Reports & stats** under Settings is a different, admin-only page about the whole server.) Hidden games are included, because you still own them, and are marked. Activation codes are never part of a report.
+
+| Report | What it shows |
+|---|---|
+| **Insurance and high-value items** | Copies valued at or above an amount you choose (100 to start with) in one currency, highest first, with catalog and serial numbers, completeness, condition, notes and storage place. Totals of estimated value and purchase cost for the listed copies and for your whole shelf |
+| **Completeness and upgrades** | Loose and incomplete copies and what each is missing, by platform, marking games you also own as CIB, Sealed or Graded. Copies with no completeness recorded are listed apart |
+| **Storage and platforms** | How many games are in each place, on which platforms, with the games behind each count, and those with no place recorded |
+| **Duplicates** | Games you own more than once on a platform, side by side. It says when they differ in region, edition or operating system (so may not be true duplicates), marks the most complete, and shows break-even |
+
+**The figures.** Values are your own estimates, each with the day it was recorded. Totals are kept for each currency and **nothing is converted**. **Value less cost** compares only copies whose value and price are in the same currency. Copies with no value, no price, or two currencies are counted and said, never treated as zero. **Break-even** is what you paid for that copy, before any selling fees or postage. "Most complete" is about completeness only; the report does not say which copy to sell.
+
+**Storage places** are grouped as you typed them. `Bookcase A > Shelf 1` and `Bookcase A > Shelf 2` add up under **Bookcase A**; without `>`, each different wording is a place of its own.
+
+**Download CSV** saves the report as a spreadsheet. **Print or save as PDF** prints only the report (choose "Save as PDF" in your browser's print window).
+
 ## Messages: a small private chat
 
 **Messages** is a small chat between the people who use this server, and a way for the admin to tell everyone something (such as "The server restarts at 10pm"). The menu icon shows how many unread messages and notices you have, and a short pop-up tells you when something new arrives (the page checks every 30 seconds, or every 8 while you have Messages open).
@@ -555,12 +572,14 @@ The Library holds games that have a ROM file. **Physical** is for the ones that 
 | Region | PAL, NTSC-U, NTSC-J, Region Free |
 | Edition | First Print, Platinum, Greatest Hits, Collector's Edition, Steelbook, Not for Resale, or your own |
 | Catalog Number | Any words |
+| Serial Number | The number of this one copy. Copies with different serial numbers are different copies |
 | Activation Code | A code or key that came with the game (see below) |
-| Completeness | Loose, CIB, Sealed, Graded (Graded asks for the grading company and score) |
+| Completeness | Loose, Incomplete, CIB, Sealed, Graded (Graded asks for the grading company and score; Loose and Incomplete ask what is missing: Box, Manual, Inserts) |
 | Condition | Tick any of New, Mint, Good, Fair, Poor, Resealed, Repro Label/Case, Disc Resurfaced, Damaged, Battery replaced, and add your own (such as Sun-faded). Choosing **Sealed** under Completeness ticks New; you can untick it |
-| Required Hardware, Storage Location | Any words |
+| Required Hardware | Any words |
+| Storage Location | Any words; places you have used are suggested. Use `>` between levels (`Bookcase A > Shelf 1`) |
 | Purchase Price, Date, Source | What you paid, when and where |
-| Estimated Value | What you think it is worth, with its own currency |
+| Estimated Value | What you think it is worth, with its own currency. The day you enter or change it is recorded; values from an earlier version show **Date unknown** |
 | Notes | Anything else |
 
 **Activation codes** are hidden until you press **Show**. They are sent only when you open that game, are not searched, and are not shown in a CSV preview. They are stored as written, not encrypted: anyone with a database backup or access to the server's files can read them.
@@ -575,7 +594,7 @@ Each row of a CSV is **one copy**, so two rows are two copies, even if they are 
 
 ### Physical CSV columns
 
-**Platform** and **Game Title** are required, plus **Medium** for a complete record (a row without it is still imported, as Not recorded). The other columns: `Operating System` (PC only), `Activation Code`, `Edition`, `Region`, `Catalog Number`, `Completeness`, `Grading Company`, `Grading Score`, `Condition` (separate several with `;`), `Required Hardware`, `Storage Location`, `Purchase Price`, `Currency`, `Purchase Date`, `Purchase Source`, `Estimated Value`, `Value Currency`, `Notes`, `Year`, `Manual` (a web link) and `Digital` (yes or no, for Xbox One and Series discs). **Download a blank Physical CSV** gives you the column names ready to fill in. The platform can be any name from the Library's platform list: *SNES*, *Mega Drive*, *PS2*, *Game Boy* and so on, not only consoles.
+**Platform** and **Game Title** are required, plus **Medium** for a complete record (a row without it is still imported, as Not recorded). The other columns: `Operating System` (PC only), `Serial Number`, `Activation Code`, `Missing Parts` (Box, Manual, Inserts; separate with `;`), `Edition`, `Region`, `Catalog Number`, `Completeness`, `Grading Company`, `Grading Score`, `Condition` (separate several with `;`), `Required Hardware`, `Storage Location`, `Purchase Price`, `Currency`, `Purchase Date`, `Purchase Source`, `Estimated Value`, `Value Currency`, `Notes`, `Year`, `Manual` (a web link) and `Digital` (yes or no, for Xbox One and Series discs). **Download a blank Physical CSV** gives you the column names ready to fill in. The platform can be any name from the Library's platform list: *SNES*, *Mega Drive*, *PS2*, *Game Boy* and so on, not only consoles.
 
 Older files still work, including the columns Game, Price, Bought from, Bought on, Box, Has manual, Disc and Inserts. A column called Edition used to be read into the notes; it now fills Edition. A region that is not in the list is kept as written; a medium or completeness that is not understood is kept in the notes. Each is reported in the preview.
 
