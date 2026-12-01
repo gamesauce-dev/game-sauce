@@ -4,7 +4,8 @@
 import db from '../db.js';
 import { parseCsv } from './namecsv.js';
 import { sortTitle } from './metadata.js';
-import { appIdFor, startDetailsJob } from './consoles.js';
+import { startDetailsJob } from './consoles.js';
+import { titleIdentity } from './titleid.js';
 import { cleanManualLink } from './manuals.js';
 import { cleanText, parseAmount, parseDate, defaultCurrency } from './purchase.js';
 import { knownOs, readOs, osText } from './pcos.js';
@@ -121,7 +122,7 @@ function readRow(userId, r, col, dates, warn, counts, { platform, platformText }
 
 /** Pair the file's copies with the saved copies of the same game. Sets row.saved (or null) and row.ambiguous. */
 function pairCopies(rows, saved) {
-  const groupOf = (platform, title) => platform + '\n' + appIdFor(title);
+  const groupOf = (platform, title) => platform + '\n' + titleIdentity(title);
   const bySaved = new Map();
   for (const s of saved) { const k = groupOf(s.platform, s.title); if (!bySaved.has(k)) bySaved.set(k, []); bySaved.get(k).push({ s, ids: identityOf(s) }); }
   const used = new Set();
@@ -203,7 +204,7 @@ export function importPhysicalCsv(userId, csvText, { apply = false, replace = fa
     if (!title) return skip('No game title');
     const platform = resolvePlatform(pname);
     if (!platform) return skip(pname ? `Unknown platform "${pname.slice(0, 40)}" (use a name from the Library's platform list, such as SNES, Mega Drive, PS2 or Game Boy)` : 'No platform');
-    if (!appIdFor(title)) return skip(`The title "${title.slice(0, 40)}" has no letters or digits`);
+    if (!titleIdentity(title)) return skip(`The title "${title.slice(0, 40)}" has no letters or digits`);
     const { f, soft } = readRow(userId, r, col, dates, warn, counts, { platform, platformText: pname });
     const cell = (k) => (col[k] >= 0 ? String(r[col[k]] ?? '').trim() : '');
     // A manual link must be a web address; one that is not is left out (the game itself is still imported) and mentioned.
@@ -221,7 +222,7 @@ export function importPhysicalCsv(userId, csvText, { apply = false, replace = fa
   let added = 0, updated = 0, unchanged = 0, differing = 0, filled = 0, identical = 0;
   const seenRows = new Set();
   for (const row of rows) {
-    const same = JSON.stringify([row.platform, appIdFor(row.title), row.f]);
+    const same = JSON.stringify([row.platform, titleIdentity(row.title), row.f]);
     if (seenRows.has(same)) identical++;
     seenRows.add(same);
     if (!row.saved) { added++; if (row.ambiguous) ambiguous.push({ line: row.line, title: row.title }); continue; }

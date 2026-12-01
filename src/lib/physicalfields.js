@@ -1,5 +1,5 @@
 // What a collector records about one copy on the Physical shelf: the fixed lists, the spellings a CSV may use for them, and the checks.
-import { appIdFor } from './consoles.js';
+import { titleIdentity } from './titleid.js';
 import { isBlank, cleanText, refuse, parsePurchase, parseAmount } from './purchase.js';
 import { squash } from './csvimport.js';
 import { osText } from './pcos.js';
@@ -88,7 +88,7 @@ export const identityOf = (r) => IDENTITY.map((f) => idText(f === 'region' ? kno
 /** The copy's database key before any "#2": title and region as always, followed by the other three when any of them is filled. */
 export function baseKey(r) {
   const [, edition, medium, catalog, os] = identityOf(r);
-  const base = `${appIdFor(r.title)}|${squash(r.region)}`;
+  const base = `${titleIdentity(r.title)}|${squash(r.region)}`;
   const more = edition || medium || catalog ? `${base}|${edition}|${medium}|${catalog}` : base;
   return os ? `${more}|os:${os}` : more;
 }

@@ -38,6 +38,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 - **Genres and publishers from TheGamesDB showed as numbers** (such as "1, 4"). They now show as names, and those already saved are replaced when the server starts, if TheGamesDB answers. This uses a few requests from your monthly allowance.
 - **"Remove games no longer in the file" could remove games on consoles your Digital CSV did not list.** It removed by store: a file listing only PS5 games also removed your PS4 and PS3 games (and likewise within Nintendo and Xbox). It now removes only on the platforms the file lists.
 - **A second copy with a different note or edition was silently counted as a repeat** in a Physical CSV, although the guide said it was kept.
+- **Titles in Japanese, Chinese, Russian and other scripts were refused** in Digital and Physical, by hand and from a CSV. Only the letters a to z and numbers counted, so different titles such as "ポケモン Red" and "デジモン Red" were also taken for one game: the second was refused, merged in a Digital import, or matched to the first in a Physical one, where "replace" would rename it. Every script now counts. Games already saved keep their ids, so their details, covers and marks stay with them, and importing an old file again does not add them twice. If an earlier import merged two games, import the file again to add the missing one. Searching the Physical shelf in these scripts now works too. The ROM Library's grouping of versions, and the matching of videos and of imported art, are not changed yet.
 
 ## [0.27.0] - 2026-12-01
 

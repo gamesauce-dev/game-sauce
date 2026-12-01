@@ -9,6 +9,7 @@ import { cleanText, parsePurchase } from './purchase.js';
 import { knownOs, readOs, osText } from './pcos.js';
 import { dlcKey, insertDlc, writePurchase, moveCollected, forgetCollected } from './digitalcollect.js';
 import { decodeEntities } from './metadata.js';
+import { titleIdentity, savedByName, placeTitle, freeAppId } from './titleid.js';
 import { saveCover, dropCustomCover } from './storage.js';
 import { sniffImage, MAX_COVER_BYTES } from './coverzip.js';
 
@@ -81,10 +82,9 @@ export function platformFor(platformName) {
 }
 export const storeFor = (platformName) => platformFor(platformName)?.store || null;
 
-/** A game's id inside its store: its title, lower case, with everything but letters and digits made into dashes. Stable across imports. */
-export function appIdFor(title) {
-  return String(title || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
-}
+/* A game's id inside its store, and when two titles are the same game: src/lib/titleid.js */
+export { appIdFor } from './titleid.js';
+const savedGames = (userId, store) => db.prepare('SELECT app_id, name, platform FROM digital_games WHERE user_id = ? AND store = ?').all(userId, store);
 
 /* Countries people buy from, with the address each store uses for that country's site. */
 const COUNTRIES = {
@@ -141,13 +141,11 @@ export function addConsoleGame(userId, { platform, title, country = '', dlc_titl
   const pf = CONSOLE_PLATFORMS[platform] ? { store: CONSOLE_PLATFORMS[platform].store, platform } : platformFor(platform);
   if (!pf) throw Object.assign(new Error('Choose a platform from the list.'), { status: 400 });
   const name = decodeEntities(String(title || '').trim()).slice(0, 200);
-  const slug = appIdFor(name);
-  if (!slug) throw Object.assign(new Error('Type the game\'s title.'), { status: 400 });
+  if (!titleIdentity(name)) throw Object.assign(new Error('Type the game\'s title.'), { status: 400 });
   const dlc = cleanText(dlcTitle, 200);
   if (String(dlcTitle || '').trim() && !dlcKey(dlc)) throw Object.assign(new Error('Type the DLC\'s title.'), { status: 400 });
   const values = parsePurchase(bought, userId, {});
-  const appId = `${slug}-${pf.platform}`;
-  const had = db.prepare('SELECT name FROM digital_games WHERE user_id = ? AND store = ? AND app_id = ?').get(userId, pf.store, appId);
+  const { row: had, appId } = placeTitle(savedGames(userId, pf.store), name, pf.platform);
   if (had && !dlc) throw Object.assign(new Error('That game is already in your Digital list for this console.'), { status: 409 });
   db.transaction(() => {
     if (!had) {
@@ -165,7 +163,7 @@ export function addConsoleGame(userId, { platform, title, country = '', dlc_titl
 }
 
 /**
- * Change a console game's title and / or console. Its id in the store is made from both (`title-console`), so the game moves to a new id: its marks, the person's own
+ * Change a console game's title and / or console. Its id in the store is made from both, so a different title or console moves the game to a new id: its marks, the person's own
  * details and cover go with it, and the shared details are looked up again under the new name. A disc on the shelf linked to it stays linked when only the
  * title changed, and is let go when the console changed. Returns the game's new { store, app_id, name, platform }.
  */
@@ -173,18 +171,21 @@ export function renameConsoleGame(userId, store, appId, { name, platform } = {})
   const cur = db.prepare('SELECT name, platform FROM digital_games WHERE user_id = ? AND store = ? AND app_id = ?').get(userId, store, String(appId));
   if (!cur) throw Object.assign(new Error('That game is not in your list'), { status: 404 });
   const newName = name === undefined ? cur.name : decodeEntities(String(name || '').trim()).slice(0, 200);
-  const slug = appIdFor(newName);
-  if (!slug) throw Object.assign(new Error('The title cannot be empty.'), { status: 400 });
+  if (!titleIdentity(newName)) throw Object.assign(new Error('The title cannot be empty.'), { status: 400 });
   let pf = { store, platform: cur.platform };
   if (platform && platform !== cur.platform) {
     pf = CONSOLE_PLATFORMS[platform] ? { store: CONSOLE_PLATFORMS[platform].store, platform } : platformFor(platform);
     if (!pf) throw Object.assign(new Error('Choose a console from the list.'), { status: 400 });
   }
-  const newId = `${slug}-${pf.platform}`;
-  const same = pf.store === store && newId === String(appId);
-  if (!same && db.prepare('SELECT 1 FROM digital_games WHERE user_id = ? AND store = ? AND app_id = ?').get(userId, pf.store, newId)) {
-    throw Object.assign(new Error('That game is already in your Digital list for this console.'), { status: 409 });
+  // The same title on the same console stays where it is: its id may be older than the rule that would make one today.
+  let newId = String(appId);
+  if (pf.store !== store || pf.platform !== cur.platform || titleIdentity(newName) !== titleIdentity(cur.name)) {
+    const others = savedGames(userId, pf.store).filter((g) => !(pf.store === store && g.app_id === String(appId)));
+    if (savedByName(others, newName, pf.platform)) throw Object.assign(new Error('That game is already in your Digital list for this console.'), { status: 409 });
+    const taken = new Set(others.map((g) => g.app_id));
+    newId = freeAppId(newName, pf.platform, (id) => taken.has(id));
   }
+  const same = pf.store === store && newId === String(appId);
   db.transaction(() => {
     db.prepare('UPDATE digital_games SET store = ?, app_id = ?, name = ?, platform = ? WHERE user_id = ? AND store = ? AND app_id = ?').run(pf.store, newId, newName, pf.platform, userId, store, String(appId));
     if (!same) {

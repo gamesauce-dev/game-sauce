@@ -6,8 +6,9 @@ import { parseCsv } from './namecsv.js';
 import { decodeEntities } from './metadata.js';
 import { cleanText, parseAmount, parseDate, defaultCurrency } from './purchase.js';
 import { squash, readHeader, analyseDates, readDate, readMoney, capped } from './csvimport.js';
-import { CONSOLE_STORES, platformFor, appIdFor, countryFor, platformLabel, startDetailsJob, removeConsoleRows, PLATFORM_NAMES_HELP } from './consoles.js';
+import { CONSOLE_STORES, platformFor, countryFor, platformLabel, startDetailsJob, removeConsoleRows, PLATFORM_NAMES_HELP } from './consoles.js';
 import { knownOs, readOs, osText } from './pcos.js';
+import { titleIdentity, appIdFor, anotherGameAt, savedByName, freeAppId } from './titleid.js';
 import { dlcKey, dlcOf, purchaseOf, writePurchase, insertDlc, updateDlcRow, digitalHolds, forgetCollected } from './digitalcollect.js';
 
 const HEADER = {
@@ -85,6 +86,35 @@ function compareBought(saved, entry) {
 }
 
 /**
+ * Which saved game each game of the file is, if any: sets its app_id. Returns the "store\napp_id" of every one. A saved game goes to one game of the
+ * file at most. Names are matched first, for every game, so that no game is given by its id a saved game that another one names.
+ * Games imported before the consoles were told apart (Xbox ones) have no console and a plain id: the first game of that title in the file takes
+ * such a row over (keeping its id, so its marks and cover stay), instead of adding a second copy.
+ */
+function placeGames(games, saved) {
+  const keyOf = (store, id) => store + '\n' + id;
+  const kept = new Set();
+  const open = new Map(saved.map((r) => [keyOf(r.store, r.app_id), r]));   // not yet taken by a game of the file
+  const take = (g, id) => { g.app_id = id; kept.add(keyOf(g.store, id)); open.delete(keyOf(g.store, id)); };
+  const openIn = (store) => [...open.values()].filter((r) => r.store === store);
+  const byName = (g) => savedByName(openIn(g.store), g.name, g.platform);
+  const oldByName = (g) => savedByName(openIn(g.store).filter((r) => !r.platform).map((r) => ({ ...r, platform: '' })), g.name, '');
+  const at = (g, id, noConsole) => { const r = open.get(keyOf(g.store, id)); return r && (!noConsole || !r.platform) && !anotherGameAt(r, id, g.name) ? r : null; };
+  const byId = (g) => at(g, `${appIdFor(g.name)}-${g.platform}`, false);
+  const oldById = (g) => at(g, appIdFor(g.name), true);
+  for (const find of [byName, oldByName, byId, oldById]) {
+    for (const g of games) { if (g.app_id) continue; const r = find(g); if (r) take(g, r.app_id); }
+  }
+  const used = new Set(saved.map((r) => keyOf(r.store, r.app_id)));
+  for (const g of games) {
+    if (g.app_id) continue;
+    g.app_id = freeAppId(g.name, g.platform, (id) => used.has(keyOf(g.store, id)) || kept.has(keyOf(g.store, id)));
+    kept.add(keyOf(g.store, g.app_id));
+  }
+  return kept;
+}
+
+/**
  * Read a Digital CSV (Platform and Game Title are required; the header row is required, the order is not).
  * With apply: false nothing is saved and the answer says what would happen. overwrite: a saved value that differs is replaced (otherwise only blanks are
  * filled). replace: games on a platform (console) the file lists that the file no longer lists are removed; other platforms, and the DLC of a game that
@@ -99,7 +129,7 @@ export function importConsoleCsv(userId, csvText, { apply = false, replace = fal
   const body = table.slice(1);
   const dates = analyseDates(col.on >= 0 ? body.map((r, i) => ({ line: i + 2, text: r[col.on] })) : [], dateOrder);
   const problems = capped();
-  const seen = new Map();   // "store\napp_id" → the game, with its own purchase and its DLC
+  const seen = new Map();   // "store\nconsole\ntitle" → the game, with its own purchase and its DLC
   let skipped = 0, duplicates = 0;
 
   body.forEach((r, i) => {
@@ -112,15 +142,14 @@ export function importConsoleCsv(userId, csvText, { apply = false, replace = fal
     const pf = platformFor(platform), store = pf?.store || null;
     if (!title) return skip('No game title');
     if (!store) return skip(platform ? `Unknown platform "${platform.slice(0, 40)}" (use ${PLATFORM_NAMES_HELP})` : 'No platform');
-    const slug = appIdFor(title);
-    if (!slug) return skip(`The title "${title.slice(0, 40)}" has no letters or digits`);
+    const identity = titleIdentity(title);
+    if (!identity) return skip(`The title "${title.slice(0, 40)}" has no letters or digits`);
     const dlcName = cleanText(cell('dlc'), 200);
     if (cell('dlc') && !dlcKey(dlcName)) return skip('The DLC Title has no letters or digits');
     // A game is filed per console, so the same title on the PS4 and the PS5 (or the 360 and the One) is two games.
-    const appId = `${slug}-${pf.platform}`;
-    const key = store + '\n' + appId;
+    const key = store + '\n' + pf.platform + '\n' + identity;
     let g = seen.get(key);
-    if (!g) { g = { line, store, app_id: appId, slug, name: title, platform: pf.platform, country: null, physical: null, os: null, own: null, dlc: new Map() }; seen.set(key, g); }
+    if (!g) { g = { line, store, app_id: null, name: title, platform: pf.platform, country: null, physical: null, os: null, own: null, dlc: new Map() }; seen.set(key, g); }
     // A PC game's systems: the Operating System column, and a platform written as "Mac" or "Linux". Rows about one game add theirs together.
     let osAdded = false;
     if (pf.platform === 'pc') {
@@ -152,16 +181,7 @@ export function importConsoleCsv(userId, csvText, { apply = false, replace = fal
   const existing = new Map(db.prepare(`SELECT g.store, g.app_id, g.name, g.country, g.platform, g.os, COALESCE(m.physical, 0) AS physical FROM digital_games g
       LEFT JOIN digital_marks m ON m.user_id = g.user_id AND m.store = g.store AND m.app_id = g.app_id
     WHERE g.user_id = ? AND g.store IN (${stores.map(() => '?').join(',')})`).all(userId, ...stores).map((g) => [g.store + '\n' + g.app_id, g]));
-  // Games imported before the consoles were told apart (Xbox ones) have no console and a plain id: the first game of that title in the file takes
-  // such a row over (keeping its id, so its marks and cover stay), instead of adding a second copy.
-  const kept = new Set();
-  for (const g of games) {
-    if (!existing.has(g.store + '\n' + g.app_id)) {
-      const old = existing.get(g.store + '\n' + g.slug);
-      if (old && !old.platform && !kept.has(g.store + '\n' + g.slug)) g.app_id = g.slug;
-    }
-    kept.add(g.store + '\n' + g.app_id);
-  }
+  const kept = placeGames(games, [...existing.values()]);
 
   const changes = capped(), removals = capped();
   let added = 0, updated = 0, unchanged = 0, differing = 0, filled = 0, dlcAdded = 0, physicalOn = 0, physicalOff = 0;
