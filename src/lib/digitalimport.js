@@ -7,6 +7,7 @@ import { decodeEntities } from './metadata.js';
 import { cleanText, parseAmount, parseDate, defaultCurrency } from './purchase.js';
 import { squash, readHeader, analyseDates, readDate, readMoney, capped } from './csvimport.js';
 import { CONSOLE_STORES, platformFor, appIdFor, countryFor, platformLabel, startDetailsJob, removeConsoleRows, PLATFORM_NAMES_HELP } from './consoles.js';
+import { knownOs, readOs, osText } from './pcos.js';
 import { dlcKey, dlcOf, purchaseOf, writePurchase, insertDlc, updateDlcRow, digitalHolds, forgetCollected } from './digitalcollect.js';
 
 const HEADER = {
@@ -18,9 +19,10 @@ const HEADER = {
   on: ['purchasedate', 'boughton', 'datebought', 'purchased', 'dateacquired', 'dateofpurchase'],
   from: ['purchasesource', 'boughtfrom', 'purchasedfrom', 'seller', 'shop', 'source', 'wherebought', 'acquiredfrom'],
   country: ['country', 'countryofsourcestore', 'countryofstore', 'storecountry', 'sourcestorecountry', 'region', 'store'],
-  media: ['media', 'physical', 'physicalcopy', 'format', 'copy']
+  media: ['media', 'physical', 'physicalcopy', 'format', 'copy'],
+  os: ['operatingsystem', 'operatingsystems', 'os']
 };
-const LABELS = { name: 'Game Title', country: 'Country', physical: 'Media', price_paid: 'Purchase Price', bought_on: 'Purchase Date', bought_from: 'Purchase Source', title: 'DLC Title' };
+const LABELS = { os: 'Operating System', name: 'Game Title', country: 'Country', physical: 'Media', price_paid: 'Purchase Price', bought_on: 'Purchase Date', bought_from: 'Purchase Source', title: 'DLC Title' };
 const BOUGHT = ['price_paid', 'bought_on', 'bought_from'];
 
 /** The Media column: DISC or CART (also "cartridge", "physical", "yes") switches the tile's disc / cartridge icon on; "digital", "no" or "-" switches it off; empty leaves it as it is. */
@@ -118,9 +120,17 @@ export function importConsoleCsv(userId, csvText, { apply = false, replace = fal
     const appId = `${slug}-${pf.platform}`;
     const key = store + '\n' + appId;
     let g = seen.get(key);
-    if (!g) { g = { line, store, app_id: appId, slug, name: title, platform: pf.platform, country: null, physical: null, own: null, dlc: new Map() }; seen.set(key, g); }
+    if (!g) { g = { line, store, app_id: appId, slug, name: title, platform: pf.platform, country: null, physical: null, os: null, own: null, dlc: new Map() }; seen.set(key, g); }
+    // A PC game's systems: the Operating System column, and a platform written as "Mac" or "Linux". Rows about one game add theirs together.
+    let osAdded = false;
+    if (pf.platform === 'pc') {
+      const named = readOs(cell('os'));
+      if (named.unknown.length) warn(`Operating System "${named.unknown.join(', ').slice(0, 40)}" is not Windows, Mac or Linux: it was left out.`);
+      const both = osText([...(g.os ? g.os.split('; ') : []), ...named.systems, ...(knownOs(platform) ? [platform] : [])]);
+      osAdded = both !== g.os; g.os = both;
+    } else if (cell('os')) warn('An Operating System is only recorded for PC games: it was left out.');
     const entry = { line, ...readBought(userId, cell, dates, (column, value, why) => warn(`${column} "${value.slice(0, 40)}" was left out.`, why)) };
-    let added = false;
+    let added = osAdded;
     const c = cell('country') ? countryFor(cell('country')) : null;
     const country = c ? (c.code || c.name) : null;
     if (country) { if (!g.country) { g.country = country; added = true; } else if (g.country !== country) { added = true; warn('Country differs from an earlier line about this game: the first was used.'); } }
@@ -139,7 +149,7 @@ export function importConsoleCsv(userId, csvText, { apply = false, replace = fal
 
   const games = [...seen.values()];
   const stores = Object.keys(CONSOLE_STORES);
-  const existing = new Map(db.prepare(`SELECT g.store, g.app_id, g.name, g.country, g.platform, COALESCE(m.physical, 0) AS physical FROM digital_games g
+  const existing = new Map(db.prepare(`SELECT g.store, g.app_id, g.name, g.country, g.platform, g.os, COALESCE(m.physical, 0) AS physical FROM digital_games g
       LEFT JOIN digital_marks m ON m.user_id = g.user_id AND m.store = g.store AND m.app_id = g.app_id
     WHERE g.user_id = ? AND g.store IN (${stores.map(() => '?').join(',')})`).all(userId, ...stores).map((g) => [g.store + '\n' + g.app_id, g]));
   // Games imported before the consoles were told apart (Xbox ones) have no console and a plain id: the first game of that title in the file takes
@@ -164,6 +174,7 @@ export function importConsoleCsv(userId, csvText, { apply = false, replace = fal
     if (had.name !== g.name) diff(g.line, 'name', had.name, g.name, () => { fills.game.name = g.name; });
     if (g.country) { if (!had.country) fills.game.country = g.country; else if (had.country !== g.country) diff(g.line, 'country', had.country, g.country, () => { fills.game.country = g.country; }); }
     if (!had.platform) fills.game.platform = g.platform;
+    if (g.os) { if (!had.os) fills.game.os = g.os; else if (had.os !== g.os) diff(g.line, 'os', had.os, g.os, () => { fills.game.os = g.os; }); }
     if (g.physical === true && !had.physical) fills.physical = true;
     if (g.physical === false && had.physical) diff(g.line, 'physical', 'DISC / CART', 'DIGITAL', () => { fills.physical = false; });
     if (g.own) {
@@ -210,12 +221,12 @@ export function importConsoleCsv(userId, csvText, { apply = false, replace = fal
   if (apply) {
     if (dates.must_choose) throw Object.assign(new Error('Choose how the dates in this file are written, then import.'), { status: 409 });
     if (needsConfirm && !confirmRemovals) throw Object.assign(new Error('Some of the games to be removed have details of their own, or some rows of the file were skipped. Confirm the removal, or import without removing.'), { status: 409 });
-    const ins = db.prepare('INSERT INTO digital_games (user_id, store, app_id, name, country, platform) VALUES (?, ?, ?, ?, ?, ?)');
+    const ins = db.prepare('INSERT INTO digital_games (user_id, store, app_id, name, country, platform, os) VALUES (?, ?, ?, ?, ?, ?, ?)');
     const setPhysical = db.prepare('INSERT INTO digital_marks (user_id, store, app_id, physical) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, store, app_id) DO UPDATE SET physical = excluded.physical');
     db.transaction(() => {
       for (const g of games) {
         if (!g.write) {
-          ins.run(userId, g.store, g.app_id, g.name, g.country, g.platform);
+          ins.run(userId, g.store, g.app_id, g.name, g.country, g.platform, g.os);
           forgetCollected(userId, g.store, g.app_id);   // nothing can be left over under a game that was not there
           if (g.physical !== null) setPhysical.run(userId, g.store, g.app_id, g.physical ? 1 : 0);
           if (g.own) writePurchase(userId, g.store, g.app_id, g.own.values);

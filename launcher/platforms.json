@@ -170,6 +170,11 @@
   "family": "Others"
  },
  {
+  "slug": "pc",
+  "name": "PC",
+  "family": "PC"
+ },
+ {
   "slug": "dos",
   "name": "DOS",
   "family": "Others"

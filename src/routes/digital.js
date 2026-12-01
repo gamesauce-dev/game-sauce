@@ -8,6 +8,7 @@ import { flagThemeVideos } from '../lib/themevideos.js';
 import { titleWithinLimits } from '../lib/visibility.js';
 import { fillAfterLookup } from '../lib/assets.js';
 import { CONSOLE_STORES, isConsoleStore, importConsoleCsv, removeConsoleGame, renameConsoleGame, libSlug, getConsoleDetails, consoleCoverPath, hasOwnConsoleCover, setConsoleCover, removeConsoleCover, storeUrl, countryFor, platformLabel, startDetailsJob, detailsJobStatus, addConsoleGame, consoleDetailsFor, editConsoleGame, applyConsoleMatch, clearConsoleMatch, lookupConsoleAgain } from '../lib/consoles.js';
+import { purchaseSources } from '../lib/purchase.js';
 import { setPurchase, purchaseOf, dlcOf, addDlc, editDlc, removeDlc } from '../lib/digitalcollect.js';
 import { bucketOf, getDetails, describeAccount, saveAccount, removeAccount, syncSteam, listGames, countGames, forgetMissingConsoleCovers, countStores, setMark, parseSteamId, looksLikeKey } from '../lib/steam.js';
 import { sendImage } from '../lib/webp.js';
@@ -79,6 +80,9 @@ router.put('/games/:store/:appId/mark', (req, res) => {
   try { res.json(setMark(me(req), store, req.params.appId, String(req.body?.field || ''), req.body?.value === true)); }
   catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; }
 });
+
+// Where this person has bought Digital games and DLC before (for suggestions when typing one).
+router.get('/sources', (req, res) => { res.json({ sources: purchaseSources(me(req), 'digital') }); });
 
 // What the person recorded about a game: what they paid, and its DLC.
 const collected = (req, store, appId) => ({ purchase: purchaseOf(me(req), store, appId), dlc: dlcOf(me(req), store, appId) });

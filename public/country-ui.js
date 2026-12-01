@@ -1,5 +1,5 @@
-// Settings > Country and formats, and the question a brand new install asks its admin once. Choosing a country only suggests; what is saved is
-// what the three boxes show when Save is pressed.
+// Settings > Country and formats, and the same boxes as a card in the admin's welcome tour. Choosing a country only suggests; what is saved is
+// what the three boxes show when it is saved.
 import { t } from './i18n.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -68,21 +68,18 @@ export async function initCountryPanel(ctx) {
   };
 }
 
-/** A brand new install: ask the admin for the country once. "Not now" also stops it asking; Settings > Country and formats is always there. */
-export async function askForCountry(ctx) {
-  let s;
-  try { s = await ctx.api('/locale'); } catch { return; }
-  if (!s.ask || $('#cty-ask')) return;
-  const box = document.createElement('div');
-  box.id = 'cty-ask'; box.className = 'cty-ask';
-  box.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="cty-ask-title">
-    <h3 id="cty-ask-title">Where are you?</h3>
-    <p class="hint">This sets the currency, how dates are shown and which age ratings are used. You can change it at any time under Settings > Country and formats.</p>
-    <div data-cty-form></div>
-    <div class="cty-actions"><button type="button" class="btn btn-primary" data-cty-save>Save</button><button type="button" class="btn" data-cty-later>Not now</button></div></div>`;
-  document.body.append(box);
-  const form = paint($('[data-cty-form]', box), s, { fresh: true });
-  $('[data-cty="country"]', box).focus();
-  $('[data-cty-save]', box).onclick = async () => { try { await save(ctx, form); box.remove(); } catch (err) { ctx.toast(err.message, true); } };
-  $('[data-cty-later]', box).onclick = async () => { box.remove(); try { await ctx.api('/locale/question', { method: 'DELETE' }); } catch { /* asked again next time */ } };
+
+/**
+ * The welcome tour's card. On a new install choosing a country fills in all three; later it only suggests. Returns { changed(), save() }:
+ * save() stores what the boxes show, and changed() says whether they differ from what is stored.
+ */
+export async function mountCountryCard(ctx, host) {
+  const s = await ctx.api('/locale');
+  const form = paint(host, s, { fresh: Boolean(s.ask) });
+  const start = JSON.stringify(form.body());
+  let saved = start;
+  return {
+    changed: () => JSON.stringify(form.body()) !== saved,
+    save: async () => { await save(ctx, form); saved = JSON.stringify(form.body()); }
+  };
 }

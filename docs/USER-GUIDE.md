@@ -42,7 +42,7 @@ delete-from-disk. Imported copies in `storage/roms` are removed together with th
 2. **Sources → Add a folder.** Browse to your ROM folder, pick the **platform** it holds, and add it.
    The scan shows a live progress bar. New games are enriched with metadata as they arrive.
 3. Open the **Library**. Covers appear as metadata is fetched.
-On a brand new install the admin is also asked **Where are you?** That sets the currency, how dates are shown and which age ratings are used (see [Country and formats](#country-and-formats-admins)).
+On a brand new install the admin's welcome tour starts with **Where are you?** That sets the currency, how dates are shown and which age ratings are used (see [Country and formats](#country-and-formats-admins)).
 
 *(A new admin is walked through steps 4 and 5 by the welcome tour the first time they sign in; **⚙ → My account → Welcome tour** runs it again.)*
 
@@ -461,7 +461,7 @@ Under **Tools → Steam** each person can show the games they own on Steam, with
 The play button on a tile opens the game in Steam (`steam://rungameid/...`). That only works in a browser on a PC that has Steam installed, and the browser asks permission the first time. game-sauce never downloads or changes anything on Steam. **Remove** deletes your key and list from game-sauce.
 ### PlayStation, Nintendo and Xbox games (from a CSV)
 
-There is no store login to read console libraries from, so you bring them in from a CSV under **Tools → Add My Games** (choose **Digital**). Everyone can do this for their own list. The games go beside your Steam games, with one chip each for PlayStation, Nintendo and Xbox. Every tile is badged with its console: PS3, PS4, PS5, PSP or VITA; SWITCH 2, SWITCH, WII, WII U, 3DS or DS; XBOX, XBOX 360, XBOX ONE or X|S. **Download a blank Digital CSV** gives you a file with the column names ready to fill in.
+There is no store login to read console libraries from, so you bring them in from a CSV under **Tools → Add My Games** (choose **Digital**). Everyone can do this for their own list. The games go beside your Steam games, with one chip each for PlayStation, Nintendo and Xbox. Every tile is badged with its console: PS3, PS4, PS5, PSP or VITA; SWITCH 2, SWITCH, WII, WII U, 3DS or DS; XBOX, XBOX 360, XBOX ONE or X|S; PC games have a PC chip of their own. **Download a blank Digital CSV** gives you a file with the column names ready to fill in.
 
 The first row names the columns, in any order. Only **Platform** and **Game Title** are required.
 
@@ -477,8 +477,9 @@ Xbox 360,Halo 3,,,,,,AU,
 
 | Column | What to write |
 |---|---|
-| **Platform** (required) | `PS3`, `PS4`, `PS5` (or `PlayStation 4` and so on), `PSP`, `PS Vita`, `Switch 2`, `Switch`, `Wii`, `Wii U`, `3DS`, `DS`, `Xbox`, `Xbox 360`, `Xbox One` or `Xbox Series X\|S`. Other platforms are skipped and listed. The same title on two consoles is two games. |
+| **Platform** (required) | `PS3`, `PS4`, `PS5` (or `PlayStation 4` and so on), `PSP`, `PS Vita`, `Switch 2`, `Switch`, `Wii`, `Wii U`, `3DS`, `DS`, `Xbox`, `Xbox 360`, `Xbox One`, `Xbox Series X\|S` or `PC` (`Windows`, `Mac` and `Linux` also mean PC, with that system). Other platforms are skipped and listed. The same title on two consoles is two games. |
 | **Game Title** (required) | The game's name |
+| Operating System | PC games only: `Windows`, `Mac` or `Linux`, several separated with `;` |
 | DLC Title | Only on a DLC row: see below |
 | Purchase Price | A number |
 | Currency | Three letters, such as `AUD`. Empty: your usual currency. |
@@ -514,9 +515,9 @@ The Digital Library is laid out like the Physical Library. Under the search box 
 
 The heading under the A-Z row says what is picked and how many games it holds. With **Steam alone** picked it also shows the **hours played** (as of the last Refresh). **Sort** offers Title A-Z, Title Z-A, Platform, Recently added and Year; Steam's **Most played** and **Recently played** sit below a "Steam only" divider and appear only when Steam is in the picture.
 
-- **Add a game** adds one PlayStation, Nintendo or Xbox game by hand. **Platform** and **Game Title** are required; the rest (DLC title, purchase price, date and source, store country) is optional. Type a **DLC Title** to record DLC: if the game is already listed, the DLC is added to it; if not, the game is added with it, and what you paid is recorded against the DLC. Steam games come from Steam and cannot be added by hand.
+- **Add a game** adds one PlayStation, Nintendo, Xbox or PC game by hand. For PC, tick **Windows**, **Mac** and **Linux** as they apply. **Platform** and **Game Title** are required; the rest (DLC title, purchase price, date and source, store country) is optional. Type a **DLC Title** to record DLC: if the game is already listed, the DLC is added to it; if not, the game is added with it, and what you paid is recorded against the DLC. Steam games come from Steam and cannot be added by hand.
 - **From a CSV:** see [PlayStation, Nintendo and Xbox games](#playstation-nintendo-and-xbox-games-from-a-csv).
-- **Your purchase and DLC.** Every game's details, Steam games included, have a **DLC** list (add, edit, remove) and **Your purchase** (price, date, source). **Purchase Source** lists the places you have used before, with **Add a new one…**; Digital and Physical share the list. A Steam refresh keeps these, and so does disconnecting Steam: they reappear if you connect again. Removing a console game deletes its DLC and purchase details.
+- **Your purchase and DLC.** Every game's details, Steam games included, have a **DLC** list (add, edit, remove) and **Your purchase** (price, date, source). **Purchase Source** lists the places you have used before in Digital (games and DLC), with **Add a new one…**; the Physical shelf keeps its own list. A Steam refresh keeps these, and so does disconnecting Steam: they reappear if you connect again. Removing a console game deletes its DLC and purchase details.
 - **Refresh** fetches your Steam library again and looks up details for console games that have none.
 
 Open a console game and its window offers the same tools as the Physical Library: **Identify this game** (search TheGamesDB, IGDB or LaunchBox and pick the right entry, cover included), look up again, clear your match, and **Edit** for the developer, publisher, genre, release, rating, description and store country. Your matches and edits are yours alone: nobody else's list changes, and a field you never edited keeps following the shared details. A Steam game's details come from Steam's own store page, so a Steam game has nothing to match or edit.
@@ -549,28 +550,32 @@ The Library holds games that have a ROM file. **Physical** is for the ones that 
 
 | Field | Choices |
 |---|---|
+| Operating System | PC only: any of Windows, Mac, Linux |
 | Medium | Disc, Cartridge, Cassette, Disk |
 | Region | PAL, NTSC-U, NTSC-J, Region Free |
 | Edition | First Print, Platinum, Greatest Hits, Collector's Edition, Steelbook, Not for Resale, or your own |
 | Catalog Number | Any words |
+| Activation Code | A code or key that came with the game (see below) |
 | Completeness | Loose, CIB, Sealed, Graded (Graded asks for the grading company and score) |
-| Condition | Tick any of New, Resealed, Repro Label/Case, Sun-faded, Disc Resurfaced, Damaged, Battery replaced, and add your own |
+| Condition | Tick any of New, Mint, Good, Fair, Poor, Resealed, Repro Label/Case, Disc Resurfaced, Damaged, Battery replaced, and add your own (such as Sun-faded). Choosing **Sealed** under Completeness ticks New; you can untick it |
 | Required Hardware, Storage Location | Any words |
 | Purchase Price, Date, Source | What you paid, when and where |
 | Estimated Value | What you think it is worth, with its own currency |
 | Notes | Anything else |
 
+**Activation codes** are hidden until you press **Show**. They are sent only when you open that game, are not searched, and are not shown in a CSV preview. They are stored as written, not encrypted: anyone with a database backup or access to the server's files can read them.
+
 These show in the game's details and can be edited there. Developer, publisher, release year and genre come from the metadata providers. Search on the Physical page also finds an edition, a catalog number or a storage location.
 
-**Details recorded in an earlier version** are kept. A "sealed" condition filled in Completeness as Sealed; a copy ticked as complete became CIB; one with only its disc or cartridge (box and manual marked missing) became Loose. The old "comes with" ticks still show in the details. Mint, Good, Fair and Poor stay as your own condition. A region typed earlier that is not in the list stays until you change it.
+**Details recorded in an earlier version** are kept. A "sealed" condition filled in Completeness as Sealed; a copy ticked as complete became CIB; one with only its disc or cartridge (box and manual marked missing) became Loose. The old "comes with" ticks still show in the details. Mint, Good, Fair and Poor are ticked as conditions. Sun-faded, offered for a while before, stays as your own words. A region typed earlier that is not in the list stays until you change it.
 
 ### Several copies of a game
 
-Each row of a CSV is **one copy**, so two rows are two copies, even if they are identical. Copies are told apart by platform, title, **region, edition, medium and catalog number** (notes do not tell copies apart). Importing the same file again adds nothing twice. A row also matches a saved copy when one side leaves some of those blank and there is only one copy it could be; if there are several, it is added as a new copy and the preview says so. Adding by hand a copy you already seem to have asks **Add another copy?**
+Each row of a CSV is **one copy**, so two rows are two copies, even if they are identical. Copies are told apart by platform, title, **region, edition, medium, catalog number and, on PC, operating system** (notes do not tell copies apart). Importing the same file again adds nothing twice. A row also matches a saved copy when one side leaves some of those blank and there is only one copy it could be; if there are several, it is added as a new copy and the preview says so. Adding by hand a copy you already seem to have asks **Add another copy?**
 
 ### Physical CSV columns
 
-**Platform** and **Game Title** are required, plus **Medium** for a complete record (a row without it is still imported, as Not recorded). The other columns: `Edition`, `Region`, `Catalog Number`, `Completeness`, `Grading Company`, `Grading Score`, `Condition` (separate several with `;`), `Required Hardware`, `Storage Location`, `Purchase Price`, `Currency`, `Purchase Date`, `Purchase Source`, `Estimated Value`, `Value Currency`, `Notes`, `Year`, `Manual` (a web link) and `Digital` (yes or no, for Xbox One and Series discs). **Download a blank Physical CSV** gives you the column names ready to fill in. The platform can be any name from the Library's platform list: *SNES*, *Mega Drive*, *PS2*, *Game Boy* and so on, not only consoles.
+**Platform** and **Game Title** are required, plus **Medium** for a complete record (a row without it is still imported, as Not recorded). The other columns: `Operating System` (PC only), `Activation Code`, `Edition`, `Region`, `Catalog Number`, `Completeness`, `Grading Company`, `Grading Score`, `Condition` (separate several with `;`), `Required Hardware`, `Storage Location`, `Purchase Price`, `Currency`, `Purchase Date`, `Purchase Source`, `Estimated Value`, `Value Currency`, `Notes`, `Year`, `Manual` (a web link) and `Digital` (yes or no, for Xbox One and Series discs). **Download a blank Physical CSV** gives you the column names ready to fill in. The platform can be any name from the Library's platform list: *SNES*, *Mega Drive*, *PS2*, *Game Boy* and so on, not only consoles.
 
 Older files still work, including the columns Game, Price, Bought from, Bought on, Box, Has manual, Disc and Inserts. A column called Edition used to be read into the notes; it now fills Edition. A region that is not in the list is kept as written; a medium or completeness that is not understood is kept in the notes. Each is reported in the preview.
 

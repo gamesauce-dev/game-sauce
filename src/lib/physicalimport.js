@@ -7,6 +7,7 @@ import { sortTitle } from './metadata.js';
 import { appIdFor, startDetailsJob } from './consoles.js';
 import { cleanManualLink } from './manuals.js';
 import { cleanText, parseAmount, parseDate, defaultCurrency } from './purchase.js';
+import { knownOs, readOs, osText } from './pcos.js';
 import { squash, readHeader, analyseDates, readDate, readMoney, capped } from './csvimport.js';
 import { knownRegion, knownMedium, knownCompleteness, knownEdition, conditionList, completenessFromTicks, identityOf, parseDetails, TEXT_FIELDS } from './physicalfields.js';
 import { resolvePlatform, freeKey, DIGITAL_TWIN, linkDigital, dropDigital, shareSoon, startMatchJob } from './physical.js';
@@ -16,6 +17,8 @@ const HEADER = {
   title: ['gametitle', 'game', 'title', 'gamename', 'name'],
   region: ['region', 'territory', 'country', 'countryofsourcestore'],
   edition: ['edition'],
+  os: ['operatingsystem', 'operatingsystems', 'os'],
+  activation_code: ['activationcode', 'activationkey', 'productkey', 'cdkey', 'serialkey'],
   catalog_number: ['catalognumber', 'cataloguenumber', 'catalogno', 'catalogueno', 'catno', 'catalog', 'catalogue', 'productcode'],
   medium: ['medium'],
   completeness: ['completeness'],
@@ -42,7 +45,7 @@ const HEADER = {
 
 /** The name each saved field goes by in the preview (the CSV's own column names). */
 export const FIELD_LABELS = {
-  title: 'Game Title', region: 'Region', edition: 'Edition', catalog_number: 'Catalog Number', medium: 'Medium', completeness: 'Completeness', grading_company: 'Grading Company', grading_score: 'Grading Score',
+  os: 'Operating System', activation_code: 'Activation Code', title: 'Game Title', region: 'Region', edition: 'Edition', catalog_number: 'Catalog Number', medium: 'Medium', completeness: 'Completeness', grading_company: 'Grading Company', grading_score: 'Grading Score',
   condition: 'Condition', required_hardware: 'Required Hardware', storage_location: 'Storage Location', price_paid: 'Purchase Price', bought_on: 'Purchase Date', bought_from: 'Purchase Source', value_estimate: 'Estimated Value',
   notes: 'Notes', manual_link: 'Manual', inc_box: 'Box', inc_manual: 'Has manual', inc_media: 'Disc', inc_inserts: 'Inserts'
 };
@@ -52,7 +55,7 @@ const blank = (v) => v === null || v === undefined || v === '';
 const NOTES_MAX = 1000;
 
 /** One row as a copy: only the cells that were filled. warn(reason, why) records anything that was left out or kept some other way. */
-function readRow(userId, r, col, dates, warn, counts) {
+function readRow(userId, r, col, dates, warn, counts, { platform, platformText }) {
   const cell = (k) => (col[k] >= 0 ? String(r[col[k]] ?? '').trim() : '');
   const short = (label, text, max) => { const v = cleanText(text, 10000); if (v.length > max) warn(`${label} is longer than ${max} characters: the end was left out.`); return v.slice(0, max); };
   const f = {}, extraNotes = [], soft = new Set();   // soft: filled in by us (a default currency, a completeness worked out), so it never replaces what is saved
@@ -60,6 +63,13 @@ function readRow(userId, r, col, dates, warn, counts) {
 
   const region = cell('region');
   if (region) { const v = knownRegion(region); f.region = v || short('Region', region, 40); if (!v) warn(`Region "${region.slice(0, 40)}" is not in the list: it was kept as written.`); }
+  // A PC copy's systems: the Operating System column, and a platform written as "Mac" or "Linux".
+  if (platform === 'pc') {
+    const named = readOs(cell('os'));
+    if (named.unknown.length) warn(`Operating System "${named.unknown.join(', ').slice(0, 40)}" is not Windows, Mac or Linux: it was left out.`);
+    const systems = osText([...named.systems, ...(knownOs(platformText) ? [platformText] : [])]);
+    if (systems) f.os = systems;
+  } else if (cell('os')) warn('An Operating System is only recorded for PC games: it was left out.');
   const edition = cell('edition');
   if (edition) f.edition = knownEdition(edition) || short('Edition', edition, 80);
   let medium = cell('medium');
@@ -163,7 +173,7 @@ function compare(row) {
 function holdsOf(s) {
   const what = [];
   if (['price_paid', 'bought_on', 'bought_from', 'value_estimate'].some((k) => !blank(s[k]))) what.push('purchase details');
-  if (['edition', 'catalog_number', 'medium', 'completeness', 'condition', 'required_hardware', 'storage_location', 'notes', 'inc_box'].some((k) => !blank(s[k]))) what.push('collector details');
+  if (['os', 'activation_code', 'edition', 'catalog_number', 'medium', 'completeness', 'condition', 'required_hardware', 'storage_location', 'notes', 'inc_box'].some((k) => !blank(s[k]))) what.push('collector details');
   if (s.manual_path || s.manual_link || s.cover_locked || s.spine_locked || s.disc_locked || s.back_locked) what.push('your own pictures or manual');
   return what;
 }
@@ -194,7 +204,7 @@ export function importPhysicalCsv(userId, csvText, { apply = false, replace = fa
     const platform = resolvePlatform(pname);
     if (!platform) return skip(pname ? `Unknown platform "${pname.slice(0, 40)}" (use a name from the Library's platform list, such as SNES, Mega Drive, PS2 or Game Boy)` : 'No platform');
     if (!appIdFor(title)) return skip(`The title "${title.slice(0, 40)}" has no letters or digits`);
-    const { f, soft } = readRow(userId, r, col, dates, warn, counts);
+    const { f, soft } = readRow(userId, r, col, dates, warn, counts, { platform, platformText: pname });
     const cell = (k) => (col[k] >= 0 ? String(r[col[k]] ?? '').trim() : '');
     // A manual link must be a web address; one that is not is left out (the game itself is still imported) and mentioned.
     if (cell('manual')) {
@@ -219,7 +229,10 @@ export function importPhysicalCsv(userId, csvText, { apply = false, replace = fa
     row.write = { ...fills, ...(overwrite ? Object.assign({}, ...diffs.map((d) => d.set)) : {}) };
     if (diffs.length) differing++;
     if (Object.keys(fills).length) filled++;
-    for (const d of diffs) changes.push({ line: row.line, title: row.saved.title, platform: row.platform, field: FIELD_LABELS[d.field] || d.field, from: d.from, to: d.to });
+    for (const d of diffs) {
+      const secret = d.field === 'activation_code';   // a code is never written into the preview
+      changes.push({ line: row.line, title: row.saved.title, platform: row.platform, field: FIELD_LABELS[d.field] || d.field, from: secret ? '••••' : d.from, to: secret ? '••••' : d.to });
+    }
     if (Object.keys(row.write).length || (row.year && !row.saved.release_year)) updated++; else unchanged++;
   }
 

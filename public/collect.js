@@ -10,7 +10,8 @@ export const REGIONS = ['PAL', 'NTSC-U', 'NTSC-J', 'Region Free'];
 export const MEDIA = ['Disc', 'Cartridge', 'Cassette', 'Disk'];
 export const COMPLETENESS = ['Loose', 'CIB', 'Sealed', 'Graded'];
 export const EDITIONS = ['First Print', 'Platinum', 'Greatest Hits', "Collector's Edition", 'Steelbook', 'Not for Resale'];
-export const CONDITIONS = ['New', 'Resealed', 'Repro Label/Case', 'Sun-faded', 'Disc Resurfaced', 'Damaged', 'Battery replaced'];
+export const CONDITIONS = ['New', 'Mint', 'Good', 'Fair', 'Poor', 'Resealed', 'Repro Label/Case', 'Disc Resurfaced', 'Damaged', 'Battery replaced'];
+export const OPERATING_SYSTEMS = ['Windows', 'Mac', 'Linux'];
 export const CURRENCIES = ['GBP', 'USD', 'EUR', 'JPY', 'CAD', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'CNY', 'KRW', 'INR', 'BRL', 'MXN', 'HKD', 'SGD', 'MYR', 'TWD', 'ZAR', 'AED', 'SAR', 'ARS', 'CLP'];
 const OTHER = '__other';
 
@@ -65,6 +66,34 @@ export function choiceField(name, text, options, value, { otherLabel = 'Other (t
 const textField = (name, text, value, { maxlength = 200, placeholder = '' } = {}) =>
   `<label class="field">${label(text)}<input name="${name}" maxlength="${maxlength}" placeholder="${esc(placeholder)}" value="${esc(value || '')}" autocomplete="off" /></label>`;
 
+/** The systems a PC game is for: shown only while the form's platform is PC. Several can be ticked. */
+export function osField(value) {
+  const chosen = String(value || '').split(';').map((x) => x.trim());
+  return `<div class="field hidden" data-os>${label('Operating System')}
+    <div class="gs-checks">${OPERATING_SYSTEMS.map((o) => `<label class="check"><input type="checkbox" data-os-tick value="${o}"${chosen.includes(o) ? ' checked' : ''} /> <span translate="no">${o}</span></label>`).join('')}</div></div>`;
+}
+
+/** An activation code is kept out of sight until the person asks to see it. */
+export function activationField(value) {
+  return `<div class="field">${label('Activation Code')}<span class="gs-amount"><input name="activation_code" type="password" maxlength="200" value="${esc(value || '')}" autocomplete="new-password" spellcheck="false" aria-label="Activation Code" />
+    <button type="button" class="btn btn-sm" data-reveal aria-pressed="false">Show</button></span></div>`;
+}
+/** The same in the details table: dots, with a button that shows the code. */
+export const activationCell = (value) => `<span class="gs-secret" translate="no">••••••••</span> <button type="button" class="btn btn-sm" data-reveal-text="${esc(value)}" aria-pressed="false">Show</button>`;
+
+/** The Show / Hide buttons of both. */
+export function wireReveal(root) {
+  for (const b of $$('[data-reveal], [data-reveal-text]', root)) {
+    b.addEventListener('click', () => {
+      const show = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(show));
+      b.textContent = t(show ? 'Hide' : 'Show');
+      if (b.hasAttribute('data-reveal')) b.parentElement.querySelector('input').type = show ? 'text' : 'password';
+      else b.previousElementSibling.textContent = show ? b.dataset.revealText : '••••••••';
+    });
+  }
+}
+
 /** An amount with its currency beside it. */
 function amountField(ctx, name, currencyName, text, value, currency) {
   const cur = value != null && currency ? currency : startCurrency(ctx);
@@ -73,12 +102,12 @@ function amountField(ctx, name, currencyName, text, value, currency) {
 }
 
 /** Price, date and source: what was paid for a copy, a Digital game or a DLC. */
-export function purchaseFields(ctx, g = {}) {
+export function purchaseFields(ctx, g = {}, library = 'physical') {
   return `<div class="field-row">
       ${amountField(ctx, 'price_paid', 'price_currency', 'Purchase Price', g.price_paid, g.price_currency)}
       <label class="field">${label('Purchase Date')}<input name="bought_on" type="date" value="${esc(g.bought_on || '')}" /></label>
     </div>
-    ${choiceField('bought_from', 'Purchase Source', [], g.bought_from || '', { otherLabel: 'Add a new one…', placeholder: 'Shop, website, seller…', translate: false })}`;
+    <div data-library="${library}">${choiceField('bought_from', 'Purchase Source', [], g.bought_from || '', { otherLabel: 'Add a new one…', placeholder: 'Shop, website, seller…', translate: false })}</div>`;
 }
 
 const group = (title, inner, attr = '') => `<fieldset class="gs-group"${attr}><legend>${title}</legend>${inner}</fieldset>`;
@@ -88,6 +117,7 @@ export function copyFields(ctx, g = {}, { medium = '' } = {}) {
   const chosen = String(g.condition || '').split(';').map((x) => x.trim()).filter(Boolean);
   const own = chosen.filter((c) => !CONDITIONS.includes(c)).join('; ');
   return group('This copy', `
+    ${osField(g.os)}
     <div class="field-row">
       ${listField('medium', 'Medium', MEDIA, g.medium || medium, { required: !g.id })}
       ${listField('region', 'Region', REGIONS, g.region || '')}
@@ -96,6 +126,7 @@ export function copyFields(ctx, g = {}, { medium = '' } = {}) {
       ${choiceField('edition', 'Edition', EDITIONS, g.edition || '', { maxlength: 80 })}
       ${textField('catalog_number', 'Catalog Number', g.catalog_number, { maxlength: 60, placeholder: 'As printed on the box or label' })}
     </div>
+    ${activationField(g.activation_code)}
     ${listField('completeness', 'Completeness', COMPLETENESS, g.completeness || '')}
     <div class="field-row" data-graded>
       ${textField('grading_company', 'Grading Company', g.grading_company, { maxlength: 60 })}
@@ -130,14 +161,32 @@ export function wireCollect(ctx, form) {
     const paint = () => graded.classList.toggle('hidden', completeness.value !== 'Graded');
     completeness.addEventListener('change', paint); paint();
   }
+  // Choosing Sealed ticks New. A tick this made is taken back if the completeness changes again; one the person made is theirs.
+  const fresh = $('[data-condition][value="New"]', form);
+  if (fresh && completeness) {
+    let ticked = false;
+    completeness.addEventListener('change', () => {
+      if (completeness.value === 'Sealed' && !fresh.checked) { fresh.checked = true; ticked = true; }
+      else if (completeness.value !== 'Sealed' && ticked) { fresh.checked = false; ticked = false; }
+    });
+    fresh.addEventListener('change', () => { ticked = false; });
+  }
+  // The systems are asked for while the platform is PC. The platform may be a list or a type-to-find box; both change before the form hears of it.
+  const os = $('[data-os]', form);
+  if (os) {
+    const paint = () => os.classList.toggle('hidden', (form.elements.platform?.value || form.dataset.platform || '') !== 'pc');
+    form.addEventListener('input', paint); form.addEventListener('change', paint); paint();
+  }
+  wireReveal(form);
   fillSources(ctx, form);
 }
 
 async function fillSources(ctx, form) {
   const pick = $('[data-choice="bought_from"] [data-choice-pick]', form);
   if (!pick) return;
+  const digital = pick.closest('[data-library]')?.dataset.library === 'digital';   // each library suggests its own
   let sources = [];
-  try { sources = (await ctx.api('/physical/sellers')).sellers || []; } catch { /* the list is a help; typing a new one still works */ }
+  try { sources = digital ? (await ctx.api('/digital/sources')).sources || [] : (await ctx.api('/physical/sellers')).sellers || []; } catch { /* the list is a help; typing a new one still works */ }
   const other = $(`option[value="${OTHER}"]`, pick), have = new Set([...pick.options].map((o) => o.value.toLowerCase()));
   for (const s of sources) {
     if (have.has(s.toLowerCase())) continue;
@@ -150,6 +199,7 @@ async function fillSources(ctx, form) {
 /** A form's fields as a request body. */
 export function formBody(form) {
   const body = Object.fromEntries(new FormData(form).entries());
+  if ($('[data-os]', form)) body.os = $$('[data-os-tick]', form).filter((x) => x.checked && !x.closest('[data-os]').classList.contains('hidden')).map((x) => x.value);
   const own = $('[data-condition-own]', form);
   if (own) body.condition = [...$$('[data-condition]', form).filter((c) => c.checked).map((c) => c.value), ...own.value.split(';').map((x) => x.trim()).filter(Boolean)];
   if (body.completeness !== undefined && body.completeness !== 'Graded') { delete body.grading_company; delete body.grading_score; }

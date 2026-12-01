@@ -25,7 +25,7 @@ export const DEFAULT_ICON_BY_SLUG = {
   atari2600: 'console', atari5200: 'console', atari7800: 'console', lynx: 'handheld', jaguar: 'console',
   turbografx16: 'console', pcenginecd: 'disc', neogeo: 'arcade', neogeopocket: 'handheld', wonderswan: 'handheld',
   '3do': 'disc', cdi: 'disc', arcade: 'arcade', mame: 'arcade', fba: 'arcade', cps1: 'arcade', cps2: 'arcade', cps3: 'arcade', cave: 'arcade',
-  scummvm: 'computer', dos: 'computer', other: 'chip'
+  scummvm: 'computer', dos: 'computer', pc: 'computer', other: 'chip'
 };
 
 export const iconTypeFor = (p) => (p && BY_ID.has(p.icon) ? p.icon : (p && DEFAULT_ICON_BY_SLUG[p.slug]) || 'chip');

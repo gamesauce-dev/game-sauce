@@ -2,6 +2,7 @@
 import { appIdFor } from './consoles.js';
 import { isBlank, cleanText, refuse, parsePurchase, parseAmount } from './purchase.js';
 import { squash } from './csvimport.js';
+import { osText } from './pcos.js';
 
 export const REGIONS = ['PAL', 'NTSC-U', 'NTSC-J', 'Region Free'];
 export const MEDIA = ['Disc', 'Cartridge', 'Cassette', 'Disk'];
@@ -9,9 +10,9 @@ export const COMPLETENESS = ['Loose', 'CIB', 'Sealed', 'Graded'];
 /** Offered in the forms; a person may type their own. */
 export const EDITIONS = ['First Print', 'Platinum', 'Greatest Hits', "Collector's Edition", 'Steelbook', 'Not for Resale'];
 /** Offered as tick boxes; a copy can have several, and a person may add their own. */
-export const CONDITIONS = ['New', 'Resealed', 'Repro Label/Case', 'Sun-faded', 'Disc Resurfaced', 'Damaged', 'Battery replaced'];
-/** The words the earlier single-choice condition used: still understood, and kept as a person's own condition. */
-const OLD_CONDITIONS = ['Sealed', 'Mint', 'Good', 'Fair', 'Poor'];
+export const CONDITIONS = ['New', 'Mint', 'Good', 'Fair', 'Poor', 'Resealed', 'Repro Label/Case', 'Disc Resurfaced', 'Damaged', 'Battery replaced'];
+/** Words offered before: still spelled properly, and kept as a person's own condition. */
+const OLD_CONDITIONS = ['Sealed', 'Sun-faded'];
 
 const lookup = (list, aliases = {}) => {
   const m = new Map(list.map((v) => [squash(v), v]));
@@ -33,7 +34,7 @@ export function conditionList(value) {
 }
 
 /** Free text columns and how long each may be. */
-export const TEXT_FIELDS = { catalog_number: 60, required_hardware: 200, storage_location: 120, grading_company: 60, grading_score: 30 };
+export const TEXT_FIELDS = { activation_code: 200, catalog_number: 60, required_hardware: 200, storage_location: 120, grading_company: 60, grading_score: 30 };
 const INCLUDES = ['inc_box', 'inc_manual', 'inc_media', 'inc_inserts'];
 
 const triState = (v, f) => {
@@ -66,6 +67,7 @@ export function parseDetails(body = {}, userId = null, current = {}) {
   // A grade belongs to a graded copy: choosing another completeness clears it.
   const completeness = out.completeness !== undefined ? out.completeness : current.completeness ?? null;
   if (completeness !== 'Graded') for (const f of ['grading_company', 'grading_score']) { if (out.completeness !== undefined) out[f] = null; else if (out[f]) out[f] = null; }
+  if (body.os !== undefined) out.os = osText(body.os);
   for (const f of INCLUDES) if (body[f] !== undefined) out[f] = triState(body[f], f);
   return out;
 }
@@ -79,13 +81,14 @@ export const completenessFromTicks = (r) => (isComplete(r) ? 'CIB' : r.inc_media
 /* ───────── telling copies apart ───────── */
 
 /** What tells two copies of a game apart, beside platform and title. */
-export const IDENTITY = ['region', 'edition', 'medium', 'catalog_number'];
+export const IDENTITY = ['region', 'edition', 'medium', 'catalog_number', 'os'];
 const idText = (v) => String(v || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 export const identityOf = (r) => IDENTITY.map((f) => idText(f === 'region' ? knownRegion(r.region) || r.region : r[f]));
 
 /** The copy's database key before any "#2": title and region as always, followed by the other three when any of them is filled. */
 export function baseKey(r) {
-  const [, edition, medium, catalog] = identityOf(r);
+  const [, edition, medium, catalog, os] = identityOf(r);
   const base = `${appIdFor(r.title)}|${squash(r.region)}`;
-  return edition || medium || catalog ? `${base}|${edition}|${medium}|${catalog}` : base;
+  const more = edition || medium || catalog ? `${base}|${edition}|${medium}|${catalog}` : base;
+  return os ? `${more}|os:${os}` : more;
 }

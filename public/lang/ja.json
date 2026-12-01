@@ -3165,5 +3165,19 @@
  "Your purchase": "あなたの購入情報",
  "This sets the currency, how dates are shown and which age ratings are used. You can change it at any time under Settings > Country and formats.": "通貨、日付の表示方法、使用する年齢レーティングを設定します。「設定 > 国と表示形式」からいつでも変更できます。",
  "no extension": "拡張子なし",
- "Files left out because the platform does not list their type (Settings > Platforms): {list}.": "プラットフォームに登録されていない種類のため除外したファイル（設定 > プラットフォーム）：{list}。"
+ "Files left out because the platform does not list their type (Settings > Platforms): {list}.": "プラットフォームに登録されていない種類のため除外したファイル（設定 > プラットフォーム）：{list}。",
+ "Operating System": "OS",
+ "Activation Code": "アクティベーションコード",
+ "Show": "表示",
+ "PC games only: Windows, Mac or Linux. Separate several with ;": "PCゲームのみ：Windows、Mac、Linux。複数の場合は ; で区切ります",
+ "A code or key that came with the game. It is stored as written and is part of database backups.": "ゲームに付属していたコードやキーです。入力したとおりに保存され、データベースのバックアップにも含まれます。",
+ "New, Mint, Good, Fair, Poor, Resealed, Repro Label/Case, Disc Resurfaced, Damaged, Battery replaced, or your own words. Separate several with ;": "New、Mint、Good、Fair、Poor、Resealed、Repro Label/Case、Disc Resurfaced、Damaged、Battery replaced、または自由入力。複数の場合は ; で区切ります",
+ "PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One, Xbox Series X|S or PC": "PS3、PS4、PS5、PSP、PS Vita、Switch 2、Switch、Wii、Wii U、3DS、DS、Xbox、Xbox 360、Xbox One、Xbox Series X|S、PC",
+ "For PlayStation, Nintendo, Xbox and PC games you own as downloads. Steam games come from Steam (set that up under Tools → Steam), so they are not added by hand. Details and a cover are looked up afterwards, and you can match the game by hand if they are wrong.": "ダウンロード版で所有している PlayStation、任天堂、Xbox、PC のゲーム用です。Steam のゲームは Steam から取得するため（ツール → Steam で設定）、手動では追加しません。詳細とカバーは後で検索されます。間違っている場合は手動で照合できます。",
+ "Connect Steam and the games you own appear here with your hours played. PlayStation, Nintendo, Xbox and PC games are added by hand or from a CSV (Tools > Add My Games). Only you can see your list.": "Steam を接続すると、所有ゲームがプレイ時間とともにここに表示されます。PlayStation、任天堂、Xbox、PC のゲームは手動または CSV で追加します（ツール > マイゲームを追加）。リストを見られるのはあなただけです。",
+ "This sets the currency, how dates are shown and which age ratings are used, for everyone on this server.": "このサーバーの全員に適用される通貨、日付の表示方法、年齢レーティングを設定します。",
+ "This quick tour gets your library ready: your country, your password and picture, where game details come from, and your first folder of games.": "この簡単なツアーでライブラリを準備します：お住まいの国、パスワードと画像、ゲーム情報の取得元、最初のゲームフォルダーです。",
+ "Operating System \"{value}\" is not Windows, Mac or Linux: it was left out.": "OS「{value}」は Windows、Mac、Linux のいずれでもないため、取り込みませんでした。",
+ "An Operating System is only recorded for PC games: it was left out.": "OS は PC ゲームのみ記録するため、取り込みませんでした。",
+ "Unknown platform \"{a}\" (use PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One, Xbox Series X|S or PC)": "不明なプラットフォーム「{a}」（PS3、PS4、PS5、PSP、PS Vita、Switch 2、Switch、Wii、Wii U、3DS、DS、Xbox、Xbox 360、Xbox One、Xbox Series X|S、PC を使用してください）"
 }

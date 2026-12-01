@@ -3165,5 +3165,19 @@
  "Your purchase": "Tu compra",
  "This sets the currency, how dates are shown and which age ratings are used. You can change it at any time under Settings > Country and formats.": "Esto fija la moneda, cómo se muestran las fechas y qué clasificación por edades se usa. Puedes cambiarlo cuando quieras en Ajustes > País y formatos.",
  "no extension": "sin extensión",
- "Files left out because the platform does not list their type (Settings > Platforms): {list}.": "Archivos omitidos porque la plataforma no incluye su tipo (Ajustes > Plataformas): {list}."
+ "Files left out because the platform does not list their type (Settings > Platforms): {list}.": "Archivos omitidos porque la plataforma no incluye su tipo (Ajustes > Plataformas): {list}.",
+ "Operating System": "Sistema operativo",
+ "Activation Code": "Código de activación",
+ "Show": "Mostrar",
+ "PC games only: Windows, Mac or Linux. Separate several with ;": "Solo juegos de PC: Windows, Mac o Linux. Separa varios con ;",
+ "A code or key that came with the game. It is stored as written and is part of database backups.": "Un código o clave que venía con el juego. Se guarda tal como se escribe y forma parte de las copias de seguridad de la base de datos.",
+ "New, Mint, Good, Fair, Poor, Resealed, Repro Label/Case, Disc Resurfaced, Damaged, Battery replaced, or your own words. Separate several with ;": "New, Mint, Good, Fair, Poor, Resealed, Repro Label/Case, Disc Resurfaced, Damaged, Battery replaced o tus propias palabras. Separa varias con ;",
+ "PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One, Xbox Series X|S or PC": "PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One, Xbox Series X|S o PC",
+ "For PlayStation, Nintendo, Xbox and PC games you own as downloads. Steam games come from Steam (set that up under Tools → Steam), so they are not added by hand. Details and a cover are looked up afterwards, and you can match the game by hand if they are wrong.": "Para juegos de PlayStation, Nintendo, Xbox y PC que tienes como descarga. Los juegos de Steam vienen de Steam (configúralo en Herramientas → Steam), así que no se añaden a mano. Los detalles y la carátula se buscan después, y puedes identificar el juego a mano si no son correctos.",
+ "Connect Steam and the games you own appear here with your hours played. PlayStation, Nintendo, Xbox and PC games are added by hand or from a CSV (Tools > Add My Games). Only you can see your list.": "Conecta Steam y tus juegos aparecerán aquí con las horas jugadas. Los juegos de PlayStation, Nintendo, Xbox y PC se añaden a mano o desde un CSV (Herramientas > Añadir mis juegos). Solo tú puedes ver tu lista.",
+ "This sets the currency, how dates are shown and which age ratings are used, for everyone on this server.": "Esto fija para todos en este servidor la moneda, cómo se muestran las fechas y qué clasificación por edades se usa.",
+ "This quick tour gets your library ready: your country, your password and picture, where game details come from, and your first folder of games.": "Este recorrido rápido prepara tu biblioteca: tu país, tu contraseña e imagen, de dónde vienen los detalles de los juegos y tu primera carpeta de juegos.",
+ "Operating System \"{value}\" is not Windows, Mac or Linux: it was left out.": "El sistema operativo «{value}» no es Windows, Mac ni Linux: se omitió.",
+ "An Operating System is only recorded for PC games: it was left out.": "El sistema operativo solo se registra en juegos de PC: se omitió.",
+ "Unknown platform \"{a}\" (use PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One, Xbox Series X|S or PC)": "Plataforma desconocida «{a}» (usa PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One, Xbox Series X|S o PC)"
 }

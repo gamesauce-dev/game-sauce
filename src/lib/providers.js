@@ -849,6 +849,7 @@ const IGDB_PLATFORMS = {
   xboxseries: 169, genesis: 29, mastersystem: 64, gamegear: 67,
   saturn: 32, dreamcast: 23, atari2600: 59, lynx: 61, jaguar: 62,
   turbografx16: 86, dos: 13,
+  pc: '6,14,3',   // Windows, Mac and Linux
   // Arcade systems. (Neo Geo used to map to 24, which is Game Boy Advance: every Neo Geo lookup searched GBA games.)
   // IGDB files Neo Geo games under Arcade (52), Neo Geo MVS (79) and Neo Geo AES (80) alike, so search all three.
   arcade: '52', mame: '52', fba: '52', cps1: '52', cps2: '52', cps3: '52', naomi: '52', atomiswave: '52', coinop: '52',

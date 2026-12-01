@@ -9,7 +9,7 @@ import { landChips } from './chip-motion.js';
 import { thumb } from './thumb.js';
 import { t } from './i18n.js';
 import { importReport } from './csvsplit.js';
-import { loadLocale, purchaseFields, wireCollect, formBody, purchaseRows, money, showDate, rememberCurrency, label } from './collect.js';
+import { loadLocale, purchaseFields, wireCollect, formBody, purchaseRows, money, showDate, rememberCurrency, label, osField } from './collect.js';
 import { useLogos, familyLogoHtml, platformLogoHtml, chipFace } from './chip-face.js';   // platform logos instead of chips, when chosen
 import { familyLabel, platformBadge, platformChip } from './platform-names.js';
 
@@ -26,7 +26,8 @@ const DG_STORE = {
   steam: { label: 'Steam', short: 'STEAM', bg: '#1b2838', chip: '#66c0f4' },
   playstation: { label: 'PlayStation', short: 'PS', bg: '#0070d1', chip: '#0070d1' },
   nintendo: { label: 'Nintendo', short: 'NINTENDO', bg: '#e60012', chip: '#e60012' },
-  xbox: { label: 'Xbox', short: 'XBOX', bg: '#107c10', chip: '#107c10' }
+  xbox: { label: 'Xbox', short: 'XBOX', bg: '#107c10', chip: '#107c10' },
+  pc: { label: 'PC', short: 'PC', bg: '#4b6584', chip: '#7f9cc0' }
 };
 /* A store holds several consoles, and each game carries the badge of its own (games imported before consoles were told apart show XBOX).
  * `lib` is the Library platform the console is looked up as (its colour and the identify search's platform box). */
@@ -38,12 +39,13 @@ const DG_PLATFORM = {
   wii: { store: 'nintendo', label: 'Nintendo Wii', short: 'WII', lib: 'wii' }, wiiu: { store: 'nintendo', label: 'Nintendo Wii U', short: 'WII U', lib: 'wiiu' },
   '3ds': { store: 'nintendo', label: 'Nintendo 3DS', short: '3DS', lib: '3ds' }, ds: { store: 'nintendo', label: 'Nintendo DS', short: 'DS', lib: 'nds' },
   xbox: { store: 'xbox', label: 'Xbox', short: 'XBOX', lib: 'xbox' }, x360: { store: 'xbox', label: 'Xbox 360', short: 'XBOX 360', lib: 'xbox360' },
-  xone: { store: 'xbox', label: 'Xbox One', short: 'XBOX ONE', lib: 'xboxone' }, xsx: { store: 'xbox', label: 'Xbox Series X|S', short: 'X|S', lib: 'xboxseries' }
+  xone: { store: 'xbox', label: 'Xbox One', short: 'XBOX ONE', lib: 'xboxone' }, xsx: { store: 'xbox', label: 'Xbox Series X|S', short: 'X|S', lib: 'xboxseries' },
+  pc: { store: 'pc', label: 'PC', short: 'PC', lib: 'pc' }
 };
 export const storeLabel = (s) => DG_STORE[s]?.label || s;
 /** The name of a game's store or console, as its badge says it in full ("PlayStation 5", "Nintendo Switch"): used when a game is shared in a message. */
 export const badgeLabel = (g) => badgeOf(g).label;
-const STORE_ORDER = ['steam', 'playstation', 'nintendo', 'xbox'];
+const STORE_ORDER = ['steam', 'playstation', 'nintendo', 'xbox', 'pc'];
 const badgeOf = (g) => {
   const st = DG_STORE[g.store] || { label: g.store, short: String(g.store || '').toUpperCase(), bg: '#1b2838' };
   return g.store === 'steam' ? st : { ...st, ...(DG_PLATFORM[g.platform] || (g.store === 'xbox' ? DG_PLATFORM.xbox : {})) };
@@ -184,7 +186,7 @@ function renderChips() {
   const part = (s) => subsOf(s).some((p) => pk.has(tok.plat(p.platform)));
   if (dg.family && !subsOf(dg.family).length) dg.family = null;
   const famState = (s) => (whole(s) ? ' on whole' : part(s) ? ' on part' : '');
-  const logos = useLogos(ctx.state), cacheRows = window.__platformsCache || [], FAMILY_OF_STORE = { playstation: 'sony', nintendo: 'nintendo', xbox: 'microsoft' };
+  const logos = useLogos(ctx.state), cacheRows = window.__platformsCache || [], FAMILY_OF_STORE = { playstation: 'sony', nintendo: 'nintendo', xbox: 'microsoft', pc: 'pc' };
   host.innerHTML = `
     <div class="ph-chip-row" role="tablist">
       <button type="button" class="ph-chip${pk.size === 0 ? ' on' : ''}" data-dg-chip-all title="All your games">All <small>${n(total)}</small></button>
@@ -265,7 +267,7 @@ export async function loadDigital(keep = false) {
   if (!hasGames) {
     $('#dg-heading').classList.add('hidden'); grid.innerHTML = '';
     empty.classList.remove('hidden');
-    empty.innerHTML = `<div class="empty"><h2>Your Digital Library is empty</h2><p>Connect Steam and the games you own appear here with your hours played. PlayStation, Nintendo and Xbox games are added by hand or from a CSV (Tools > Add My Games). Only you can see your list.</p>
+    empty.innerHTML = `<div class="empty"><h2>Your Digital Library is empty</h2><p>Connect Steam and the games you own appear here with your hours played. PlayStation, Nintendo, Xbox and PC games are added by hand or from a CSV (Tools > Add My Games). Only you can see your list.</p>
       <div class="dg-actions"><button class="btn btn-primary" id="dg-setup">Set up Steam</button><button class="btn" data-dg-act="add">Add a game</button><button class="btn" data-dg-act="tools">Add from a CSV</button></div></div>`;
     $('#dg-setup').onclick = () => { ctx.setView('tools'); ctx.showToolsModule('steam'); };
     return;
@@ -447,6 +449,7 @@ function renderConsoleDetail(g, d, store, appId, custom, bought, dlc = []) {
   const list = (a) => (Array.isArray(a) ? a.join(', ') : '');
   const rows = [
     ['Platform', esc(g.store_label || st.label)],
+    ...(g.platform === 'pc' ? [['Operating System', g.os ? `<span translate="no">${esc(g.os.split('; ').join(', '))}</span>` : 'Not recorded']] : []),
     ['Store country', g.country_name ? esc(g.country_name) : '—'],
     ['Developer', d?.developers?.length ? esc(d.developers.join(', ')) : '—'],
     ['Publisher', d?.publishers?.length ? esc(d.publishers.join(', ')) : '—'],
@@ -496,6 +499,7 @@ function renderConsoleDetail(g, d, store, appId, custom, bought, dlc = []) {
         <label class="field"><span>Title</span><input name="name" required value="${esc(g.name)}" /></label>
         <label class="field"><span>Platform</span>${comboHtml({ options: consoleOptions(), selected: g.platform || '', placeholder: 'Type to find a platform…', required: Boolean(g.platform) })}</label>
       </div>
+      ${osField(g.os)}
       <div class="field-row">
         <label class="field"><span>Developer</span><input name="developers" value="${esc(list(d?.developers))}" /></label>
         <label class="field"><span>Publisher</span><input name="publishers" value="${esc(list(d?.publishers))}" /></label>
@@ -544,9 +548,10 @@ function renderConsoleDetail(g, d, store, appId, custom, bought, dlc = []) {
     ctx.toast(`${g.name} removed`); ctx.closeDrawer(); afterChange();
   });
   wireCombo($('#dg-edit', body), 'platform', consoleOptions(), 'console');
+  wireCollect(ctx, $('#dg-edit', body));
   $('#dg-edit', body).addEventListener('submit', async (e) => {
     e.preventDefault();
-    const out = Object.fromEntries(new FormData(e.target).entries());
+    const out = formBody(e.target);
     out.rating = out.rating === '' ? null : Number(out.rating);
     if (!out.platform) delete out.platform;   // an old game with no console of its own: left as it is unless one is chosen
     try {
@@ -561,7 +566,7 @@ function renderConsoleDetail(g, d, store, appId, custom, bought, dlc = []) {
 /* ───────────── add a game by hand / import a CSV (both in the details window) ───────────── */
 
 // the families A to Z (as in every platform picker), the consoles in each A to Z
-const consoleOptions = () => orderStores(['nintendo', 'playstation', 'xbox'].map((store) => ({ store }))).map((x) => x.store).flatMap((s) => Object.entries(DG_PLATFORM).filter(([, p]) => p.store === s).map(([id, p]) => ({ value: id, label: p.label, hint: DG_STORE[s].label })).sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true })));
+const consoleOptions = () => orderStores(['nintendo', 'playstation', 'xbox', 'pc'].map((store) => ({ store }))).map((x) => x.store).flatMap((s) => Object.entries(DG_PLATFORM).filter(([, p]) => p.store === s).map(([id, p]) => ({ value: id, label: p.label, hint: DG_STORE[s].label })).sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true })));
 
 let lastAdd = { platform: '', country: '' };   // kept while the form stays open (pinned, or "Add another"), forgotten when it closes
 
@@ -572,14 +577,15 @@ async function openAdd() {
   const first = lastAdd.platform || (dg.picked.length === 1 && dg.picked[0].startsWith('p:') ? dg.picked[0].slice(2) : '');
   $('#drawer-body').innerHTML = `
     <h2 class="detail-title">Add a game to your Digital Library</h2>
-    <p class="hint">For PlayStation, Nintendo and Xbox games you own as downloads. Steam games come from Steam (set that up under Tools → Steam), so they are not added by hand. Details and a cover are looked up afterwards, and you can match the game by hand if they are wrong.</p>
+    <p class="hint">For PlayStation, Nintendo, Xbox and PC games you own as downloads. Steam games come from Steam (set that up under Tools → Steam), so they are not added by hand. Details and a cover are looked up afterwards, and you can match the game by hand if they are wrong.</p>
     <p class="hint"><b class="req">*</b> <span>must be filled in. Everything else is optional and can be added later.</span></p>
     <form class="edit-form" id="dg-add">
       <label class="field">${label('Game Title', true)}<input name="title" required autocomplete="off" /></label>
       <label class="field">${label('Platform', true)}${comboHtml({ options: consoleOptions(), selected: first, placeholder: 'Type to find a platform…' })}</label>
+      ${osField(lastAdd.os)}
       <label class="field">${label('DLC Title')}<input name="dlc_title" maxlength="200" autocomplete="off" aria-describedby="dg-dlc-help" /></label>
       <p class="hint" id="dg-dlc-help" style="margin:-0.4rem 0 0">Only for downloadable content. Leave it empty to add the game itself. With a DLC title, the DLC is listed inside that game's details (the game is added too if it is not in your list).</p>
-      <fieldset class="gs-group"><legend id="dg-buy-title">Purchase details for this game</legend>${purchaseFields(ctx, { bought_from: lastAdd.bought_from, bought_on: lastAdd.bought_on })}</fieldset>
+      <fieldset class="gs-group"><legend id="dg-buy-title">Purchase details for this game</legend>${purchaseFields(ctx, { bought_from: lastAdd.bought_from, bought_on: lastAdd.bought_on }, 'digital')}</fieldset>
       <label class="field"><span>Store country (optional)</span><input name="country" placeholder="Australia or AU" value="${esc(lastAdd.country)}" /></label>
       <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">Add to Digital Library</button><button class="btn" type="button" id="dg-add-more" title="Add this game and keep the form open">Add another</button></div>
     </form>`;
@@ -593,7 +599,7 @@ async function openAdd() {
     let r;
     try { r = await ctx.api('/digital/games', { method: 'POST', body: JSON.stringify(body) }); } catch (err) { ctx.toast(err.message, true); return; }
     ctx.toast(r.dlc_added ? (r.game_added ? t('Added “{game}” with its DLC.', { game: r.name }) : t('DLC added to “{game}”.', { game: r.name })) : `Added “${body.title}”`);
-    lastAdd = { platform: body.platform || '', country: body.country || '', bought_from: body.bought_from || '', bought_on: body.bought_on || '' };
+    lastAdd = { platform: body.platform || '', country: body.country || '', bought_from: body.bought_from || '', bought_on: body.bought_on || '', os: (body.os || []).join('; ') };
     await loadDigital(true);
     if (again || ctx.pinned()) openAdd();
     else { lastAdd = { platform: '', country: '' }; ctx.closeDrawer(); }
@@ -619,7 +625,7 @@ function mountRecord(g, store, appId, bought, dlc) {
     <div id="dg-dlc-form"></div>
     <div class="section-label">Your purchase</div>
     <form class="edit-form" id="dg-buy">
-      ${purchaseFields(ctx, bought)}
+      ${purchaseFields(ctx, bought, 'digital')}
       <button class="btn btn-primary" type="submit">Save purchase</button>
     </form>`;
   const reopen = async () => { await afterChange(); await openDigitalDetail(store, appId); };
@@ -636,7 +642,7 @@ function mountRecord(g, store, appId, bought, dlc) {
     const slot = $('#dg-dlc-form', host);
     slot.innerHTML = `<form class="edit-form gs-group" id="dg-dlc-edit">
       <label class="field">${label('DLC Title', true)}<input name="title" required maxlength="200" value="${esc(x?.title || '')}" autocomplete="off" /></label>
-      ${purchaseFields(ctx, x || {})}
+      ${purchaseFields(ctx, x || {}, 'digital')}
       <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">Save DLC</button><button type="button" class="btn" data-dlc-cancel>Cancel</button></div></form>`;
     const form = $('#dg-dlc-edit', slot);
     wireCollect(ctx, form);

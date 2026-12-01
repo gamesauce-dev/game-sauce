@@ -3165,5 +3165,19 @@
  "Your purchase": "你的购买信息",
  "This sets the currency, how dates are shown and which age ratings are used. You can change it at any time under Settings > Country and formats.": "这会设置货币、日期显示方式和使用的年龄分级。你可以随时在“设置 > 国家与格式”中更改。",
  "no extension": "无扩展名",
- "Files left out because the platform does not list their type (Settings > Platforms): {list}.": "因平台未列出其类型而未收录的文件（设置 > 平台）：{list}。"
+ "Files left out because the platform does not list their type (Settings > Platforms): {list}.": "因平台未列出其类型而未收录的文件（设置 > 平台）：{list}。",
+ "Operating System": "操作系统",
+ "Activation Code": "激活码",
+ "Show": "显示",
+ "PC games only: Windows, Mac or Linux. Separate several with ;": "仅限 PC 游戏：Windows、Mac 或 Linux。多项用 ; 分隔",
+ "A code or key that came with the game. It is stored as written and is part of database backups.": "游戏附带的代码或密钥。按原样保存，并包含在数据库备份中。",
+ "New, Mint, Good, Fair, Poor, Resealed, Repro Label/Case, Disc Resurfaced, Damaged, Battery replaced, or your own words. Separate several with ;": "New、Mint、Good、Fair、Poor、Resealed、Repro Label/Case、Disc Resurfaced、Damaged、Battery replaced，或自行填写。多项用 ; 分隔",
+ "PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One, Xbox Series X|S or PC": "PS3、PS4、PS5、PSP、PS Vita、Switch 2、Switch、Wii、Wii U、3DS、DS、Xbox、Xbox 360、Xbox One、Xbox Series X|S 或 PC",
+ "For PlayStation, Nintendo, Xbox and PC games you own as downloads. Steam games come from Steam (set that up under Tools → Steam), so they are not added by hand. Details and a cover are looked up afterwards, and you can match the game by hand if they are wrong.": "用于你以下载形式拥有的 PlayStation、任天堂、Xbox 和 PC 游戏。Steam 游戏来自 Steam（在 工具 → Steam 中设置），因此无需手动添加。详细信息和封面会在之后查找；如有错误，你可以手动匹配游戏。",
+ "Connect Steam and the games you own appear here with your hours played. PlayStation, Nintendo, Xbox and PC games are added by hand or from a CSV (Tools > Add My Games). Only you can see your list.": "连接 Steam 后，你拥有的游戏及游玩时长会显示在这里。PlayStation、任天堂、Xbox 和 PC 游戏可手动或通过 CSV 添加（工具 > 添加我的游戏）。只有你能看到自己的列表。",
+ "This sets the currency, how dates are shown and which age ratings are used, for everyone on this server.": "为本服务器上的所有人设置货币、日期显示方式和使用的年龄分级。",
+ "This quick tour gets your library ready: your country, your password and picture, where game details come from, and your first folder of games.": "这个快速导览会帮你准备好资料库：所在国家、密码和头像、游戏信息来源，以及第一个游戏文件夹。",
+ "Operating System \"{value}\" is not Windows, Mac or Linux: it was left out.": "操作系统“{value}”不是 Windows、Mac 或 Linux：已省略。",
+ "An Operating System is only recorded for PC games: it was left out.": "操作系统仅为 PC 游戏记录：已省略。",
+ "Unknown platform \"{a}\" (use PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One, Xbox Series X|S or PC)": "未知平台“{a}”（请使用 PS3、PS4、PS5、PSP、PS Vita、Switch 2、Switch、Wii、Wii U、3DS、DS、Xbox、Xbox 360、Xbox One、Xbox Series X|S 或 PC）"
 }

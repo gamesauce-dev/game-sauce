@@ -166,7 +166,8 @@ test('Digital by hand: a DLC title adds the DLC to a listed game, or adds the ga
   const moved = (await call(url, { method: 'PATCH', body: { name: 'Hand Game Renamed' } })).body;
   g = await game('playstation', moved.app_id);
   assert.equal(g.purchase.price_paid, 20, 'a rename keeps what was paid'); assert.equal(g.dlc.length, 2, 'and the DLC');
-  assert.ok((await call('/api/physical/sellers')).body.sellers.includes('Sale'), 'one list of purchase sources for both libraries');
+  assert.ok((await call('/api/digital/sources')).body.sources.includes('Sale'));
+  assert.ok(!(await call('/api/physical/sellers')).body.sellers.includes('Sale'), 'each library keeps its own list of purchase sources');
 });
 
 test('Steam: purchase details and DLC survive a refresh and disconnecting, and go with the account', async () => {
@@ -265,6 +266,56 @@ test('disc to digital never deletes a Digital game with DLC or purchase details,
   assert.equal(listed('two-discs-xone'), false, 'made by the shelf, nothing recorded: it goes with the last disc');
 });
 
+test('PC: one platform with Windows, Mac and Linux ticked on each game, in both libraries', async () => {
+  const added = (await call('/api/digital/games', { method: 'POST', body: { platform: 'pc', title: 'Pc Game', os: ['Linux', 'Windows'] } })).body;
+  assert.equal(added.app_id, 'pc-game-pc');
+  assert.equal((await game('pc', 'pc-game-pc')).game.os, 'Windows; Linux');
+  assert.equal((await call('/api/digital')).body.stores.find((s) => s.store === 'pc').label, 'PC');
+  const r = (await digital('Platform,Game Title,Operating System\nWindows,Two Rows,\nMac,Two Rows,\nPC,Odd One,Amiga\nPS5,Not Pc,Windows\n', { apply: true })).body;
+  assert.equal(r.games, 3);
+  assert.equal((await game('pc', 'two-rows-pc')).game.os, 'Windows; Mac', 'rows about one game add their systems together');
+  assert.ok(r.problems.some((p) => /Amiga/.test(p.reason)) && r.problems.some((p) => /only recorded for PC/.test(p.reason)));
+  assert.equal((await digital('Platform,Game Title,Operating System\nPC,Pc Game,Mac\n', { apply: true })).body.differing, 1, 'a different list of systems is a difference, kept unless asked');
+  assert.equal((await game('pc', 'pc-game-pc')).game.os, 'Windows; Linux');
+  const moved = (await call('/api/digital/games/pc/pc-game-pc', { method: 'PATCH', body: { platform: 'ps5' } })).body;
+  assert.equal((await game('playstation', moved.app_id)).game.os, null, 'another platform has no operating system');
+
+  await shelf('Platform,Game Title,Operating System\nPC,Boxed Pc,Windows\nMac,Boxed Pc,\n', { apply: true });
+  const list = await mine('pc');
+  assert.deepEqual(list.map((g) => g.os).sort(), ['Mac', 'Windows'], 'copies for different systems are different copies');
+  assert.equal((await shelf('Platform,Game Title,Operating System\nPC,Boxed Pc,Windows\nMac,Boxed Pc,\n', { apply: true })).body.added, 0);
+  const other = (await call('/api/physical/games', { method: 'POST', body: { platform: 'ps2', title: 'No Os', os: ['Windows'] } })).body;
+  assert.equal(other.os, null);
+});
+
+test('activation codes: sent only with the game that is opened, never searched, never written into an import preview', async () => {
+  const g = (await call('/api/physical/games', { method: 'POST', body: { platform: 'pc', title: 'Keyed', activation_code: 'SECRET-1234-ABCD' } })).body;
+  assert.equal(g.activation_code, 'SECRET-1234-ABCD');
+  const listed = (await mine('pc')).find((x) => x.id === g.id);
+  assert.equal(listed.activation_code, undefined); assert.equal(listed.has_activation_code, true);
+  assert.equal((await call('/api/physical/games?q=SECRET-1234')).body.items.length, 0);
+  assert.equal((await call(`/api/physical/games/${g.id}`, { token: annTok })).status, 404);
+  const pre = (await shelf('Platform,Game Title,Activation Code\nPC,Keyed,OTHER-9999\n')).body;
+  assert.equal(pre.changes_total, 1);
+  assert.ok(!JSON.stringify(pre).includes('SECRET') && !JSON.stringify(pre).includes('OTHER-9999'));
+  await shelf('Platform,Game Title,Activation Code\nPC,Keyed,OTHER-9999\n', { apply: true, overwrite: true });
+  assert.equal((await call(`/api/physical/games/${g.id}`)).body.activation_code, 'OTHER-9999');
+});
+
+test('conditions: the grades are offered again, and a Sun-faded copy keeps its words', async () => {
+  const { CONDITIONS, conditionList } = await import('../src/lib/physicalfields.js');
+  assert.ok(['Mint', 'Good', 'Fair', 'Poor'].every((c) => CONDITIONS.includes(c)) && !CONDITIONS.includes('Sun-faded'));
+  assert.deepEqual(conditionList('mint; sun-faded'), ['Mint', 'Sun-faded']);
+});
+
+test('screens: Sealed ticks New, the platform box can be changed, the code is hidden, and the tour asks for the country', () => {
+  const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+  const ui = read('public/collect.js'), combo = read('public/identify.js'), app = read('public/app.js');
+  assert.ok(ui.includes("completeness.value === 'Sealed' && !fresh.checked") && ui.includes('type="password"') && ui.includes('data-reveal'));
+  assert.ok(combo.includes("text.addEventListener('focus', open)") && combo.includes("text.addEventListener('blur', restore)"));
+  assert.ok(app.includes("{ id: 'country', title: 'Where are you?'") && app.includes('wireCountryCard'));
+});
+
 test('upgrade: details recorded before are carried into the new fields without removing anything', async () => {
   const ins = db.prepare("INSERT INTO physical_games (user_id, platform, title, sort_title, dedupe_key, condition, inc_box, inc_manual, inc_media, inc_inserts) VALUES (?, 'nes', ?, ?, ?, ?, ?, ?, ?, ?)");
   const mk = (t, c, ...inc) => Number(ins.run(adminId, t, t, t, c, ...inc).lastInsertRowid);
@@ -290,7 +341,7 @@ test('screens: the wording, the column guide, blank CSV files and the new fields
   assert.ok(html.includes('<b>Digital</b> (games you own as downloads)')); assert.ok(!html.includes('console games you own'));
   for (const id of ['dgc-overwrite', 'mod-country', 'country-body']) assert.ok(html.includes(`id="${id}"`), id);
   assert.ok(html.includes('What it does not do') && html.includes('data-csv-template="digital"') && html.includes('data-csv-template="physical"'));
-  assert.ok(app.includes('confirm_removals: confirmed') && app.includes('initCountryPanel') && app.includes('askForCountry'));
+  assert.ok(app.includes('confirm_removals: confirmed') && app.includes('initCountryPanel') && app.includes('mountCountryCard') && !app.includes('askForCountry'));
   assert.ok(dg.includes('mountRecord(') && dg.includes("${label('DLC Title')}<input name=\"dlc_title\""));
   assert.ok(ph.includes('copyFields(ctx') && ph.includes("err.code !== 'copy_exists'"));
   assert.ok(ui.includes("'Add a new one…'") && ui.includes('data-graded'));

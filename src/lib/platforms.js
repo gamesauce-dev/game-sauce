@@ -82,6 +82,8 @@ export const PLATFORMS = [
   { slug: 'mame', name: 'MAME', short_name: 'MAME', family: 'Arcade', manufacturer: 'Various', generation: null, accent: '#004d40', extensions: ['zip'], screenscraper: 75, tgdb: 23 },
   { slug: 'fba', name: 'FinalBurn Neo', short_name: 'FBN', family: 'Arcade', manufacturer: 'Various', generation: null, accent: '#1de9b6', extensions: ['zip', '7z'], screenscraper: 75, tgdb: 23 },
   { slug: 'scummvm', name: 'ScummVM', short_name: 'SCUMM', family: 'Others', manufacturer: 'Various', generation: null, accent: '#6a1b9a', extensions: ['scummvm', 'svm'], screenscraper: 123, tgdb: null },
+  /* ───────────────────────── PC (Windows, Mac and Linux: which of them is recorded on each game) ───────────────────────── */
+  { slug: 'pc', name: 'PC', short_name: 'PC', family: 'PC', manufacturer: null, generation: null, accent: '#4b6584', extensions: ['iso', 'zip', '7z'], screenscraper: null, tgdb: 1 },
   { slug: 'dos', name: 'DOS', short_name: 'DOS', family: 'Others', manufacturer: 'Microsoft', generation: null, accent: '#37474f', extensions: ['dosz', 'exe', 'com', 'conf'], screenscraper: 135, tgdb: null },
   { slug: 'other', name: 'Other', short_name: 'OTHER', family: 'Others', manufacturer: 'Various', generation: null, accent: '#6b7280', extensions: [], screenscraper: null, tgdb: null }
 ];

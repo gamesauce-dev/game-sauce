@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import db from '../db.js';
 import { enrich, cacheMedia } from './providers.js';
 import { cleanText, parsePurchase } from './purchase.js';
+import { knownOs, readOs, osText } from './pcos.js';
 import { dlcKey, insertDlc, writePurchase, moveCollected, forgetCollected } from './digitalcollect.js';
 import { decodeEntities } from './metadata.js';
 import { saveCover, dropCustomCover } from './storage.js';
@@ -15,7 +16,8 @@ import { sniffImage, MAX_COVER_BYTES } from './coverzip.js';
 export const CONSOLE_STORES = {
   playstation: { label: 'PlayStation', short: 'PS', meta: ['ps4', 'ps5', 'ps3'] },
   nintendo: { label: 'Nintendo', short: 'NINTENDO', meta: ['switch', 'switch2', 'wii', 'wiiu', '3ds', 'nds'] },
-  xbox: { label: 'Xbox', short: 'XBOX', meta: ['xboxseries', 'xboxone'] }
+  xbox: { label: 'Xbox', short: 'XBOX', meta: ['xboxseries', 'xboxone'] },
+  pc: { label: 'PC', short: 'PC', meta: ['pc'] }
 };
 export const isConsoleStore = (s) => Object.prototype.hasOwnProperty.call(CONSOLE_STORES, String(s || ''));
 
@@ -39,7 +41,8 @@ export const CONSOLE_PLATFORMS = {
   xbox: { store: 'xbox', label: 'Xbox', badge: 'XBOX', meta: ['xbox'] },
   x360: { store: 'xbox', label: 'Xbox 360', badge: 'XBOX 360', meta: ['xbox360'] },
   xone: { store: 'xbox', label: 'Xbox One', badge: 'XBOX ONE', meta: ['xboxone', 'xboxseries'] },
-  xsx: { store: 'xbox', label: 'Xbox Series X|S', badge: 'X|S', meta: ['xboxseries', 'xboxone'] }
+  xsx: { store: 'xbox', label: 'Xbox Series X|S', badge: 'X|S', meta: ['xboxseries', 'xboxone'] },
+  pc: { store: 'pc', label: 'PC', badge: 'PC', meta: ['pc'] }
 };
 /** A Digital console id (xone, xsx, ds...) as the Library platform slug its videos are kept under (xboxone, xboxseries, nds...). */
 export const libSlug = (p) => CONSOLE_PLATFORMS[p]?.meta?.[0] || p || '';
@@ -59,6 +62,7 @@ export function platformFor(platformName) {
   const s = squash(platformName).replace(/^(sony|nintendo|microsoft)/, '');
   if (!s) return null;
   const is = (platform) => ({ store: CONSOLE_PLATFORMS[platform].store, platform });
+  if (s === 'pc' || knownOs(s)) return is('pc');   // "Windows", "Mac" and "Linux" name the PC and which system
   const ps = /^(?:ps|playstation|psn)([2345])(?:pro|slim)?$/.exec(s);
   if (ps) return is('ps' + ps[1]);
   if (/^(?:psp|pspgo|playstationportable)$/.test(s)) return is('psp');
@@ -126,14 +130,14 @@ export function storeUrl(store, title, country) {
 export { importConsoleCsv } from './digitalimport.js';
 export { digitalHolds } from './digitalcollect.js';
 /** The platform names a CSV may use, as the messages list them. */
-export const PLATFORM_NAMES_HELP = 'PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One or Xbox Series X|S';
+export const PLATFORM_NAMES_HELP = 'PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One, Xbox Series X|S or PC';
 
 /**
  * Add one console game by hand: a title, a console (an id such as ps5 or a name such as "PS5"), optionally the country of the store, and what was paid.
  * With a DLC title it is the DLC that is being recorded: a game already listed gains the DLC; otherwise the game is added with it, and what was paid
  * belongs to the DLC. Everything is checked before anything is saved.
  */
-export function addConsoleGame(userId, { platform, title, country = '', dlc_title: dlcTitle = '', ...bought } = {}) {
+export function addConsoleGame(userId, { platform, title, country = '', dlc_title: dlcTitle = '', os = null, ...bought } = {}) {
   const pf = CONSOLE_PLATFORMS[platform] ? { store: CONSOLE_PLATFORMS[platform].store, platform } : platformFor(platform);
   if (!pf) throw Object.assign(new Error('Choose a platform from the list.'), { status: 400 });
   const name = decodeEntities(String(title || '').trim()).slice(0, 200);
@@ -148,7 +152,9 @@ export function addConsoleGame(userId, { platform, title, country = '', dlc_titl
   db.transaction(() => {
     if (!had) {
       const c = countryFor(country);
-      db.prepare('INSERT INTO digital_games (user_id, store, app_id, name, country, platform) VALUES (?, ?, ?, ?, ?, ?)').run(userId, pf.store, appId, name, c ? (c.code || c.name) : null, pf.platform);
+      // a PC game's systems: what was ticked, or what the platform's own name said ("Mac")
+      const systems = pf.platform === 'pc' ? osText([...readOs(os).systems, ...readOs(knownOs(platform) ? [platform] : []).systems]) : null;
+      db.prepare('INSERT INTO digital_games (user_id, store, app_id, name, country, platform, os) VALUES (?, ?, ?, ?, ?, ?, ?)').run(userId, pf.store, appId, name, c ? (c.code || c.name) : null, pf.platform, systems);
       forgetCollected(userId, pf.store, appId);
     }
     if (dlc) insertDlc(userId, pf.store, appId, dlc, values);
@@ -184,6 +190,7 @@ export function renameConsoleGame(userId, store, appId, { name, platform } = {})
     if (!same) {
       for (const t of ['digital_marks', 'digital_user_meta']) db.prepare(`UPDATE ${t} SET store = ?, app_id = ? WHERE user_id = ? AND store = ? AND app_id = ?`).run(pf.store, newId, userId, store, String(appId));
       moveCollected(userId, store, appId, pf.store, newId);
+      if (pf.platform !== 'pc') db.prepare('UPDATE digital_games SET os = NULL WHERE user_id = ? AND store = ? AND app_id = ?').run(userId, pf.store, newId);
       if (pf.platform === cur.platform) db.prepare('UPDATE physical_games SET digital_app_id = ? WHERE user_id = ? AND digital_app_id = ?').run(newId, userId, String(appId));
       else db.prepare('UPDATE physical_games SET digital_app_id = NULL, digital_made = 0 WHERE user_id = ? AND digital_app_id = ?').run(userId, String(appId));
     }
@@ -330,6 +337,7 @@ export function editConsoleGame(userId, store, appId, body = {}) {
     // Only what differs from the shared details is a correction: a field left as it is keeps following the shared details.
     if (same(v, shared[f] ?? (LISTS.has(f) ? [] : (f === 'rating' ? null : '')))) delete mine[f]; else mine[f] = v;
   }
+  if (body.os !== undefined) db.prepare("UPDATE digital_games SET os = CASE WHEN platform = 'pc' THEN ? ELSE NULL END WHERE user_id = ? AND store = ? AND app_id = ?").run(osText(body.os), userId, store, String(appId));
   if (body.country !== undefined) {
     const c = countryFor(body.country);
     db.prepare('UPDATE digital_games SET country = ? WHERE user_id = ? AND store = ? AND app_id = ?').run(c ? (c.code || c.name) : null, userId, store, String(appId));

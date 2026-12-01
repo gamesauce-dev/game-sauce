@@ -33,6 +33,16 @@ export function wireCombo(form, name, options, what = 'platform') {
   };
   const sync = (commit) => { const o = find(); hid.value = o?.value || ''; if (commit && o) text.value = o.label; text.setCustomValidity(o || !text.value.trim() ? '' : `Choose a ${what} from the list`); };
   text.addEventListener('input', () => sync(false)); text.addEventListener('change', () => sync(true)); sync(false);
+  // A filled box would offer only what it already says. Going into it empties it, so every platform is offered again;
+  // leaving without choosing one puts back what was there.
+  let was = '';
+  const placeholder = text.placeholder;
+  const restore = () => { if (was && !find()) { text.value = was; sync(true); } was = ''; text.placeholder = placeholder; };
+  const open = () => { if (!text.value || !find()) return; was = text.value; text.placeholder = was; text.value = ''; };
+  text.addEventListener('focus', open);
+  text.addEventListener('click', open);   // it may still have the focus from the last choice
+  text.addEventListener('blur', restore);
+  text.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'Escape') restore(); });
 }
 
 const PROVIDERS = [['thegamesdb', 'TheGamesDB'], ['igdb', 'IGDB'], ['launchbox', 'LaunchBox']];

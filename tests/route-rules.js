@@ -83,6 +83,7 @@ export const ROUTES = {
     'POST /digital/games/bulk-delete',
     'GET /digital/games',
     'POST /digital/games',
+    'GET /digital/sources',
     'PUT /digital/games/:store/:appId/purchase',
     'POST /digital/games/:store/:appId/dlc',
     'PATCH /digital/games/:store/:appId/dlc/:dlcId',

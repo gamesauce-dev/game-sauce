@@ -838,6 +838,12 @@ export function carryCollectorDetails() {
   })();
 }
 
+/* ── v77: the operating systems of a PC game (Digital and Physical), and a Physical copy's activation code. ── */
+for (const [table, col] of [['physical_games', 'os'], ['physical_games', 'activation_code'], ['digital_games', 'os']]) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} TEXT`);
+}
+db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '77') ON CONFLICT(key) DO UPDATE SET value = '77'").run();
+
 /* ── The Nintendo Switch was listed as generation 9; it is generation 8. Done once, and only to the old built-in value, so a number an admin
    chooses afterwards stays. No new table or column, so the schema version stays as it is. ── */
 if (!db.prepare("SELECT 1 FROM meta WHERE key = 'switch_generation_8'").get()) {

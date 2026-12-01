@@ -69,11 +69,12 @@ export function parsePurchase(body = {}, userId = null, current = {}) {
 export const PURCHASE_COLUMNS = ['price_paid', 'price_currency', 'bought_on', 'bought_from'];
 export const hasPurchase = (r) => Boolean(r) && PURCHASE_COLUMNS.some((k) => r[k] !== null && r[k] !== undefined && r[k] !== '');
 
-/** Where this person has bought before, across the shelf, Digital games and DLC (most used first), to suggest when typing. */
-export function purchaseSources(userId) {
+/** Where this person has bought before, in one library ("digital": games and DLC; "physical": the shelf), most used first, to suggest when typing. */
+export function purchaseSources(userId, library) {
+  const from = library === 'digital'
+    ? 'SELECT bought_from FROM digital_purchases WHERE user_id = @u UNION ALL SELECT bought_from FROM digital_dlc WHERE user_id = @u'
+    : 'SELECT bought_from FROM physical_games WHERE user_id = @u';
   return db.prepare(`SELECT MIN(bought_from) AS name, COUNT(*) AS n FROM (
-      SELECT bought_from FROM physical_games WHERE user_id = @u UNION ALL
-      SELECT bought_from FROM digital_purchases WHERE user_id = @u UNION ALL
-      SELECT bought_from FROM digital_dlc WHERE user_id = @u
+      ${from}
     ) WHERE bought_from IS NOT NULL AND bought_from <> '' GROUP BY lower(bought_from) ORDER BY n DESC, name COLLATE NOCASE LIMIT 200`).all({ u: userId }).map((r) => r.name);
 }

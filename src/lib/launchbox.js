@@ -44,7 +44,7 @@ export const LB_PLATFORMS = {
   neogeo: ['SNK Neo Geo AES', 'SNK Neo Geo MVS', 'SNK Neo Geo CD'], neogeopocket: ['SNK Neo Geo Pocket Color', 'SNK Neo Geo Pocket'],
   wonderswan: ['WonderSwan Color', 'WonderSwan'], '3do': ['3DO Interactive Multiplayer'], cdi: ['Philips CD-i'],
   arcade: ['Arcade'], mame: ['Arcade'], fba: ['Arcade'], cps1: ['Arcade'], cps2: ['Arcade'], cps3: ['Arcade'], coinop: ['Arcade'],
-  scummvm: ['ScummVM'], dos: ['MS-DOS']
+  scummvm: ['ScummVM'], dos: ['MS-DOS'], pc: ['Windows', 'Linux', 'Apple Mac OS']
 };
 const KNOWN_PLATFORMS = new Set(Object.values(LB_PLATFORMS).flat());
 

@@ -10,7 +10,7 @@ import { platformBadge, platformChip, familyName, familyLabel } from './platform
 import { landChips } from './chip-motion.js';
 import { thumb } from './thumb.js';
 import { t } from './i18n.js';
-import { loadLocale, copyFields, wireCollect, formBody, purchaseRows, conditionText, money, showDate, rememberCurrency, label } from './collect.js';
+import { loadLocale, copyFields, wireCollect, formBody, purchaseRows, conditionText, money, showDate, rememberCurrency, label, activationCell, wireReveal } from './collect.js';
 import { importReport } from './csvsplit.js';
 import { useLogos, familyLogoHtml, platformLogoHtml, chipFace } from './chip-face.js';   // platform logos instead of chips, when chosen
 import { drawPage, mountViewer, pdfReady } from './pdfview.js';
@@ -812,6 +812,7 @@ ${manualBlock(g)}
     </form>`;
   bindDetail(g);
   wireCollect(ctx, $('#ph-edit'));
+  wireReveal($('#drawer-body .meta-table'));
 }
 
 function bindDetail(g) {
@@ -960,8 +961,8 @@ export function openManual(g) {
 /* ───────────── add a game / import a CSV (both in the details window) ───────────── */
 
 // What was last typed in the add form, kept for as long as the form stays open (pinned, or "Add another") and forgotten when it closes.
-let lastAdd = { platform: '', region: '', medium: '', bought_from: '', bought_on: '' };
-const freshAdd = () => ({ platform: '', region: '', medium: '', bought_from: '', bought_on: '' });
+let lastAdd = { platform: '', region: '', medium: '', bought_from: '', bought_on: '', os: '' };
+const freshAdd = () => ({ platform: '', region: '', medium: '', bought_from: '', bought_on: '', os: '' });
 
 async function openAdd() {
   await loadLocale(ctx);
@@ -976,7 +977,7 @@ async function openAdd() {
     <form class="edit-form" id="ph-add">
       <label class="field">${label('Game Title', true)}<input name="title" required autocomplete="off" /></label>
       <label class="field">${label('Platform', true)}${comboHtml({ options: platformOptions(), selected: first, placeholder: 'Type to find a platform…' })}</label>
-      ${copyFields(ctx, { region: lastAdd.region, bought_from: lastAdd.bought_from, bought_on: lastAdd.bought_on }, { medium: lastAdd.medium })}
+      ${copyFields(ctx, { region: lastAdd.region, bought_from: lastAdd.bought_from, bought_on: lastAdd.bought_on, os: lastAdd.os }, { medium: lastAdd.medium })}
       <label class="field"><span>Notes</span><input name="notes" maxlength="1000" /></label>
       <p class="hint" style="margin:0">An Xbox One or Series disc is only added to your Digital library if you switch on the disc to digital icon in the game's details.</p>
       <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">Add to shelf</button><button class="btn" type="button" id="ph-add-more" title="Add this game and keep the form open">Add another</button></div>
@@ -996,7 +997,7 @@ async function openAdd() {
       try { await send({ another_copy: true }); } catch (e2) { ctx.toast(e2.message, true); return; }
     }
     ctx.toast(`Added “${body.title}”`);
-    lastAdd = { platform: body.platform || '', region: body.region || '', medium: body.medium || '', bought_from: body.bought_from || '', bought_on: body.bought_on || '' };   // the next game usually shares these
+    lastAdd = { platform: body.platform || '', region: body.region || '', medium: body.medium || '', bought_from: body.bought_from || '', bought_on: body.bought_on || '', os: (body.os || []).join('; ') };   // the next game usually shares these
     await load(true);
     // Pinned or "Add another": the window stays, ready for the next one. What belongs to one copy is cleared.
     if (again || ctx.pinned()) { openAdd(); }
@@ -1013,8 +1014,10 @@ async function openAdd() {
 function copyRows(g) {
   const rows = [['Region', g.region ? esc(g.region) : '—']];
   const add = (name, v) => { if (v) rows.push([name, esc(v)]); };
+  if (g.platform === 'pc') add('Operating System', g.os ? g.os.split('; ').join(', ') : 'Not recorded');
   add('Edition', g.edition ? t(g.edition) : ''); add('Catalog Number', g.catalog_number); add('Medium', g.medium ? t(g.medium) : 'Not recorded');
   add('Completeness', g.completeness ? t(g.completeness) : ''); add('Grading Company', g.grading_company); add('Score', g.grading_score);
+  if (g.activation_code) rows.push(['Activation Code', activationCell(g.activation_code)]);
   add('Condition', g.condition ? conditionText(g.condition) : ''); add('Required Hardware', g.required_hardware); add('Storage Location', g.storage_location);
   // The "comes with" ticks an earlier version recorded: kept, and shown as they were.
   if (g.complete != null) {

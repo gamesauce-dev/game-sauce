@@ -17,7 +17,7 @@ import * as bigscreen from './bigscreen.js';
 import * as messages from './messages.js';
 import * as reports from './reports.js';   // Settings > Reports
 import { ageLine, fillAgePicker, rateMany, initRatingsPanel } from './ratings-ui.js';
-import { initCountryPanel, askForCountry } from './country-ui.js';
+import { initCountryPanel, mountCountryCard } from './country-ui.js';
 import { initGroupsPanel, userRestrictions, bindUserRestrictions, fillNewUserGroup, fillBlockPicker } from './groups-ui.js';   // age limits, groups and blocks
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
 import { initDescScroll } from './descscroll.js';   // a long description scrolls itself
@@ -4265,7 +4265,6 @@ function showApp(user, { restore = false } = {}) {
   messages.initMessages({ api, toast, confirmDialog, state, ICON, user: () => authState.user, openRom: (id) => openDetail(id) });
   digital.initDigital({ api, toast, confirmDialog, closeDrawer, syncPin, pinned, state, ICON, setView, showSettingsModule, showToolsModule, user: () => authState.user });
   modern.initModern({ closeDrawer, resetDigital: digital.reset, resetPhysical: physical.reset, api, user: () => authState.user, state: () => state, setView, openDetail, cardHtml, paintHomeNotice, bindCards, paintAvatar, applyStrips, loadLibrary, loadPlatforms, platformIconSvg, openAccount: () => showSettingsModule('profile'), setPref: (k, v) => { state.prefs = { ...(state.prefs || {}), [k]: v }; }, resetFilters, filtersActive, openCarousel: openCarouselView, openBigScreen: openBigScreenView, openPhysicalDetail: physical.openDetail, openDigitalDetail: digital.openDigitalDetail });
-  if (authState.user?.role === 'admin') askForCountry({ api, toast, onChanged: () => loadLibrary() });   // a brand new install: asked once
   api('/prefs').then((p) => { state.prefs = p || {}; applyChipPlate(); syncLanguage(p); try { localStorage.setItem('gamesauce_last_look', p?.ui_mode === 'modern' ? 'modern' : 'classic'); } catch { /* private mode */ } document.body.classList.remove('login-modern'); return modern.applyMode(p?.ui_mode === 'modern' ? 'modern' : 'classic', { fresh: !restore }); }).then(() => { if (location.hash === '#/bigscreen' || new URLSearchParams(location.search).has('bigscreen')) openBigScreenView(true); else if (startsInBigScreen()) openBigScreenView(); }).catch(() => {});
   $('#user-role').textContent = user.role === 'admin' ? 'admin' : (playOnly ? 'player' : 'member');
 
@@ -5049,8 +5048,8 @@ function initConsoleImport() {
 
 /** A blank CSV with the column names, to fill in a spreadsheet. */
 const CSV_TEMPLATES = {
-  digital: ['Platform', 'Game Title', 'DLC Title', 'Purchase Price', 'Currency', 'Purchase Date', 'Purchase Source', 'Country', 'Media'],
-  physical: ['Platform', 'Game Title', 'Edition', 'Region', 'Catalog Number', 'Medium', 'Completeness', 'Grading Company', 'Grading Score', 'Condition', 'Required Hardware', 'Storage Location',
+  digital: ['Platform', 'Game Title', 'Operating System', 'DLC Title', 'Purchase Price', 'Currency', 'Purchase Date', 'Purchase Source', 'Country', 'Media'],
+  physical: ['Platform', 'Game Title', 'Operating System', 'Activation Code', 'Edition', 'Region', 'Catalog Number', 'Medium', 'Completeness', 'Grading Company', 'Grading Score', 'Condition', 'Required Hardware', 'Storage Location',
     'Purchase Price', 'Currency', 'Purchase Date', 'Purchase Source', 'Estimated Value', 'Value Currency', 'Notes']
 };
 function downloadTemplate(lib) {
@@ -6086,9 +6085,13 @@ function welcomeCards(isAdmin) {
   const cards = [
     { id: 'hello', title: isAdmin ? 'Welcome to game-sauce' : 'Welcome', body: () => `
         <p>${isAdmin
-          ? 'This quick tour gets your library ready: your password and picture, where game details come from, and your first folder of games.'
+          ? 'This quick tour gets your library ready: your country, your password and picture, where game details come from, and your first folder of games.'
           : 'This takes a minute: set your own password and, if you like, a picture. Then you are ready to browse.'}</p>
         <p class="hint">You can skip any step and find everything later in Settings (the gear next to your name).</p>` },
+    ...(isAdmin ? [{ id: 'country', title: 'Where are you?', body: () => `
+        <p>This sets the currency, how dates are shown and which age ratings are used, for everyone on this server.</p>
+        <div id="wz-country"></div>
+        <div class="wz-row"><button class="btn btn-primary" type="button" id="wz-cty-save">Save</button><span class="hint" id="wz-cty-msg"></span></div>` }] : []),
     { id: 'password', title: 'Choose your own password', body: () => `
         <form class="edit-form" id="wz-password" autocomplete="off">
           <label class="field"><span>Current password</span><input type="password" name="current_password" autocomplete="current-password" required /></label>
@@ -6165,6 +6168,7 @@ function closeWelcome() {
 async function finishWelcome(done = true) {
   closeWelcome();
   try { await api('/auth/welcomed', { method: 'POST', body: JSON.stringify({ done }) }); if (authState.user) authState.user.welcomed = done; } catch { /* the tour just shows again next time */ }
+  if (done && authState.user?.role === 'admin') { try { await api('/locale/question', { method: 'DELETE' }); } catch { /* it only decides how the country card starts */ } }
 }
 
 function startWelcome() {
@@ -6189,11 +6193,21 @@ function startWelcome() {
   document.body.append(el);
   $('#wz-skip', el).onclick = () => finishWelcome(true);
   $('#wz-back', el).onclick = () => { if (WELCOME.step > 0) { WELCOME.step--; paintWelcome(); } };
-  $('#wz-next', el).onclick = () => { if (WELCOME.hold?.()) { WELCOME.guard?.(); return; }   // half a password typed: stay on the card, however the button came to be enabled
+  $('#wz-next', el).onclick = async () => { if (WELCOME.hold?.()) { WELCOME.guard?.(); return; }   // half a password typed: stay on the card, however the button came to be enabled
+    if (WELCOME.cards[WELCOME.step]?.id === 'country' && WELCOME.country?.changed()) {   // what was chosen is not lost by moving on
+      try { await WELCOME.country.save(); } catch (err) { toast(err.message, true); return; }
+    }
     if (WELCOME.step >= WELCOME.cards.length - 1) return finishWelcome(true);
     WELCOME.step++; paintWelcome();
   };
   paintWelcome();
+}
+
+async function wireCountryCard() {
+  const host = $('#wz-country');
+  try { WELCOME.country = await mountCountryCard({ api, toast, onChanged: () => loadLibrary() }, host); }
+  catch (err) { host.textContent = err.message; return; }
+  $('#wz-cty-save').onclick = async () => { try { await WELCOME.country.save(); $('#wz-cty-msg').textContent = t('Saved'); } catch (err) { $('#wz-cty-msg').textContent = err.message; } };
 }
 
 function paintWelcome() {
@@ -6206,7 +6220,8 @@ function paintWelcome() {
   $('#wz-back').classList.toggle('hidden', WELCOME.step === 0);
   $('#wz-skip').classList.toggle('hidden', last);
   $('#wz-next').textContent = last ? 'Finish' : (WELCOME.step === 0 ? 'Start →' : 'Next →');
-  const wire = { password: wirePasswordCard, picture: wirePictureCard, steam: wireSteamCard, providers: wireProvidersCard, launchbox: wireLaunchBoxCard, source: wireSourceCard }[card.id];
+  WELCOME.country = null;
+  const wire = { country: wireCountryCard, password: wirePasswordCard, picture: wirePictureCard, steam: wireSteamCard, providers: wireProvidersCard, launchbox: wireLaunchBoxCard, source: wireSourceCard }[card.id];
   if (wire) wire();
 }
 

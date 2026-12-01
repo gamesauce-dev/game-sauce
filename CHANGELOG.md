@@ -11,6 +11,12 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 - **Collector details on the Physical shelf:** edition, catalog number, medium, completeness (with grading company and score), several conditions per copy, required hardware, storage location, purchase price, date and source, and estimated value with its own currency. Fixed lists where they help, with your own words for edition and condition. Details recorded earlier are carried over and nothing is removed.
 - **Purchase details and DLC in the Digital Library,** for every game, Steam games included. DLC shows inside its game's details only.
 - **PSP and PS Vita** in the Digital Library.
+- **PC,** in the Digital and Physical Libraries and the ROM Library's platform list, with Windows, Mac and Linux ticked on each game.
+- **Activation Code** on a Physical copy: hidden until you press Show, never searched or written into an import preview. It is stored as written and is part of database backups.
+- Choosing **Sealed** in a form ticks New. **Mint, Good, Fair and Poor** are condition choices; Sun-faded is no longer offered (a copy that has it keeps it).
+- The admin's **welcome tour** asks for the country.
+- Digital and Physical each keep their own list of **Purchase Sources**.
+- A filled **platform box** can now be changed: going into it offers every platform again.
 - **Country and formats** (Settings > System setup): one Country supplies the currency for new prices, how dates are shown and the age rating classification, each of which can be changed. A new install asks once; an existing one changes only what you tick.
 - **Tools > Add My Games** has a column guide, blank CSV files to download, and a plain statement of what importing does and does not do. The preview shows which columns are read and ignored, how dates are read, every problem row, every saved value the file disagrees with and everything that would be removed.
 - CSV dates in day-month-year or month-day-year. When a file could be read either way you are asked.
