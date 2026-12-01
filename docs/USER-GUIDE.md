@@ -42,6 +42,8 @@ delete-from-disk. Imported copies in `storage/roms` are removed together with th
 2. **Sources → Add a folder.** Browse to your ROM folder, pick the **platform** it holds, and add it.
    The scan shows a live progress bar. New games are enriched with metadata as they arrive.
 3. Open the **Library**. Covers appear as metadata is fetched.
+On a brand new install the admin is also asked **Where are you?** That sets the currency, how dates are shown and which age ratings are used (see [Country and formats](#country-and-formats-admins)).
+
 *(A new admin is walked through steps 4 and 5 by the welcome tour the first time they sign in; **⚙ → My account → Welcome tour** runs it again.)*
 
 4. **⚙ → System setup → Metadata providers:** press **Download database** on the **LaunchBox** card (free, no key, about 110 MB, a minute or two). It is the best first step: it matches by exact name and works offline afterwards. Then add a TheGamesDB key and/or IGDB credentials for better matches
@@ -268,6 +270,7 @@ Click **⚙** under the logo. Members see **Profile picture** (upload your own p
 
 | Tile | What it does |
 |------|--------------|
+| Country and formats | Your country, and the three things it starts off: the currency for new prices, how dates are shown and the age rating classification |
 | Metadata providers | Credentials for ScreenScraper, TheGamesDB, IGDB, SteamGridDB |
 | User accounts | Create users, set roles, disable accounts, **reset a forgotten password**, the **Let members download ROM files** default, a **Downloads** choice per person (Default / Always allowed / Never), and a **Screen** choice per person: **Full**, or **Play only** (a simple grid of games that can be played in the browser, with search and favourites, and nothing else) |
 | Duplicate finder | Finds games you hold in several versions (regions, revisions; never different volumes, discs or numbered sequels), suggests which to keep, and hides the others |
@@ -280,6 +283,16 @@ Click **⚙** under the logo. Members see **Profile picture** (upload your own p
 | Health | Is everything OK? Disk space, database, source folders, last backup, metadata providers. **Copy report** gives a plain-text summary with no passwords, keys or folder paths, handy for bug reports |
 
 Only one tile's panel is open at a time.
+
+### Country and formats (admins)
+
+**⚙ → System setup → Country and formats** applies to everyone on the server. Choose your **Country** and it suggests three things, each of which you can change:
+
+- **Currency for new prices.** Any price or value can still be in another currency (an import bought in yen, say); that choice applies to that entry only. While no currency is set, each person is offered the one they used last, or is asked to choose. Prices already saved are never converted or changed.
+- **How dates are shown** in game details: day-month-year, month-day-year or year-month-day. The date boxes in forms are your browser's own, so they follow your device's settings.
+- **Age ratings (classification).** game-sauce has the Australian (ACB), American and Canadian (ESRB) and European (PEGI) boards. For a country with its own board that is not one of these, such as Germany, Japan, Brazil or New Zealand, nothing is suggested.
+
+On a new install, choosing a country fills in all three before you press **Save**. On an existing one, or when you change country, anything already set stays unless you tick **Use the suggestion**. Changing the classification chooses fetched ratings again, ratings an admin set stay at the same level, and age limits go by the new ratings.
 
 ---
 
@@ -444,33 +457,51 @@ Under **Tools → Steam** each person can show the games they own on Steam, with
 The play button on a tile opens the game in Steam (`steam://rungameid/...`). That only works in a browser on a PC that has Steam installed, and the browser asks permission the first time. game-sauce never downloads or changes anything on Steam. **Remove** deletes your key and list from game-sauce.
 ### PlayStation, Nintendo and Xbox games (from a CSV)
 
-There is no store login to read console libraries from, so an admin can bring them in from a CSV under **Settings → Library tools → CSV tools → Import console games into Digital**. The games go into that person's own Digital list, beside the Steam games, with one chip each for PlayStation, Nintendo and Xbox. Every tile is badged with its console: PS3, PS4 or PS5; SWITCH 2, SWITCH, WII, WII U, 3DS or DS; XBOX, XBOX 360, XBOX ONE or X|S.
+There is no store login to read console libraries from, so you bring them in from a CSV under **Tools → Add My Games** (choose **Digital**). Everyone can do this for their own list. The games go beside your Steam games, with one chip each for PlayStation, Nintendo and Xbox. Every tile is badged with its console: PS3, PS4, PS5, PSP or VITA; SWITCH 2, SWITCH, WII, WII U, 3DS or DS; XBOX, XBOX 360, XBOX ONE or X|S. **Download a blank Digital CSV** gives you a file with the column names ready to fill in.
 
-The CSV needs a header row with these columns (any order; Country and Media are optional):
+The first row names the columns, in any order. Only **Platform** and **Game Title** are required.
 
 ```
-Platform,Game,Country,Media
-PS5,Astro Bot,Australia,DISC
-PlayStation 4,Ratchet & Clank,AU
-PS3,Uncharted 2: Among Thieves,AU
-Switch 2,Mario Kart World,AU,CART
-Switch,Animal Crossing: New Horizons,United States
-Wii U,Super Mario 3D World,AU
-3DS,Fire Emblem Awakening,AU
-DS,Pokémon Black,AU
-Xbox Series X|S,Halo Infinite,United States
-Xbox One,Forza Horizon 5,Australia
-Xbox 360,Halo 3,AU
-Xbox,Halo: Combat Evolved,AU
+Platform,Game Title,DLC Title,Purchase Price,Currency,Purchase Date,Purchase Source,Country,Media
+PS5,Astro Bot,,109.95,AUD,2024-09-06,PS Store,Australia,DISC
+PS5,Elden Ring,,89.95,AUD,2024-02-01,PS Store,AU,
+PS5,Elden Ring,Shadow of the Erdtree,59.95,AUD,2024-06-21,PS Store,AU,
+PS Vita,Gravity Rush,,,,,,,
+Switch 2,Mario Kart World,,,,,,AU,CART
+Xbox 360,Halo 3,,,,,,AU,
 ```
 
-- **Platform**: `PS3`, `PS4`, `PS5` (or `PlayStation 4` and so on), `Switch 2`, `Switch`, `Wii`, `Wii U`, `3DS`, `DS`, `Xbox`, `Xbox 360`, `Xbox One` or `Xbox Series X|S`. Other platforms are skipped and listed in the result. The same title on two consoles is two games. (The older column names Platform Name, Game Title and Country of Source Store still work.)
-- **Media** (optional): `DISC` or `CART` for a game you also own as a physical copy, a disc or a cartridge, in your own collection. It switches on the disc or cartridge icon on that game's tile. Leave it empty to keep the icon as it is (so switches you set by hand are not undone by a re-import), or write `DIGITAL` to switch it off.
-- **Country**: a country name or its two letters. It is shown in the details window, and the store button opens that country's PlayStation or Xbox Store (Nintendo games have no store button).
+| Column | What to write |
+|---|---|
+| **Platform** (required) | `PS3`, `PS4`, `PS5` (or `PlayStation 4` and so on), `PSP`, `PS Vita`, `Switch 2`, `Switch`, `Wii`, `Wii U`, `3DS`, `DS`, `Xbox`, `Xbox 360`, `Xbox One` or `Xbox Series X\|S`. Other platforms are skipped and listed. The same title on two consoles is two games. |
+| **Game Title** (required) | The game's name |
+| DLC Title | Only on a DLC row: see below |
+| Purchase Price | A number |
+| Currency | Three letters, such as `AUD`. Empty: your usual currency. |
+| Purchase Date | See [Dates in a CSV](#dates-in-a-csv) |
+| Purchase Source | Where you bought it |
+| Country | The country of the store: a name or two letters. The store button opens that country's PlayStation or Xbox Store. |
+| Media | `DISC` or `CART` for a game you also own as a physical copy; `DIGITAL` switches that off |
 
-Press **Preview** to see what would change, then **Import games**. Importing the same file again adds nothing twice; tick **Remove games no longer in the file** to make the list match the file (only for the platforms the file lists).
+The older column names (Game, Platform Name, Country of Source Store) still work.
 
-Details and covers are looked up in the background with the providers under **Settings → Metadata providers** (as for the Library). The Digital page shows progress while it runs. Console games have no play button; instead each tile has a switch at the bottom left, a disc (PlayStation, Xbox, Wii, Wii U) or a cartridge (Switch 2, Switch, 3DS, DS), that you turn on for games you own physically. It is private to you. A game whose details were not found can be tried again with **Refresh** on the Digital page, and any console game can be taken out of the list with the bin button in its details window.
+**DLC.** Give the DLC its own row, with the same platform and game and its name in **DLC Title**. The price, date and source on that row belong to the DLC. DLC is listed inside its game's details only: it never has a tile of its own and is not counted as a game.
+
+### What importing does, and what it does not do
+
+These rules are the same for Digital and Physical.
+
+- It reads the rows of your CSV into your own list. **It does not copy, move or link any game file, and it does not keep your CSV file.** Keep your own copy.
+- **Nothing is saved until you press Import games.** **Preview** first shows which columns are read and which are ignored, how dates will be read, every row with a problem, every saved value the file disagrees with, and everything that would be removed.
+- **An empty cell never clears anything.** Empty details are filled in. A saved value that differs from the file is **kept**, unless you tick **Replace my saved values with the file's where they differ**.
+- A value that is not understood (a price that is not a number, say) leaves out only that cell, and is reported with its line number.
+- **Nothing is removed** unless you tick **Remove games no longer in the file**. It only looks at the platforms your file lists: a file of PS5 games leaves your PS4 games alone. A Digital game that stays keeps all its DLC. The preview lists what would go and what each entry holds. If any of it has details of its own, or if rows of your file were skipped, you are asked to confirm again.
+
+#### Dates in a CSV
+
+`2026-03-31` is always understood. So are day-month-year and month-day-year with `/`, `-` or `.` and a four-digit year. A first number over 12 shows the file is day first; a second number over 12 shows it is month first. If neither happens, the file could be read either way: the preview asks, starting from your Country setting, and shows an example with the month written in words (*03/04/2026 is 3 April 2026*). If a file has both orders, the preview names the lines; dates that do not fit your choice are left out and listed.
+
+Details and covers are looked up in the background with the providers under **Settings → Metadata providers** (as for the Library). The Digital page shows progress while it runs. Console games have no play button. A game whose details were not found can be tried again with **Refresh** on the Digital page, and any console game can be taken out of the list with the bin button in its details window.
 
 
 ## Digital Library: layout, chips and details
@@ -479,8 +510,9 @@ The Digital Library is laid out like the Physical Library. Under the search box 
 
 The heading under the A-Z row says what is picked and how many games it holds. With **Steam alone** picked it also shows the **hours played** (as of the last Refresh). **Sort** offers Title A-Z, Title Z-A, Platform, Recently added and Year; Steam's **Most played** and **Recently played** sit below a "Steam only" divider and appear only when Steam is in the picture.
 
-- **Add a game** adds one PlayStation, Nintendo or Xbox game by hand: a title, the console, and optionally the country of the store. Steam games come from Steam and cannot be added by hand.
-- **Import CSV** (admins) brings console games in from a CSV, as under Settings → Library tools → CSV tools.
+- **Add a game** adds one PlayStation, Nintendo or Xbox game by hand. **Platform** and **Game Title** are required; the rest (DLC title, purchase price, date and source, store country) is optional. Type a **DLC Title** to record DLC: if the game is already listed, the DLC is added to it; if not, the game is added with it, and what you paid is recorded against the DLC. Steam games come from Steam and cannot be added by hand.
+- **From a CSV:** see [PlayStation, Nintendo and Xbox games](#playstation-nintendo-and-xbox-games-from-a-csv).
+- **Your purchase and DLC.** Every game's details, Steam games included, have a **DLC** list (add, edit, remove) and **Your purchase** (price, date, source). **Purchase Source** lists the places you have used before, with **Add a new one…**; Digital and Physical share the list. A Steam refresh keeps these, and so does disconnecting Steam: they reappear if you connect again. Removing a console game deletes its DLC and purchase details.
 - **Refresh** fetches your Steam library again and looks up details for console games that have none.
 
 Open a console game and its window offers the same tools as the Physical Library: **Identify this game** (search TheGamesDB, IGDB or LaunchBox and pick the right entry, cover included), look up again, clear your match, and **Edit** for the developer, publisher, genre, release, rating, description and store country. Your matches and edits are yours alone: nobody else's list changes, and a field you never edited keeps following the shared details. A Steam game's details come from Steam's own store page, so a Steam game has nothing to match or edit.
@@ -506,11 +538,39 @@ The Library holds games that have a ROM file. **Physical** is for the ones that 
 
 ### Putting games on the shelf
 
-- **Add a game** (top right of the page): a title, a platform from the Library's list, and optionally a region and notes. **Add another** keeps the form open.
-- **Import CSV**: a file with the columns `Platform` and `Game`, and optionally `Region`, `Notes` and `Year` (the first row names the columns, in any order). The platform can be any name from the Library's platform list: *SNES*, *Mega Drive*, *PS2*, *Game Boy* and so on, not only consoles. Preview shows what would change, then **Import games**. Importing the same file again adds nothing twice. A second copy of a game (another region, say) is kept when the region or note differs.
-- Admins can do the same from **Settings → Library tools → CSV tools**: choose **Physical** instead of **Digital** at the top of the console import box.
+- **Add a game** (top right of the page). **Game Title**, **Platform** and **Medium** are required; everything else is optional. **Add another** keeps the form open, remembering the platform, region, medium, purchase source and date.
+- **From a CSV:** **Tools → Add My Games**, choose **Physical**. The rules in [What importing does](#what-importing-does-and-what-it-does-not-do) apply.
 
-Details and covers are looked up in the background with the providers under **Settings → Metadata providers**, as for the Library. **Find details** on the page tries again for games that have none.
+### What you can record about a copy
+
+| Field | Choices |
+|---|---|
+| Medium | Disc, Cartridge, Cassette, Disk |
+| Region | PAL, NTSC-U, NTSC-J, Region Free |
+| Edition | First Print, Platinum, Greatest Hits, Collector's Edition, Steelbook, Not for Resale, or your own |
+| Catalog Number | Any words |
+| Completeness | Loose, CIB, Sealed, Graded (Graded asks for the grading company and score) |
+| Condition | Tick any of New, Resealed, Repro Label/Case, Sun-faded, Disc Resurfaced, Damaged, Battery replaced, and add your own |
+| Required Hardware, Storage Location | Any words |
+| Purchase Price, Date, Source | What you paid, when and where |
+| Estimated Value | What you think it is worth, with its own currency |
+| Notes | Anything else |
+
+These show in the game's details and can be edited there. Developer, publisher, release year and genre come from the metadata providers. Search on the Physical page also finds an edition, a catalog number or a storage location.
+
+**Details recorded in an earlier version** are kept. A "sealed" condition filled in Completeness as Sealed; a copy ticked as complete became CIB; one with only its disc or cartridge (box and manual marked missing) became Loose. The old "comes with" ticks still show in the details. Mint, Good, Fair and Poor stay as your own condition. A region typed earlier that is not in the list stays until you change it.
+
+### Several copies of a game
+
+Each row of a CSV is **one copy**, so two rows are two copies, even if they are identical. Copies are told apart by platform, title, **region, edition, medium and catalog number** (notes do not tell copies apart). Importing the same file again adds nothing twice. A row also matches a saved copy when one side leaves some of those blank and there is only one copy it could be; if there are several, it is added as a new copy and the preview says so. Adding by hand a copy you already seem to have asks **Add another copy?**
+
+### Physical CSV columns
+
+**Platform** and **Game Title** are required, plus **Medium** for a complete record (a row without it is still imported, as Not recorded). The other columns: `Edition`, `Region`, `Catalog Number`, `Completeness`, `Grading Company`, `Grading Score`, `Condition` (separate several with `;`), `Required Hardware`, `Storage Location`, `Purchase Price`, `Currency`, `Purchase Date`, `Purchase Source`, `Estimated Value`, `Value Currency`, `Notes`, `Year`, `Manual` (a web link) and `Digital` (yes or no, for Xbox One and Series discs). **Download a blank Physical CSV** gives you the column names ready to fill in. The platform can be any name from the Library's platform list: *SNES*, *Mega Drive*, *PS2*, *Game Boy* and so on, not only consoles.
+
+Older files still work, including the columns Game, Price, Bought from, Bought on, Box, Has manual, Disc and Inserts. A column called Edition used to be read into the notes; it now fills Edition. A region that is not in the list is kept as written; a medium or completeness that is not understood is kept in the notes. Each is reported in the preview.
+
+Details and covers are looked up in the background with the providers under **Settings → Metadata providers**, as for the Library. **Find details** on the page tries again for games that have none. An Xbox One or Series disc's counterpart in Digital is never deleted once you have recorded DLC or purchase details on it.
 
 ### Tiles or shelf
 

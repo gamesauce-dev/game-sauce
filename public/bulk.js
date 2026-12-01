@@ -13,7 +13,7 @@ const n = (v) => Number(v || 0).toLocaleString();
  * marks (optional): { favourite(keys, value) -> Promise<number>, hidden(keys, value) -> Promise<number> } adds the four buttons that turn a favourite or a hide on and off for the picked games.
  * deletable(keys) -> the keys that can be deleted (a Steam game cannot: it comes from Steam).
  */
-export function attachBulk({ view, grid, tile, keyOf, allKeys, remove, reload, ctx, noun = 'game', where, toggleSel, barAfter, canStart = () => true, marks = null, deletable = (keys) => keys }) {
+export function attachBulk({ view, grid, tile, keyOf, allKeys, remove, reload, ctx, noun = 'game', where, alsoGoes = '', toggleSel, barAfter, canStart = () => true, marks = null, deletable = (keys) => keys }) {
   if (!view || !grid || view.dataset.bulk) return { off() {} };
   view.dataset.bulk = '1';
   const picked = new Set();
@@ -74,7 +74,7 @@ export function attachBulk({ view, grid, tile, keyOf, allKeys, remove, reload, c
       else if (act === 'delete' && picked.size) {
         const keys = deletable([...picked]), c = keys.length;
         if (!c) return ctx.toast('Games that come from Steam are not deleted here', true);
-        const ok = await ctx.confirmDialog({ title: `Delete ${n(c)} ${noun}${c === 1 ? '' : 's'}?`, body: `They are taken out of ${where}. This cannot be undone.`, okLabel: 'Delete', danger: true });
+        const ok = await ctx.confirmDialog({ title: `Delete ${n(c)} ${noun}${c === 1 ? '' : 's'}?`, body: [t(`They are taken out of ${where}. This cannot be undone.`), alsoGoes ? t(alsoGoes) : ''].filter(Boolean).join(' '), okLabel: 'Delete', danger: true });
         if (!ok) return;
         b.disabled = true;
         try { const done = await remove(keys); ctx.toast(`${n(done)} ${noun}${done === 1 ? '' : 's'} deleted`); picked.clear(); await reload(); }

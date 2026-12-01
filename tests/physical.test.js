@@ -50,22 +50,24 @@ const CSV = 'Platform,Game,Region,Notes\nSNES,Super Mario World,PAL,boxed\nMega 
 test('import: the preview saves nothing; applying adds, counts repeats and skips, and a re-import changes nothing', async () => {
   const pre = await call('/api/physical/import', { method: 'POST', body: { csv: CSV } });
   assert.equal(pre.status, 200);
-  assert.equal(pre.body.applied, false); assert.equal(pre.body.games, 3); assert.equal(pre.body.added, 3);
-  assert.equal(pre.body.duplicates, 1); assert.equal(pre.body.skipped, 2);
+  assert.equal(pre.body.applied, false); assert.equal(pre.body.games, 4); assert.equal(pre.body.added, 4, 'a row is a copy: the second Super Mario World is not merged away');
+  assert.equal(pre.body.skipped, 2);
   assert.ok(pre.body.problems.some((p) => /Unknown platform/.test(p.reason)));
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM physical_games').get().n, 0);
 
   const ok = await call('/api/physical/import', { method: 'POST', body: { csv: CSV, apply: true } });
-  assert.equal(ok.body.added, 3);
+  assert.equal(ok.body.added, 4);
   await phys.matchJobIdle();
   const again = await call('/api/physical/import', { method: 'POST', body: { csv: CSV, apply: true } });
-  assert.equal(again.body.added, 0); assert.equal(again.body.unchanged, 3);
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM physical_games').get().n, 3);
+  assert.equal(again.body.added, 0); assert.equal(again.body.unchanged, 4);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM physical_games').get().n, 4);
+  // the later tests count one Super Mario World
+  db.prepare("DELETE FROM physical_games WHERE notes = 'duplicate row'").run();
 });
 
 test('import: a CSV without the right columns is refused with a plain reason', async () => {
   const r = await call('/api/physical/import', { method: 'POST', body: { csv: 'Foo,Bar\n1,2\n' } });
-  assert.equal(r.status, 400); assert.match(r.body.error, /Platform, Game/);
+  assert.equal(r.status, 400); assert.match(r.body.error, /Platform and Game Title/);
   assert.equal((await call('/api/physical/import', { method: 'POST', body: { csv: '' } })).status, 400);
 });
 
@@ -817,7 +819,7 @@ test('purchase details: added with a game, read back, and the game is "complete 
   const r = await call('/api/physical/games', { method: 'POST', body: { platform: 'ps2', title: 'Buy Test One', price_paid: '12.5', price_currency: 'gbp', bought_from: ' CeX ', bought_on: '2024-03-09', condition: 'Good', inc_box: 1, inc_manual: 1, inc_media: 1, inc_inserts: 0 } });
   assert.equal(r.status, 201);
   const g = r.body;
-  assert.equal(g.price_paid, 12.5); assert.equal(g.price_currency, 'GBP'); assert.equal(g.bought_from, 'CeX'); assert.equal(g.bought_on, '2024-03-09'); assert.equal(g.condition, 'good');
+  assert.equal(g.price_paid, 12.5); assert.equal(g.price_currency, 'GBP'); assert.equal(g.bought_from, 'CeX'); assert.equal(g.bought_on, '2024-03-09'); assert.equal(g.condition, 'Good');
   assert.deepEqual([g.inc_box, g.inc_manual, g.inc_media, g.inc_inserts], [1, 1, 1, 0]);
   assert.equal(g.complete, false, 'missing inserts: not complete');
   const p = await call(`/api/physical/games/${g.id}`, { method: 'PATCH', body: { inc_inserts: null } });
@@ -838,7 +840,8 @@ test('purchase details: bad values are refused, a price needs a currency, and cl
   assert.equal((await add({ price_paid: -1, price_currency: 'GBP' })).status, 400);
   assert.equal((await add({ price_paid: 'abc', price_currency: 'GBP' })).status, 400);
   assert.equal((await add({ price_paid: 5, price_currency: 'XXX' })).status, 400);
-  assert.equal((await add({ condition: 'shiny' })).status, 400);
+  assert.equal((await add({ medium: 'vinyl' })).status, 400);
+  assert.equal((await add({ completeness: 'mostly' })).status, 400);
   assert.equal((await add({ bought_on: '2024-02-31' })).status, 400, 'not a real date');
   assert.equal((await add({ bought_on: '2999-01-01' })).status, 400, 'not in the future');
   assert.equal((await add({ inc_box: 'maybe' })).status, 400);
@@ -863,7 +866,7 @@ test('purchase details: the default currency is a preference from the fixed list
   assert.ok(!(await call('/api/physical/sellers', { token: annTok })).body.sellers.includes('Boot Sale'), 'another person does not see these shops');
 });
 
-test('purchase details: a CSV can carry them, a filled cell updates and an empty one never wipes, an old free-text Condition still goes to the notes', async () => {
+test('purchase details: a CSV can carry them, a filled cell updates and an empty one never wipes, a condition of your own is kept', async () => {
   const csv = 'Platform,Game,Price,Currency,Bought from,Bought on,Condition,Box,Has manual,Disc,Inserts\nSNES,Csv Buy A,£4.50,,Fair Shop,2023-05-01,Mint,yes,yes,yes,\nSNES,Csv Buy B,"3,00",EUR,,,Slightly scuffed,no,,yes,\nSNES,Csv Buy C,5,,,,,,,,\n';
   const prev = await call('/api/physical/import', { method: 'POST', body: { csv } });
   assert.equal(prev.status, 200); assert.equal(prev.body.applied, false);
@@ -873,23 +876,27 @@ test('purchase details: a CSV can carry them, a filled cell updates and an empty
   assert.equal(r.body.added, 3);
   const all = (await call('/api/physical/games?platforms=snes')).body.items;
   const A = all.find((x) => x.title === 'Csv Buy A'), B = all.find((x) => x.title === 'Csv Buy B'), C = all.find((x) => x.title === 'Csv Buy C');
-  assert.equal(A.price_paid, 4.5); assert.equal(A.price_currency, 'GBP', 'a pound sign gives the currency'); assert.equal(A.condition, 'mint'); assert.equal(A.bought_from, 'Fair Shop'); assert.equal(A.complete, true);
-  assert.equal(B.price_paid, 3); assert.equal(B.price_currency, 'EUR'); assert.equal(B.condition, null); assert.equal(B.notes, 'Slightly scuffed'); assert.equal(B.inc_box, 0); assert.equal(B.inc_media, 1);
+  assert.equal(A.price_paid, 4.5); assert.equal(A.price_currency, 'GBP', 'a pound sign gives the currency'); assert.equal(A.condition, 'Mint'); assert.equal(A.completeness, 'CIB', 'the comes-with ticks give the completeness'); assert.equal(A.bought_from, 'Fair Shop'); assert.equal(A.complete, true);
+  assert.equal(B.price_paid, 3); assert.equal(B.price_currency, 'EUR'); assert.equal(B.condition, 'Slightly scuffed'); assert.equal(B.notes, null); assert.equal(B.inc_box, 0); assert.equal(B.inc_media, 1);
   assert.equal(C.price_paid, null);
-  const again = await call('/api/physical/import', { method: 'POST', body: { csv: 'Platform,Game,Condition\nSNES,Csv Buy A,Poor\nSNES,Csv Buy B,\n', apply: true } });
+  const kept = await call('/api/physical/import', { method: 'POST', body: { csv: 'Platform,Game,Condition\nSNES,Csv Buy A,Poor\nSNES,Csv Buy B,\n', apply: true } });
+  assert.equal(kept.body.updated, 0); assert.equal(kept.body.differing, 1);
+  assert.deepEqual(kept.body.changes, [{ line: 2, title: 'Csv Buy A', platform: 'snes', field: 'Condition', from: 'Mint', to: 'Poor' }]);
+  const again = await call('/api/physical/import', { method: 'POST', body: { csv: 'Platform,Game,Condition\nSNES,Csv Buy A,Poor\nSNES,Csv Buy B,\n', apply: true, overwrite: true } });
   assert.equal(again.body.updated, 1);
   const after = (await call('/api/physical/games?platforms=snes')).body.items;
-  assert.equal(after.find((x) => x.title === 'Csv Buy A').condition, 'poor');
+  assert.equal(after.find((x) => x.title === 'Csv Buy A').condition, 'Poor');
   assert.equal(after.find((x) => x.title === 'Csv Buy A').price_paid, 4.5, 'other fields kept');
   assert.equal(after.find((x) => x.title === 'Csv Buy B').price_paid, 3, 'an empty cell wipes nothing');
 });
 
-test('purchase details: the front end and the server agree on the fixed lists, and the new text is translated', () => {
-  const ph = fs.readFileSync(new URL('../public/physical.js', import.meta.url), 'utf8');
-  for (const c of phys.CONDITIONS) assert.ok(ph.includes(`'${c}'`), c);
-  for (const c of phys.CURRENCIES) assert.ok(ph.includes(`'${c}'`), c);
+test('the front end and the server agree on the fixed lists, and the new text is translated', async () => {
+  const ui = await import('../public/collect.js');
+  const server = await import('../src/lib/physicalfields.js');
+  for (const list of ['REGIONS', 'MEDIA', 'COMPLETENESS', 'EDITIONS', 'CONDITIONS']) assert.deepEqual(ui[list], server[list], list);
+  assert.deepEqual(ui.CURRENCIES, phys.CURRENCIES);
   for (const l of ['de', 'es', 'fr', 'it', 'ja', 'pt', 'zh']) {
     const j = JSON.parse(fs.readFileSync(new URL(`../public/lang/${l}.json`, import.meta.url), 'utf8'));
-    for (const k of ['Purchase and condition (optional)', 'Price paid', 'Bought from', 'Date bought', 'Comes with', 'Complete in box', 'Sealed']) assert.ok(j[k], `${l}: ${k}`);
+    for (const k of ['This copy', 'Purchase and value', 'Purchase Price', 'Purchase Source', 'Estimated Value', 'Completeness', 'Storage Location', 'Add a new one…', 'Other (type your own)…']) assert.ok(j[k], `${l}: ${k}`);
   }
 });

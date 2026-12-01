@@ -804,6 +804,40 @@ if (!db.prepare('PRAGMA table_info(emulators)').all().some((c) => c.name === 'ki
 }
 db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '75') ON CONFLICT(key) DO UPDATE SET value = '75'").run();
 
+/* ── v76: collector cataloguing. More details on a Physical copy; what was paid for a Digital game; and a Digital game's DLC. The Digital ones are tables
+   of their own, not columns on digital_games, because a Steam refresh replaces those rows. The first time only, details recorded earlier are carried into
+   the new fields: a "sealed" condition or the "comes with" ticks fill an empty Completeness (the ticks themselves stay), and the old condition words get a
+   capital letter. Nothing is removed. ── */
+{
+  const first = !db.prepare('PRAGMA table_info(physical_games)').all().some((c) => c.name === 'completeness');
+  for (const [col, type] of [['edition', 'TEXT'], ['catalog_number', 'TEXT'], ['medium', 'TEXT'], ['completeness', 'TEXT'], ['grading_company', 'TEXT'], ['grading_score', 'TEXT'],
+    ['required_hardware', 'TEXT'], ['storage_location', 'TEXT'], ['value_estimate', 'REAL'], ['value_currency', 'TEXT']]) {
+    if (!db.prepare('PRAGMA table_info(physical_games)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE physical_games ADD COLUMN ${col} ${type}`);
+  }
+  db.exec(`CREATE TABLE IF NOT EXISTS digital_purchases (
+    user_id INTEGER NOT NULL, store TEXT NOT NULL, app_id TEXT NOT NULL, price_paid REAL, price_currency TEXT, bought_on TEXT, bought_from TEXT,
+    PRIMARY KEY (user_id, store, app_id)
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS digital_dlc (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, store TEXT NOT NULL, app_id TEXT NOT NULL, title TEXT NOT NULL, title_key TEXT NOT NULL,
+    price_paid REAL, price_currency TEXT, bought_on TEXT, bought_from TEXT,
+    UNIQUE (user_id, store, app_id, title_key)
+  )`);
+  if (first) carryCollectorDetails();
+}
+db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '76') ON CONFLICT(key) DO UPDATE SET value = '76'").run();
+
+/** What was recorded before v76, carried into the new fields (it only fills an empty Completeness and capitalises the old condition words). */
+export function carryCollectorDetails() {
+  db.transaction(() => {
+    const none = "(completeness IS NULL OR completeness = '')";
+    db.exec(`UPDATE physical_games SET completeness = 'Sealed' WHERE ${none} AND condition = 'sealed'`);
+    db.exec(`UPDATE physical_games SET completeness = 'CIB' WHERE ${none} AND inc_box = 1 AND inc_manual = 1 AND inc_media = 1 AND COALESCE(inc_inserts, 1) <> 0`);
+    db.exec(`UPDATE physical_games SET completeness = 'Loose' WHERE ${none} AND inc_media = 1 AND inc_box = 0 AND inc_manual = 0`);
+    for (const word of ['sealed', 'mint', 'good', 'fair', 'poor']) db.prepare('UPDATE physical_games SET condition = ? WHERE condition = ?').run(word[0].toUpperCase() + word.slice(1), word);
+  })();
+}
+
 /* ── The Nintendo Switch was listed as generation 9; it is generation 8. Done once, and only to the old built-in value, so a number an admin
    chooses afterwards stays. No new table or column, so the schema version stays as it is. ── */
 if (!db.prepare("SELECT 1 FROM meta WHERE key = 'switch_generation_8'").get()) {

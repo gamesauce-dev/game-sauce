@@ -26,7 +26,7 @@ function gather() {
     add('roms', r.title, r.slug, r.platform, genOf.get(r.slug), { genres: splitGenres(r.genre), year: yearOf(r.year), cover: has(r.cover_path), desc: has(r.description) });
   }
   for (const r of db.prepare(`SELECT g.platform AS slug, g.title, g.genre, g.release_year AS year, g.cover_path, g.description
-      FROM physical_games g WHERE g.hidden = 0 GROUP BY g.platform, g.dedupe_key`).all()) {
+      FROM physical_games g WHERE g.hidden = 0 GROUP BY g.platform, g.sort_title, COALESCE(g.region, '')`).all()) {   // several copies of one game count once
     add('physical', r.title, r.slug, nameOf.get(r.slug) || r.slug, genOf.get(r.slug), { genres: splitGenres(r.genre), year: yearOf(r.year), cover: has(r.cover_path), desc: has(r.description) });
   }
   for (const r of db.prepare(`SELECT g.store, g.platform, g.name, dd.json, dd.cover_path FROM digital_games g

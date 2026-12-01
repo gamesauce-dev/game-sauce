@@ -10,13 +10,14 @@ import * as physical from './physical.js';
 import * as digital from './digital.js';
 import { renderArtImport } from './artimport-ui.js';
 import { renderGameVideos } from './gamevideos-ui.js';
-import { splitByLibrary, importLine } from './csvsplit.js';   // Add My Games: the Library column
+import { splitByLibrary, importLine, ownLines } from './csvsplit.js';   // Add My Games: the Library column
 import { assetWords } from './video.js';   // the video in a game's details window
 import * as carousel from './carousel.js';
 import * as bigscreen from './bigscreen.js';
 import * as messages from './messages.js';
 import * as reports from './reports.js';   // Settings > Reports
 import { ageLine, fillAgePicker, rateMany, initRatingsPanel } from './ratings-ui.js';
+import { initCountryPanel, askForCountry } from './country-ui.js';
 import { initGroupsPanel, userRestrictions, bindUserRestrictions, fillNewUserGroup, fillBlockPicker } from './groups-ui.js';   // age limits, groups and blocks
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
 import { initDescScroll } from './descscroll.js';   // a long description scrolls itself
@@ -270,7 +271,7 @@ async function api(path, options = {}) {
     showLogin();   // the sign-in card itself says it; no extra message
     throw new ApiError('Sign in required', 401);
   }
-  if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status);
+  if (!res.ok) throw Object.assign(new ApiError(data?.error || `Request failed (${res.status})`, res.status), { code: data?.code });
   return data;
 }
 
@@ -4257,6 +4258,7 @@ function showApp(user, { restore = false } = {}) {
   messages.initMessages({ api, toast, confirmDialog, state, ICON, user: () => authState.user, openRom: (id) => openDetail(id) });
   digital.initDigital({ api, toast, confirmDialog, closeDrawer, syncPin, pinned, state, ICON, setView, showSettingsModule, showToolsModule, user: () => authState.user });
   modern.initModern({ closeDrawer, resetDigital: digital.reset, resetPhysical: physical.reset, api, user: () => authState.user, state: () => state, setView, openDetail, cardHtml, paintHomeNotice, bindCards, paintAvatar, applyStrips, loadLibrary, loadPlatforms, platformIconSvg, openAccount: () => showSettingsModule('profile'), setPref: (k, v) => { state.prefs = { ...(state.prefs || {}), [k]: v }; }, resetFilters, filtersActive, openCarousel: openCarouselView, openBigScreen: openBigScreenView, openPhysicalDetail: physical.openDetail, openDigitalDetail: digital.openDigitalDetail });
+  if (authState.user?.role === 'admin') askForCountry({ api, toast, onChanged: () => loadLibrary() });   // a brand new install: asked once
   api('/prefs').then((p) => { state.prefs = p || {}; applyChipPlate(); syncLanguage(p); try { localStorage.setItem('gamesauce_last_look', p?.ui_mode === 'modern' ? 'modern' : 'classic'); } catch { /* private mode */ } document.body.classList.remove('login-modern'); return modern.applyMode(p?.ui_mode === 'modern' ? 'modern' : 'classic', { fresh: !restore }); }).then(() => { if (location.hash === '#/bigscreen' || new URLSearchParams(location.search).has('bigscreen')) openBigScreenView(true); else if (startsInBigScreen()) openBigScreenView(); }).catch(() => {});
   $('#user-role').textContent = user.role === 'admin' ? 'admin' : (playOnly ? 'player' : 'member');
 
@@ -4440,6 +4442,7 @@ const SETTINGS_MODULES = [
   { id: 'saves', label: 'My saves', mi: 'game-save', ico: '💾', adminOnly: false },
   { id: 'sessions',  label: 'Active sessions', mi: 'active-sessions', ico: '💻', adminOnly: false },
   { id: 'providers', label: 'Metadata providers', mi: 'providers-2', ico: '🔌', adminOnly: true },
+  { id: 'country',   label: 'Country and formats', mi: 'system', ico: '🌏', adminOnly: true },
   { id: 'users',     label: 'User accounts',   mi: 'users', ico: '👥', adminOnly: true },
   { id: 'groups',    label: 'Groups and age limits', mi: 'security', ico: '👪', adminOnly: true },
   { id: 'platforms', label: 'Platforms',       mi: 'Library', ico: '🕹', adminOnly: true },
@@ -4466,7 +4469,7 @@ const SETTINGS_GROUPS = [
   { id: 'maint',    label: 'Maintenance',         mi: 'database-maintenance', ico: '🛠', modules: ['db', 'backup', 'hashing'], adminOnly: true },
   { id: 'status',   label: 'System health',       mi: 'health', ico: '🩺', modules: ['health', 'reports'], adminOnly: true },
   { id: 'security', label: 'Security & activity', mi: 'security', ico: '🛡', modules: ['sessions', 'audit'] },
-  { id: 'server',   label: 'System setup',        mi: 'system', ico: '⚙', modules: ['users', 'groups', 'providers', 'platforms'], adminOnly: true }
+  { id: 'server',   label: 'System setup',        mi: 'system', ico: '⚙', modules: ['country', 'users', 'groups', 'providers', 'platforms'], adminOnly: true }
 ];
 const settingsLastInGroup = {};
 const settingsIsAdmin = () => authState.user?.role === 'admin';
@@ -4964,41 +4967,91 @@ function initConsoleImport() {
   $$('input[name="dgc-dest"]').forEach((r) => r.addEventListener('change', paintDest));
   paintDest();
   const platName = (s) => (window.__platformsCache || []).find((p) => p.slug === s)?.name || s;
+  // What the last preview showed: the dates choice and any removal to confirm go with the import that follows it.
+  let dateOrder = null, shown = [];
   const run = async (apply) => {
     const f = file.files?.[0];
     if (!f) return toast('Choose a CSV file first', true);
     let csv; try { csv = await f.text(); } catch { return toast('The file could not be read', true); }
+    let confirmed = false;
+    if (apply && shown.some((x) => x.needs_confirm)) {
+      const count = shown.reduce((s, x) => s + (x.removals_total || 0), 0);
+      confirmed = await confirmDialog({ title: t('Remove games and their details?'), body: t('Games to be removed: {count}. Some have details of their own, or some rows of the file were skipped. They are listed in the preview, and removing them cannot be undone.', { count: n(count) }), okLabel: t('Remove and import'), danger: true });
+      if (!confirmed) return;
+    }
     try {
       // With a Library column the file is split in two; without one the whole file goes to the chosen list.
       const split = splitByLibrary(csv, dest());
       const parts = split.hasColumn ? { digital: split.digital, physical: split.physical } : { [dest()]: csv };
+      const libs = ['digital', 'physical'].filter((lib) => parts[lib]);
+      const send = (lib, saving, order) => api(lib === 'physical' ? '/physical/import' : '/digital/consoles/import', { method: 'POST', body: JSON.stringify({
+        csv: parts[lib], apply: saving, replace: $('#dgc-replace').checked, overwrite: $('#dgc-overwrite').checked, date_order: order, confirm_removals: confirmed,
+        ...(lib === 'physical' ? { digital: $('#dgc-digital').checked } : {}) }) }).then((r) => (split.hasColumn ? ownLines(r, split.lines[lib]) : r));
+      // Always look first. One file has one way of writing dates: what one half of a split file shows for certain is used for the other.
+      let looks = await Promise.all(libs.map((lib) => send(lib, false, dateOrder)));
+      const certain = [...new Set(looks.map((r) => r.dates?.detected).filter(Boolean))];
+      const bothWays = certain.length > 1 || looks.some((r) => r.dates?.mixed);
+      let order = dateOrder;
+      if (!order && certain.length === 1 && !bothWays && looks.some((r) => r.dates?.unsure)) { order = certain[0]; looks = await Promise.all(libs.map((lib) => send(lib, false, order))); }
+      const mustChoose = !order && (certain.length > 1 || looks.some((r) => r.dates?.must_choose));
+      if (apply && mustChoose) return toast(t('Choose how the dates in this file are written, then import.'), true);
+      // What was previewed is what is imported: the same reading of the dates goes with it.
+      const used = order || looks.map((r) => r.dates?.order).find(Boolean) || null;
+      const results = apply ? [] : looks;
+      if (apply) for (const lib of libs) results.push(await send(lib, true, used));
       const notes = [], can = [];
-      if (split.problems.length) notes.push(split.problems.slice(0, 10).map((p) => esc(importLine(p))).join('<br>'));
-      for (const lib of ['digital', 'physical']) {
-        if (!parts[lib]) continue;
+      if (split.problems.length) notes.push(split.problems.map((p) => esc(importLine(p))).join('<br>'));
+      libs.forEach((lib, i) => {
+        const r = results[i];
         const head = split.hasColumn ? `<b>${t(lib === 'digital' ? 'Digital Library' : 'Physical shelf')}</b> (${t('Games: {count}', { count: n(split.counts[lib]) })}): ` : '';
-        if (lib === 'physical') {
-          // Onto the Physical shelf: any Library platform, not only the consoles Digital knows.
-          const r = await api('/physical/import', { method: 'POST', body: JSON.stringify({ csv: parts.physical, apply, replace: $('#dgc-replace').checked, digital: $('#dgc-digital').checked }) });
-          notes.push(head + physical.importSummary(r, platName));
-          if (!apply && (r.added || r.updated || r.removed)) can.push(lib);
-          if (apply) toast(t('Games added to your Physical shelf: {count}', { count: n(r.added) }));
-        } else {
-          const r = await api('/digital/consoles/import', { method: 'POST', body: JSON.stringify({ csv: parts.digital, apply, replace: $('#dgc-replace').checked }) });
-          notes.push(head + digital.importSummary(r));
-          if (!apply && (r.added || r.updated || r.removed || r.physical_on || r.physical_off)) can.push(lib);
-          if (apply) toast(t('Console games added to Digital: {count}', { count: n(r.added) }));
-        }
-      }
+        notes.push(head + (lib === 'physical' ? physical.importSummary(r, platName) : digital.importSummary(r)));
+        if (!apply && (r.added || r.updated || r.removed || r.dlc_added || (lib === 'digital' && (r.physical_on || r.physical_off)))) can.push(lib);
+        if (apply) toast(t(lib === 'physical' ? 'Games added to your Physical shelf: {count}' : 'Games added to your Digital Library: {count}', { count: n(r.added) }));
+      });
       if (!notes.length) notes.push(t('There are no games in the file.'));
-      out.innerHTML = notes.join('<br><br>');
-      applyBtn.disabled = apply || !can.length;
+      shown = apply ? [] : looks;
+      const dates = apply ? '' : datesBox(looks, used, mustChoose, bothWays);
+      out.innerHTML = dates + notes.join('<br><br>') + (apply || !can.length ? '' : `<p class="imp-nothing">${esc(t('Nothing has been saved yet. Press Import games to save it.'))}</p>`);
+      $('#dgc-date-order')?.addEventListener('change', (e) => { dateOrder = e.target.value || null; run(false); });
+      applyBtn.disabled = apply || !can.length || mustChoose;
     } catch (err) { out.textContent = err.message; toast(err.message, true); }
   };
+  /** How the file's dates will be read, with an example written out in words, and the way to say otherwise. Nothing is assumed silently. */
+  function datesBox(looks, used, mustChoose, bothWays) {
+    const withDates = looks.filter((r) => r.dates?.present && r.dates.examples?.length);
+    if (!withDates.length) return '';
+    const unsure = withDates.some((r) => r.dates.unsure);
+    const ex = (withDates.find((r) => r.dates.unsure) || withDates[0]).dates.examples[0];
+    const words = (iso) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString((document.documentElement.lang || 'en').replace(/^en$/, 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : t('not a date'));
+    const option = (value, name, iso) => `<option value="${value}"${used === value && !mustChoose ? ' selected' : ''}>${esc(t('{format}: {text} is {date}', { format: t(name), text: ex.text, date: words(iso) }))}</option>`;
+    const lines = (list) => list.join(', ');
+    const mixed = withDates.find((r) => r.dates.mixed);
+    const why = bothWays
+      ? t('This file writes dates in both orders. Choose one: the dates that do not fit it are left out and listed below. It may be better to correct the file first.') + (mixed ? ' ' + t('Day first on lines {day}; month first on lines {month}.', { day: lines(mixed.dates.dmy_lines), month: lines(mixed.dates.mdy_lines) }) : '')
+      : unsure ? t('The dates in this file could be read either way, so check this before importing.') : t('The dates in this file show which way round they are written.');
+    return `<div class="imp-dates${unsure || bothWays ? ' warn' : ''}"><label class="field"><span>How the dates are read</span>
+      <select id="dgc-date-order" class="select">${mustChoose ? `<option value="" selected>${esc(t('Choose…'))}</option>` : ''}${option('dmy', 'Day-Month-Year', ex.dmy)}${option('mdy', 'Month-Day-Year', ex.mdy)}</select></label><p class="hint">${esc(why)}</p></div>`;
+  }
   $('#dgc-preview').onclick = () => run(false);
   applyBtn.onclick = () => run(true);
-  file.onchange = () => { applyBtn.disabled = true; out.textContent = ''; };
-  $('#dgc-replace').onchange = $('#dgc-digital').onchange = () => { applyBtn.disabled = true; };
+  const stale = () => { applyBtn.disabled = true; shown = []; };
+  file.onchange = () => { stale(); dateOrder = null; out.textContent = ''; };
+  $('#dgc-replace').onchange = $('#dgc-digital').onchange = $('#dgc-overwrite').onchange = stale;
+  $$('[data-csv-template]').forEach((b) => b.addEventListener('click', () => downloadTemplate(b.dataset.csvTemplate)));
+}
+
+/** A blank CSV with the column names, to fill in a spreadsheet. */
+const CSV_TEMPLATES = {
+  digital: ['Platform', 'Game Title', 'DLC Title', 'Purchase Price', 'Currency', 'Purchase Date', 'Purchase Source', 'Country', 'Media'],
+  physical: ['Platform', 'Game Title', 'Edition', 'Region', 'Catalog Number', 'Medium', 'Completeness', 'Grading Company', 'Grading Score', 'Condition', 'Required Hardware', 'Storage Location',
+    'Purchase Price', 'Currency', 'Purchase Date', 'Purchase Source', 'Estimated Value', 'Value Currency', 'Notes']
+};
+function downloadTemplate(lib) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + CSV_TEMPLATES[lib].join(',') + '\r\n'], { type: 'text/csv;charset=utf-8' }));   // the mark tells Excel the file is UTF-8
+  a.download = `game-sauce-${lib}.csv`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
 function initNamesPanel() {
@@ -5075,6 +5128,7 @@ function showSettingsModule(id) {
   if (id === 'welcome') $('#welcome-again').onclick = () => startWelcome();
   if (id === 'saves') loadMySaves().catch((err) => toast(err.message, true));
   if (id === 'names') initNamesPanel();
+  if (id === 'country') initCountryPanel({ api, toast, onChanged: () => loadLibrary() });
   if (id === 'ratings') initRatingsPanel({ api, toast, confirmDialog, platformOptions, openList: openRatingList, onChanged: () => loadLibrary() });
   if (id === 'platforms') fillPlatArtFolders();
   if (id === 'users') loadUsersForModule().catch((err) => toast(err.message, true));   // groups may have changed since Settings was opened

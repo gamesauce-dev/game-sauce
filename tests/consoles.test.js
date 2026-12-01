@@ -86,7 +86,7 @@ test('lookup tries each platform of the store and prefers a match with a cover',
 
 test('import: header required, preview saves nothing, apply adds, duplicates and bad rows are reported', async () => {
   const bad = await call('/api/digital/consoles/import', { method: 'POST', body: { csv: 'a,b\n1,2' } });
-  assert.equal(bad.status, 400); assert.match(bad.body.error, /Platform, Game, Country/);
+  assert.equal(bad.status, 400); assert.match(bad.body.error, /at least Platform and Game Title/);
   assert.equal((await call('/api/digital/consoles/import', { method: 'POST', body: { csv: CSV }, token: annTok })).status, 200, 'anyone can preview an import into their own list (Tools > Add My Games)');
 
   const pre = await call('/api/digital/consoles/import', { method: 'POST', body: { csv: CSV } });
@@ -141,11 +141,13 @@ test('a found cover is served to its owner only, and shows on the tile', async (
 });
 
 test('replace removes games no longer in the file, only for platforms in the file; one game can be removed', async () => {
-  const r = await call('/api/digital/consoles/import', { method: 'POST', body: { csv: 'Platform Name,Game Title\nXbox Series X|S,Halo Infinite', apply: true, replace: true } });
-  assert.equal(r.body.removed, 2, 'the Xbox 360 and Xbox One games are not in the file');
+  const other = await call('/api/digital/consoles/import', { method: 'POST', body: { csv: 'Platform Name,Game Title\nXbox Series X|S,Halo Infinite', apply: true, replace: true } });
+  assert.equal(other.body.removed, 0, 'the Xbox 360 and Xbox One games are on platforms the file does not list, so they stay');
+  const r = await call('/api/digital/consoles/import', { method: 'POST', body: { csv: 'Platform Name,Game Title\nXbox Series X|S,Halo Infinite\nXbox 360,Fable II\nXbox One,Sunset Overdrive', apply: true, replace: true } });
+  assert.equal(r.body.removed, 2, 'now the file lists those platforms without their old games');
   await consoles.detailsJobIdle();
   const stores = Object.fromEntries((await call('/api/digital')).body.stores.map((s) => [s.store, s.count]));
-  assert.deepEqual(stores, { nintendo: 1, playstation: 3, xbox: 1 });
+  assert.deepEqual(stores, { nintendo: 1, playstation: 3, xbox: 3 });
   assert.equal((await call('/api/digital/games/playstation/ratchet-and-clank-ps4', { method: 'DELETE' })).status, 200);
   assert.equal((await call('/api/digital/games/playstation/ratchet-and-clank-ps4', { method: 'DELETE' })).status, 404);
   assert.equal((await call('/api/digital/games/steam/220', { method: 'DELETE' })).status, 400, 'Steam games come from Steam');
@@ -190,7 +192,7 @@ test('the badges: XBOX, XBOX 360, XBOX ONE and X|S on the one Xbox chip', () => 
   assert.match(app, /x360: \{ store: 'xbox', label: 'Xbox 360', short: 'XBOX 360'/);
   assert.match(app, /xone: \{ store: 'xbox', label: 'Xbox One', short: 'XBOX ONE'/);
   assert.ok(app.includes('libAccent(g.platform) || st.bg'), 'every console badge takes its colour from the platform (Settings > Platforms), as the Library and Physical do');
-  assert.match(read('public/index.html'), /<code>Platform<\/code>, <code>Game<\/code> and <code>Country<\/code>/);
+  for (const column of ['Platform', 'Game Title', 'DLC Title', 'Country']) assert.ok(read('public/index.html').includes(`<code>${column}</code>`), column);
 });
 
 test('PlayStation and Nintendo: one chip each, a badge per console, each console looked up as its own Library platform', async () => {
@@ -205,7 +207,7 @@ test('PlayStation and Nintendo: one chip each, a badge per console, each console
   }
   assert.deepEqual(asked, { ps3: ['ps3'], switch2: ['switch2', 'switch'], wiiu: ['wiiu'], '3ds': ['3ds'], ds: ['nds'], wii: ['wii'] });
   const html = read('public/index.html');
-  for (const t of ['PS3', 'Switch 2', 'Wii U', '3DS', '<b>DS</b>', 'Nintendo']) assert.ok(html.includes(t), t);
+  for (const t of ['PS3', 'PSP', 'PS Vita', 'Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox']) assert.ok(html.includes(t), t);
 });
 
 test('migration: PlayStation 4 and 5 games move to the one PlayStation store with their marks and details', async () => {
@@ -248,6 +250,8 @@ test('CSV Media column: DISC / CART switch the icon on, DIGITAL off, empty leave
   assert.equal(mark('returnal-ps5'), undefined, 'preview saves nothing');
   await call('/api/digital/consoles/import', { method: 'POST', body: { csv, apply: true } });
   await consoles.detailsJobIdle();
+  assert.equal(mark('astro-bot-ps5'), 1, 'a switch set by hand is not turned off unless the person chose to replace saved values');
+  await call('/api/digital/consoles/import', { method: 'POST', body: { csv, apply: true, overwrite: true } });
   assert.equal(mark('returnal-ps5'), 1); assert.equal(mark('metroid-dread-switch'), 1); assert.equal(mark('astro-bot-ps5'), 0);
   assert.equal(mark('sea-of-thieves-xone'), undefined, 'empty leaves it alone');
   await call('/api/digital/games/playstation/returnal-ps5/mark', { method: 'PUT', body: { field: 'physical', value: false } });

@@ -248,12 +248,24 @@ html[data-theme="light"] body.ui-modern .ph-row { background: #ffffff; box-shado
 .ph-man-link { display: flex; gap: 8px; align-items: center; } .ph-man-link input { flex: 1; min-width: 0; }
 
 /* Purchase and condition: folded away, quiet until opened. */
-.ph-buy { border: 1px solid var(--line, #262b3a); border-radius: 0.6rem; padding: 0.5rem 0.8rem; display: grid; gap: 0.6rem; }
-.ph-buy > summary { cursor: pointer; color: var(--muted, #8a90a2); font-size: 0.9em; }
-.ph-buy[open] > summary { margin-bottom: 0.2rem; }
-.ph-buy-inc { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
-.ph-buy-inc .check { display: inline-flex; align-items: center; gap: 0.4rem; }
-.ph-buy-inc .check input { width: auto; }
+/* collector fields (public/collect.js): used by the Digital and Physical forms and details */
+.req { color: var(--accent, #f5a524); font-weight: 700; }
+.gs-group { border: 1px solid var(--line, #262b3a); border-radius: 0.6rem; padding: 0.6rem 0.8rem 0.8rem; margin: 0; display: grid; gap: 0.7143rem; min-width: 0; }
+.gs-group > legend { padding: 0 0.35rem; font-weight: 600; font-size: 0.95em; }
+.gs-group .field-row { align-items: start; }
+.gs-amount { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; }
+.gs-amount > .select { width: auto; }
+.field > span.gs-amount { font-size: 1rem; color: inherit; }
+.gs-choice > .hidden, .gs-group > .hidden, .field-row.hidden { display: none; }
+.gs-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.35rem 0.8rem; }
+.field .gs-checks .check { display: flex; align-items: center; gap: 0.4rem; }
+.field .gs-checks .check input { width: auto; flex: none; }
+.gs-dlc { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; gap: 0.5rem; }
+.gs-dlc li { display: flex; gap: 0.6rem; justify-content: space-between; align-items: center; flex-wrap: wrap; border: 1px solid var(--line, #262b3a); border-radius: 0.5rem; padding: 0.5rem 0.7rem; }
+.gs-dlc-info { color: var(--muted, #8a90a2); font-size: 0.88em; }
+.gs-dlc-actions { display: flex; gap: 0.4rem; }
+#dg-dlc-form:not(:empty) { margin-top: 0.6rem; }
+@media (max-width: 480px) { .gs-group .field-row { grid-template-columns: 1fr; } }
 
 /* The plastic of a case takes the colour that platform's real cases have: Xbox and Xbox 360 green, Xbox One black with a green edge, PlayStation 4 blue, PlayStation 5 white, Wii and Wii U white, Switch red (the rest stay dark). */
 .ph-case[data-plat="xbox"] .ph-case-back, .ph-case[data-plat="xbox"] .ph-case-inside { background: #0f3d12; box-shadow: inset 0 0 0 3px #2f9a35, inset 0 0 0 4px rgba(255,255,255,.14); }
@@ -265,3 +277,28 @@ html[data-theme="light"] body.ui-modern .ph-row { background: #ffffff; box-shado
 .ph-case[data-plat="ps5"] .ph-case-back, .ph-case[data-plat="ps5"] .ph-case-inside, .ph-case[data-plat="wii"] .ph-case-back, .ph-case[data-plat="wii"] .ph-case-inside, .ph-case[data-plat="wiiu"] .ph-case-back, .ph-case[data-plat="wiiu"] .ph-case-inside { background: #eceff3; box-shadow: inset 0 0 0 3px #c7ced9, inset 0 0 0 4px rgba(0,0,0,.08); }
 .ph-case[data-plat="ps5"] .ph-tray, .ph-case[data-plat="wii"] .ph-tray, .ph-case[data-plat="wiiu"] .ph-tray { background: radial-gradient(circle at 50% 50%, #dfe4ea 0 22%, #d2d9e2 23% 100%); }
 .ph-case[data-plat="switch"] .ph-case-back, .ph-case[data-plat="switch"] .ph-case-inside, .ph-case[data-plat="switch2"] .ph-case-back, .ph-case[data-plat="switch2"] .ph-case-inside { background: #b3121f; box-shadow: inset 0 0 0 3px #e2394a, inset 0 0 0 4px rgba(255,255,255,.16); }
+
+/* Tools > Add My Games: what importing does, the column guide and the preview's checks */
+.imp-does { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.7rem; margin: 0 0 0.9rem; }
+.imp-does > div { border: 1px solid var(--line, #262b3a); border-radius: 0.6rem; padding: 0.6rem 0.8rem; }
+.imp-does ul { margin: 0.35rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; font-size: 0.9em; }
+.imp-table-wrap { overflow-x: auto; margin: 0 0 0.6rem; }
+.imp-table { border-collapse: collapse; width: 100%; font-size: 0.88em; }
+.imp-table th, .imp-table td { text-align: left; vertical-align: top; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--line, #262b3a); }
+.imp-table td:first-child { width: 14rem; }
+#dgc-digital-help, #dgc-physical-help { margin-bottom: 0.9rem; }
+.imp-cols { margin-top: 0.4rem; }
+.imp-sec { margin-top: 0.5rem; }
+.imp-sec > summary { cursor: pointer; font-weight: 600; }
+.imp-sec ul { margin: 0.35rem 0 0; padding-left: 1.2rem; max-height: 18rem; overflow: auto; }
+.imp-dates { border: 1px solid var(--line, #262b3a); border-radius: 0.6rem; padding: 0.6rem 0.8rem; margin-bottom: 0.8rem; max-width: 34rem; }
+.imp-dates.warn { border-color: var(--accent, #f5a524); }
+.imp-dates .hint { margin: 0.4rem 0 0; }
+.imp-nothing { font-weight: 600; }
+/* the Country question and panel */
+.cty-rows { display: grid; gap: 0.7rem; max-width: 34rem; }
+.cty-suggest { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9em; }
+.cty-suggest input { width: auto; }
+.cty-ask { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; padding: 1rem; }
+.cty-ask > div { background: var(--panel, #151823); border: 1px solid var(--line, #262b3a); border-radius: 0.8rem; padding: 1.1rem 1.2rem; width: min(36rem, 100%); max-height: 90vh; overflow: auto; }
+.cty-actions { display: flex; gap: 0.5rem; margin-top: 0.9rem; }

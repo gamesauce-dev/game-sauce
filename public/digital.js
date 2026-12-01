@@ -8,7 +8,8 @@ import { orderStores, orderConsoles } from './platform-order.js';
 import { landChips } from './chip-motion.js';
 import { thumb } from './thumb.js';
 import { t } from './i18n.js';
-import { importLine } from './csvsplit.js';
+import { importReport } from './csvsplit.js';
+import { loadLocale, purchaseFields, wireCollect, formBody, purchaseRows, money, showDate, rememberCurrency, label } from './collect.js';
 import { useLogos, familyLogoHtml, platformLogoHtml, chipFace } from './chip-face.js';   // platform logos instead of chips, when chosen
 import { familyLabel, platformBadge, platformChip } from './platform-names.js';
 
@@ -32,6 +33,7 @@ const DG_STORE = {
 const DG_PLATFORM = {
   ps2: { store: 'playstation', label: 'PlayStation 2', short: 'PS2', lib: 'ps2' },   ps3: { store: 'playstation', label: 'PlayStation 3', short: 'PS3', lib: 'ps3' }, ps4: { store: 'playstation', label: 'PlayStation 4', short: 'PS4', lib: 'ps4' },
   ps5: { store: 'playstation', label: 'PlayStation 5', short: 'PS5', lib: 'ps5' },
+  psp: { store: 'playstation', label: 'PSP', short: 'PSP', lib: 'psp' }, psvita: { store: 'playstation', label: 'PS Vita', short: 'VITA', lib: 'psvita' },
   switch2: { store: 'nintendo', label: 'Nintendo Switch 2', short: 'SWITCH 2', lib: 'switch2' }, switch: { store: 'nintendo', label: 'Nintendo Switch', short: 'SWITCH', lib: 'switch' },
   wii: { store: 'nintendo', label: 'Nintendo Wii', short: 'WII', lib: 'wii' }, wiiu: { store: 'nintendo', label: 'Nintendo Wii U', short: 'WII U', lib: 'wiiu' },
   '3ds': { store: 'nintendo', label: 'Nintendo 3DS', short: '3DS', lib: '3ds' }, ds: { store: 'nintendo', label: 'Nintendo DS', short: 'DS', lib: 'nds' },
@@ -75,6 +77,7 @@ export function initDigital(c) {
   // Select mode: pick tiles, or Select all under the current filters, and delete them together (console games; Steam's come from Steam).
   attachBulk({
     view, grid: $('#dg-grid'), tile: '.dg-card', barAfter: $('#dg-bar'), toggleSel: '[data-bulk-toggle]', ctx, noun: 'game', where: 'your Digital library',
+    alsoGoes: 'The DLC and purchase details you recorded for them are deleted too.',
     keyOf: (t) => dgKey(t.dataset.dgStoreOf, t.dataset.dgApp),
     allKeys: () => dgIds(),
     deletable: (keys) => keys.filter((k) => !k.startsWith('steam:')),   // a Steam game comes from Steam: it can be favourited or hidden, not deleted
@@ -377,9 +380,11 @@ export async function openDigitalDetail(store, appId) {
   let r;
   try { r = await ctx.api(gameUrl(store, appId)); }
   catch (err) { if (myOpen !== ctx.state.detailToken) return; ctx.toast(err.message, true); return ctx.closeDrawer(); }
+  await loadLocale(ctx);
   if (myOpen !== ctx.state.detailToken) return;
-  if (store === 'steam') return renderSteamDetail(r.game, r.details, appId);
-  return renderConsoleDetail(r.game, r.details, store, appId, r.custom);
+  if (store === 'steam') renderSteamDetail(r.game, r.details, appId, r.purchase);
+  else renderConsoleDetail(r.game, r.details, store, appId, r.custom, r.purchase, r.dlc);
+  mountRecord(r.game, store, String(appId), r.purchase || {}, r.dlc || []);
 }
 
 const markHandlers = (g, store, appId) => $$('[data-dgd]', $('#drawer-body')).forEach((b) => b.addEventListener('click', async () => {
@@ -391,7 +396,7 @@ const markHandlers = (g, store, appId) => $$('[data-dgd]', $('#drawer-body')).fo
 
 /* The details window for a Steam game: the library's window, trimmed to what applies (favourite, hide, play switch, a store link). There is nothing to
  * match or edit: the details come from Steam's public store page and are cached on the server. */
-function renderSteamDetail(g, d, appId) {
+function renderSteamDetail(g, d, appId, bought) {
   const I = ctx.ICON;
   const when = g.last_played ? new Date(g.last_played * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
   const rows = [
@@ -405,7 +410,8 @@ function renderSteamDetail(g, d, appId) {
     ['Metacritic', d?.metacritic ? `${d.metacritic} / 100` : '—'],
     ['Store price', d?.price ? esc(d.price) : '—'],
     ['Runs on', d?.platforms?.length ? esc(d.platforms.map((p) => ({ windows: 'Windows', mac: 'Mac', linux: 'Linux' })[p] || p).join(', ')) : '—'],
-    ['Steam app ID', `<span class="mono">${esc(g.app_id)}</span>`]
+    ['Steam app ID', `<span class="mono">${esc(g.app_id)}</span>`],
+    ...purchaseRows(bought || {})
   ];
   const pills = (d?.genres || []).length ? `<div class="genre-pills" aria-label="Genres">${d.genres.map((x) => `<span class="genre-pill">${esc(x)}</span>`).join('')}</div>` : '';
   $('#drawer-body').innerHTML = `
@@ -428,14 +434,15 @@ function renderSteamDetail(g, d, appId) {
     ${d?.description ? `<p class="detail-desc">${esc(d.description)}</p>` : `<p class="hint">Steam has no store page for this game (it may be delisted or an add-on), so only your own details are shown.</p>`}
     ${d?.screenshots?.length ? `<div class="section-label">Screenshots</div><div class="media-strip">${d.screenshots.map((u) => `<a href="${esc(u)}" target="_blank" rel="noreferrer"><img loading="lazy" src="${esc(u)}" alt="" onerror="this.parentElement.remove()" /></a>`).join('')}</div>` : ''}
     <div class="section-label">Details</div>
-    <dl class="meta-table">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+    <dl class="meta-table">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <div id="dg-record"></div>`;
   markHandlers(g, 'steam', appId);
 }
 
 /* The details window for a console game: the same window as Steam's, with what applies to a game brought in from a CSV or added by hand. There is no play
  * button. The details and cover come from the Library's metadata providers; match it by hand under Identify, or correct anything under Edit (those are your own
  * corrections: nobody else's list changes). Remove takes it out of your list. */
-function renderConsoleDetail(g, d, store, appId, custom) {
+function renderConsoleDetail(g, d, store, appId, custom, bought, dlc = []) {
   const I = ctx.ICON, st = badgeOf({ ...g, store });
   const list = (a) => (Array.isArray(a) ? a.join(', ') : '');
   const rows = [
@@ -446,7 +453,8 @@ function renderConsoleDetail(g, d, store, appId, custom) {
     ['Released', d?.release ? esc(d.release) : '—'],
     ['Genre', d?.genres?.length ? esc(d.genres.join(', ')) : '—'],
     ['Rating', d?.rating != null ? `${esc(String(d.rating))} / 5` : '—'],
-    ['Details from', d?.source ? esc(d.source) : '—']
+    ['Details from', d?.source ? esc(d.source) : '—'],
+    ...purchaseRows(bought || {})
   ];
   const pills = (d?.genres || []).length ? `<div class="genre-pills" aria-label="Genres">${d.genres.map((x) => `<span class="genre-pill">${esc(x)}</span>`).join('')}</div>` : '';
   $('#drawer-body').innerHTML = `
@@ -480,6 +488,7 @@ function renderConsoleDetail(g, d, store, appId, custom) {
 
     <div class="section-label">Details</div>
     <dl class="meta-table">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <div id="dg-record"></div>
 
     <div class="section-label">Edit</div>
     <form class="edit-form" id="dg-edit">
@@ -527,7 +536,8 @@ function renderConsoleDetail(g, d, store, appId, custom) {
     try { await ctx.api(`${gameUrl(store, appId)}/match`, { method: 'DELETE' }); ctx.toast('Your match and edits are cleared'); await refreshAll(); } catch (err) { ctx.toast(err.message, true); }
   });
   $('[data-dgremove]', body)?.addEventListener('click', async () => {
-    const ok = await ctx.confirmDialog({ title: `Remove ${g.name}?`, body: 'It is taken out of your Digital list. Importing your CSV again brings it back.', okLabel: 'Remove', danger: true });
+    const recorded = dlc.length || purchaseRows(bought || {}).length;
+    const ok = await ctx.confirmDialog({ title: `Remove ${g.name}?`, body: t(recorded ? 'It is taken out of your Digital list, and the DLC and purchase details you recorded for it are deleted. A CSV import brings back only what the file holds.' : 'It is taken out of your Digital list. Importing your CSV again brings it back.'), okLabel: 'Remove', danger: true });
     if (!ok) return;
     try { await ctx.api(gameUrl(store, appId), { method: 'DELETE' }); }
     catch (err) { ctx.toast(err.message, true); return; }
@@ -555,35 +565,101 @@ const consoleOptions = () => orderStores(['nintendo', 'playstation', 'xbox'].map
 
 let lastAdd = { platform: '', country: '' };   // kept while the form stays open (pinned, or "Add another"), forgotten when it closes
 
-function openAdd() {
+async function openAdd() {
+  await loadLocale(ctx);
   if ($('#drawer')?.classList.contains('hidden') || !$('#dg-add')) lastAdd = { platform: '', country: '' };
   openShell(true); $('#drawer-nav')?.classList.add('hidden');
   const first = lastAdd.platform || (dg.picked.length === 1 && dg.picked[0].startsWith('p:') ? dg.picked[0].slice(2) : '');
   $('#drawer-body').innerHTML = `
     <h2 class="detail-title">Add a game to your Digital Library</h2>
     <p class="hint">For PlayStation, Nintendo and Xbox games you own as downloads. Steam games come from Steam (set that up under Tools → Steam), so they are not added by hand. Details and a cover are looked up afterwards, and you can match the game by hand if they are wrong.</p>
+    <p class="hint"><b class="req">*</b> <span>must be filled in. Everything else is optional and can be added later.</span></p>
     <form class="edit-form" id="dg-add">
-      <label class="field"><span>Title</span><input name="title" required autocomplete="off" /></label>
-      <div class="field-row">
-        <label class="field"><span>Platform</span>${comboHtml({ options: consoleOptions(), selected: first, placeholder: 'Type to find a platform…' })}</label>
-        <label class="field"><span>Store country (optional)</span><input name="country" placeholder="Australia or AU" value="${esc(lastAdd.country)}" /></label>
-      </div>
+      <label class="field">${label('Game Title', true)}<input name="title" required autocomplete="off" /></label>
+      <label class="field">${label('Platform', true)}${comboHtml({ options: consoleOptions(), selected: first, placeholder: 'Type to find a platform…' })}</label>
+      <label class="field">${label('DLC Title')}<input name="dlc_title" maxlength="200" autocomplete="off" aria-describedby="dg-dlc-help" /></label>
+      <p class="hint" id="dg-dlc-help" style="margin:-0.4rem 0 0">Only for downloadable content. Leave it empty to add the game itself. With a DLC title, the DLC is listed inside that game's details (the game is added too if it is not in your list).</p>
+      <fieldset class="gs-group"><legend id="dg-buy-title">Purchase details for this game</legend>${purchaseFields(ctx, { bought_from: lastAdd.bought_from, bought_on: lastAdd.bought_on })}</fieldset>
+      <label class="field"><span>Store country (optional)</span><input name="country" placeholder="Australia or AU" value="${esc(lastAdd.country)}" /></label>
       <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">Add to Digital Library</button><button class="btn" type="button" id="dg-add-more" title="Add this game and keep the form open">Add another</button></div>
     </form>`;
   const form = $('#dg-add');
   wireCombo(form, 'platform', consoleOptions(), 'console');
+  wireCollect(ctx, form);
+  form.elements.dlc_title.addEventListener('input', (e) => { $('#dg-buy-title').textContent = t(e.target.value.trim() ? 'Purchase details for this DLC' : 'Purchase details for this game'); });
   const submit = async (again) => {
-    const body = Object.fromEntries(new FormData(form).entries());
-    try { await ctx.api('/digital/games', { method: 'POST', body: JSON.stringify(body) }); } catch (err) { ctx.toast(err.message, true); return; }
-    ctx.toast(`Added “${body.title}”`);
-    lastAdd = { platform: body.platform || '', country: body.country || '' };
+    const body = formBody(form);
+    if (body.price_paid) rememberCurrency(ctx, body.price_currency);
+    let r;
+    try { r = await ctx.api('/digital/games', { method: 'POST', body: JSON.stringify(body) }); } catch (err) { ctx.toast(err.message, true); return; }
+    ctx.toast(r.dlc_added ? (r.game_added ? t('Added “{game}” with its DLC.', { game: r.name }) : t('DLC added to “{game}”.', { game: r.name })) : `Added “${body.title}”`);
+    lastAdd = { platform: body.platform || '', country: body.country || '', bought_from: body.bought_from || '', bought_on: body.bought_on || '' };
     await loadDigital(true);
-    if (again || ctx.pinned()) { form.title.value = ''; form.title.focus(); }
+    if (again || ctx.pinned()) openAdd();
     else { lastAdd = { platform: '', country: '' }; ctx.closeDrawer(); }
   };
   form.addEventListener('submit', (e) => { e.preventDefault(); submit(false); });
   $('#dg-add-more').onclick = () => { if (form.reportValidity()) submit(true); };
   form.title.focus();
+}
+
+/* ───────────── what you paid, and DLC (in a game's details) ───────────── */
+
+/** The DLC list and the purchase form, in the details window of any Digital game. DLC is only ever shown here. */
+function mountRecord(g, store, appId, bought, dlc) {
+  const host = $('#dg-record');
+  if (!host) return;
+  const url = gameUrl(store, appId);
+  const line = (x) => purchaseRows(x).map(([k, v]) => `<span><span>${k}</span>: ${v}</span>`).join(' · ') || '<span class="note">No purchase details</span>';
+  host.innerHTML = `
+    <div class="section-label">DLC</div>
+    ${dlc.length ? `<ul class="gs-dlc">${dlc.map((x) => `<li data-dlc="${x.id}"><div><b translate="no">${esc(x.title)}</b><div class="gs-dlc-info">${line(x)}</div></div>
+      <span class="gs-dlc-actions"><button type="button" class="btn btn-sm" data-dlc-edit>Edit</button><button type="button" class="btn btn-sm btn-ghost" data-dlc-remove>Remove</button></span></li>`).join('')}</ul>` : '<p class="hint" style="margin:0">No DLC recorded for this game.</p>'}
+    <button type="button" class="btn btn-sm" id="dg-dlc-new">Add DLC</button>
+    <div id="dg-dlc-form"></div>
+    <div class="section-label">Your purchase</div>
+    <form class="edit-form" id="dg-buy">
+      ${purchaseFields(ctx, bought)}
+      <button class="btn btn-primary" type="submit">Save purchase</button>
+    </form>`;
+  const reopen = async () => { await afterChange(); await openDigitalDetail(store, appId); };
+  const buy = $('#dg-buy', host);
+  wireCollect(ctx, buy);
+  buy.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = formBody(buy);
+    if (body.price_paid) rememberCurrency(ctx, body.price_currency);
+    try { await ctx.api(`${url}/purchase`, { method: 'PUT', body: JSON.stringify(body) }); ctx.toast('Saved'); await reopen(); } catch (err) { ctx.toast(err.message, true); }
+  });
+  // One DLC form at a time: for a new DLC, or the one being edited.
+  const openForm = (x) => {
+    const slot = $('#dg-dlc-form', host);
+    slot.innerHTML = `<form class="edit-form gs-group" id="dg-dlc-edit">
+      <label class="field">${label('DLC Title', true)}<input name="title" required maxlength="200" value="${esc(x?.title || '')}" autocomplete="off" /></label>
+      ${purchaseFields(ctx, x || {})}
+      <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">Save DLC</button><button type="button" class="btn" data-dlc-cancel>Cancel</button></div></form>`;
+    const form = $('#dg-dlc-edit', slot);
+    wireCollect(ctx, form);
+    $('[data-dlc-cancel]', form).onclick = () => { slot.innerHTML = ''; };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = formBody(form);
+      if (body.price_paid) rememberCurrency(ctx, body.price_currency);
+      try { await ctx.api(x ? `${url}/dlc/${x.id}` : `${url}/dlc`, { method: x ? 'PATCH' : 'POST', body: JSON.stringify(body) }); ctx.toast('Saved'); await reopen(); } catch (err) { ctx.toast(err.message, true); }
+    });
+    form.title.focus();
+    form.scrollIntoView({ block: 'nearest' });
+  };
+  $('#dg-dlc-new', host).onclick = () => openForm(null);
+  $$('[data-dlc]', host).forEach((li) => {
+    const x = dlc.find((d) => String(d.id) === li.dataset.dlc);
+    $('[data-dlc-edit]', li).onclick = () => openForm(x);
+    $('[data-dlc-remove]', li).onclick = async () => {
+      const ok = await ctx.confirmDialog({ title: t('Remove this DLC?'), body: t('“{title}” and its purchase details are deleted from {game}.', { title: x.title, game: g.name }), okLabel: t('Remove'), danger: true });
+      if (!ok) return;
+      try { await ctx.api(`${url}/dlc/${x.id}`, { method: 'DELETE' }); ctx.toast('DLC removed'); await reopen(); } catch (err) { ctx.toast(err.message, true); }
+    };
+  });
 }
 
 /** One line telling what an import did (or would do). */
@@ -597,9 +673,10 @@ export function importSummary(r) {
   const note = (count, text) => (count ? t(text, { count: n(count) }) : '');
   const notes = [
     note(r.physical_on, 'Marked as owned on disc or cartridge: {count}.'), note(r.physical_off, 'Marked digital only: {count}.'),
+    r.dlc ? t(r.applied ? 'DLC in the file: {count}. Added: {added}.' : 'DLC in the file: {count}. Would be added: {added}.', { count: n(r.dlc), added: n(r.dlc_added) }) : '',
     note(r.duplicates, 'Repeated rows counted once: {count}.'), note(r.skipped, 'Rows skipped: {count}.')];
   return [...what, ...notes].filter(Boolean).join(' ')
-    + (r.problems?.length ? '<br>' + r.problems.map((p) => esc(importLine(p))).join('<br>') : '')
+    + importReport(r)
     + (r.applied && r.details_job?.running ? `<br>${t('Details and covers are being looked up now. Games: {count}.', { count: n(r.details_job.total) })} ${t('They appear here as they are found.')}` : '');
 }
 

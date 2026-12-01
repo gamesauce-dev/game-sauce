@@ -10,7 +10,8 @@ import { platformBadge, platformChip, familyName, familyLabel } from './platform
 import { landChips } from './chip-motion.js';
 import { thumb } from './thumb.js';
 import { t } from './i18n.js';
-import { importLine } from './csvsplit.js';
+import { loadLocale, copyFields, wireCollect, formBody, purchaseRows, conditionText, money, showDate, rememberCurrency, label } from './collect.js';
+import { importReport } from './csvsplit.js';
 import { useLogos, familyLogoHtml, platformLogoHtml, chipFace } from './chip-face.js';   // platform logos instead of chips, when chosen
 import { drawPage, mountViewer, pdfReady } from './pdfview.js';
 import { attachBulk } from './bulk.js';
@@ -739,11 +740,12 @@ export async function openDetail(id) {
   let g;
   try { g = await ctx.api(`/physical/games/${id}`); }
   catch (err) { if (myOpen !== ctx.state.detailToken) return; ctx.toast(err.message, true); return ctx.closeDrawer(); }
+  await loadLocale(ctx);
   if (myOpen !== ctx.state.detailToken) return;
   const col = hex(g.platform_accent, accentOf(g.platform));
   const rows = [
     ['Platform', esc(g.platform_name)],
-    ['Region', g.region ? esc(g.region) : '—'],
+    ...copyRows(g),
     ['Released', esc(g.release_year || '—')],
     ['Developer', g.developer ? esc(g.developer) : '—'],
     ['Publisher', g.publisher ? esc(g.publisher) : '—'],
@@ -752,7 +754,8 @@ export async function openDetail(id) {
     ['Rating', g.rating != null ? `${esc(g.rating)} / 5` : '—'],
     ['Details from', g.matched ? esc(g.meta_source) : 'not matched yet'],
     ['Notes', g.notes ? esc(g.notes) : '—'],
-    ...purchaseRows(g)
+    ...purchaseRows(g),
+    ...(g.value_estimate != null ? [['Estimated Value', esc(money(g.value_estimate, g.value_currency))]] : [])
   ];
   const I = ctx.ICON;
   $('#drawer-body').innerHTML = `
@@ -788,11 +791,10 @@ ${manualBlock(g)}
 
     <div class="section-label">Edit</div>
     <form class="edit-form" id="ph-edit">
-      <label class="field"><span>Title</span><input name="title" value="${esc(g.title)}" /></label>
-      <div class="field-row">
-        <label class="field"><span>Platform</span><select name="platform" class="select">${platformSelect(g.platform)}</select></label>
-        <label class="field"><span>Region</span><input name="region" value="${esc(g.region || '')}" placeholder="PAL, NTSC-U, JP…" /></label>
-      </div>
+      <label class="field">${label('Game Title', true)}<input name="title" required value="${esc(g.title)}" /></label>
+      <label class="field">${label('Platform', true)}<select name="platform" class="select">${platformSelect(g.platform)}</select></label>
+      ${copyFields(ctx, g)}
+      <label class="field"><span>Notes</span><input name="notes" maxlength="1000" value="${esc(g.notes || '')}" /></label>
       <div class="field-row">
         <label class="field"><span>Developer</span><input name="developer" value="${esc(g.developer || '')}" /></label>
         <label class="field"><span>Publisher</span><input name="publisher" value="${esc(g.publisher || '')}" /></label>
@@ -805,13 +807,11 @@ ${manualBlock(g)}
         <label class="field"><span>Players</span><input name="players" type="number" min="1" max="16" value="${esc(g.players || '')}" /></label>
         <label class="field"><span>Rating (0–5)</span><input name="rating" type="number" min="0" max="5" step="0.1" value="${esc(g.rating ?? '')}" /></label>
       </div>
-      <label class="field"><span>Notes (edition, where it is kept)</span><input name="notes" value="${esc(g.notes || '')}" /></label>
-      ${purchaseFields(g)}
       <label class="field"><span>Description</span><textarea name="description" rows="4">${esc(g.description || '')}</textarea></label>
       <button class="btn btn-primary" type="submit">Save</button>
     </form>`;
   bindDetail(g);
-  fillSellers($('#drawer-body'));
+  wireCollect(ctx, $('#ph-edit'));
 }
 
 function bindDetail(g) {
@@ -854,11 +854,9 @@ function bindDetail(g) {
   };
   $('#ph-edit', body).addEventListener('submit', async (e) => {
     e.preventDefault();
-    const out = {};
-    for (const [k, v] of new FormData(e.target).entries()) out[k] = ['release_year', 'players', 'rating'].includes(k) ? (v === '' ? null : Number(v)) : v;
-    for (const k of INCLUDE_KEYS) delete out[k];
-    Object.assign(out, includesOf(e.target));
-    if (out.price_paid !== '' && out.price_currency) rememberCurrency(out.price_currency);
+    const out = formBody(e.target);
+    for (const k of ['release_year', 'players', 'rating']) if (out[k] !== undefined) out[k] = out[k] === '' ? null : Number(out[k]);
+    if (out.price_paid) rememberCurrency(ctx, out.price_currency);
     try { await ctx.api(`/physical/games/${id}`, { method: 'PATCH', body: JSON.stringify(out) }); ctx.toast('Saved'); await refreshAll(); } catch (err) { ctx.toast(err.message, true); }
   });
 
@@ -962,104 +960,68 @@ export function openManual(g) {
 /* ───────────── add a game / import a CSV (both in the details window) ───────────── */
 
 // What was last typed in the add form, kept for as long as the form stays open (pinned, or "Add another") and forgotten when it closes.
-let lastAdd = { platform: '', region: '' };
+let lastAdd = { platform: '', region: '', medium: '', bought_from: '', bought_on: '' };
+const freshAdd = () => ({ platform: '', region: '', medium: '', bought_from: '', bought_on: '' });
 
-function openAdd() {
-  if ($('#drawer')?.classList.contains('hidden') || !$('#ph-add')) lastAdd = { platform: '', region: '' };   // opened afresh: start clean
+async function openAdd() {
+  await loadLocale(ctx);
+  if ($('#drawer')?.classList.contains('hidden') || !$('#ph-add')) lastAdd = freshAdd();   // opened afresh: start clean
   ctx.state.openRomId = null; ctx.state.openDigital = null; ctx.state.openPhysical = 0; S.openId = null; ctx.state.detailToken = (ctx.state.detailToken || 0) + 1;
   openShell(); $('#drawer-nav')?.classList.add('hidden');
   const first = lastAdd.platform || (S.picked.length === 1 ? S.picked[0] : '');
   $('#drawer-body').innerHTML = `
     <h2 class="detail-title">Add a game to your shelf</h2>
     <p class="hint">Type the title as it is on the box. Details and a cover are looked up for you afterwards, and you can match it by hand if they are wrong.</p>
+    <p class="hint"><b class="req">*</b> <span>must be filled in. Everything else is optional and can be added later.</span></p>
     <form class="edit-form" id="ph-add">
-      <label class="field"><span>Title</span><input name="title" required autocomplete="off" /></label>
-      <div class="field-row">
-        <label class="field"><span>Platform</span>${comboHtml({ options: platformOptions(), selected: first, placeholder: 'Type to find a platform…' })}</label>
-        <label class="field"><span>Region (optional)</span><input name="region" placeholder="PAL, NTSC-U, JP…" value="${esc(lastAdd.region)}" /></label>
-      </div>
-      <label class="field"><span>Notes (optional)</span><input name="notes" placeholder="Edition, where it is kept…" /></label>
-      ${purchaseFields({})}
+      <label class="field">${label('Game Title', true)}<input name="title" required autocomplete="off" /></label>
+      <label class="field">${label('Platform', true)}${comboHtml({ options: platformOptions(), selected: first, placeholder: 'Type to find a platform…' })}</label>
+      ${copyFields(ctx, { region: lastAdd.region, bought_from: lastAdd.bought_from, bought_on: lastAdd.bought_on }, { medium: lastAdd.medium })}
+      <label class="field"><span>Notes</span><input name="notes" maxlength="1000" /></label>
       <p class="hint" style="margin:0">An Xbox One or Series disc is only added to your Digital library if you switch on the disc to digital icon in the game's details.</p>
       <div style="display:flex;gap:8px"><button class="btn btn-primary" type="submit">Add to shelf</button><button class="btn" type="button" id="ph-add-more" title="Add this game and keep the form open">Add another</button></div>
     </form>`;
   const form = $('#ph-add');
   wireCombo(form, 'platform', platformOptions());
+  wireCollect(ctx, form);
   const submit = async (again) => {
-    const body = Object.fromEntries(new FormData(form).entries());
-    for (const k of INCLUDE_KEYS) delete body[k];
-    Object.assign(body, includesOf(form));
-    if (body.price_paid) rememberCurrency(body.price_currency); else { delete body.price_paid; delete body.price_currency; }
-    try { await ctx.api('/physical/games', { method: 'POST', body: JSON.stringify(body) }); } catch (err) { ctx.toast(err.message, true); return; }
+    const body = formBody(form);
+    if (body.price_paid) rememberCurrency(ctx, body.price_currency);
+    const send = (extra) => ctx.api('/physical/games', { method: 'POST', body: JSON.stringify({ ...body, ...extra }) });
+    try { await send(); }
+    catch (err) {
+      if (err.code !== 'copy_exists') { ctx.toast(err.message, true); return; }
+      const ok = await ctx.confirmDialog({ title: t('Add another copy?'), body: t('You already have this game on your shelf, with the same region, edition, medium and catalog number.'), okLabel: t('Add another copy') });
+      if (!ok) return;
+      try { await send({ another_copy: true }); } catch (e2) { ctx.toast(e2.message, true); return; }
+    }
     ctx.toast(`Added “${body.title}”`);
-    lastAdd = { platform: body.platform || '', region: body.region || '' };   // the next game is usually the same platform and region
+    lastAdd = { platform: body.platform || '', region: body.region || '', medium: body.medium || '', bought_from: body.bought_from || '', bought_on: body.bought_on || '' };   // the next game usually shares these
     await load(true);
-    if (again || ctx.pinned()) { form.title.value = ''; form.notes.value = ''; form.price_paid.value = ''; form.title.focus(); }   // pinned: the window stays, ready for the next one
-    else { lastAdd = { platform: '', region: '' }; ctx.closeDrawer(); }
+    // Pinned or "Add another": the window stays, ready for the next one. What belongs to one copy is cleared.
+    if (again || ctx.pinned()) { openAdd(); }
+    else { lastAdd = freshAdd(); ctx.closeDrawer(); }
   };
   form.addEventListener('submit', (e) => { e.preventDefault(); submit(false); });
   $('#ph-add-more').onclick = () => { if (form.reportValidity()) submit(true); };
   form.title.focus();
-  fillSellers(form);
 }
 
-/* ───────────── purchase and condition (all optional, kept quiet) ───────────── */
+/* ───────────── what is recorded about a copy ───────────── */
 
-const CONDITIONS = ['sealed', 'mint', 'good', 'fair', 'poor'];
-const CURRENCIES = ['GBP', 'USD', 'EUR', 'JPY', 'CAD', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'CNY', 'KRW', 'INR', 'BRL', 'MXN'];
-const INCLUDE_KEYS = ['inc_box', 'inc_manual', 'inc_media', 'inc_inserts'];
-const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
-const money = (v, cur) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(v); } catch { return `${v} ${cur}`; } };
-
-/** The rows the details table gets for a game: only what has been recorded, so a game with nothing recorded shows nothing extra. */
-function purchaseRows(g) {
-  const rows = [];
-  if (g.price_paid != null) rows.push(['Paid', esc(money(g.price_paid, g.price_currency || 'GBP'))]);
-  if (g.bought_from) rows.push(['Bought from', esc(g.bought_from)]);
-  if (g.bought_on) rows.push(['Bought on', esc(g.bought_on)]);
-  if (g.condition) rows.push(['Condition', esc(cap(g.condition))]);
-  const has = [g.inc_box === 1 && 'Box', g.inc_manual === 1 && 'Manual', g.inc_media === 1 && (isCart(g.platform) ? 'Cartridge' : 'Disc'), g.inc_inserts === 1 && 'Inserts'].filter(Boolean);
-  if (g.complete != null) rows.push(['Comes with', g.complete ? 'Complete in box' : (has.length ? esc(has.map((w) => t(w)).join(', ')) : 'Nothing')]);
+/** The rows the details table gets for a copy: only what has been recorded, so a game with nothing recorded shows nothing extra. */
+function copyRows(g) {
+  const rows = [['Region', g.region ? esc(g.region) : '—']];
+  const add = (name, v) => { if (v) rows.push([name, esc(v)]); };
+  add('Edition', g.edition ? t(g.edition) : ''); add('Catalog Number', g.catalog_number); add('Medium', g.medium ? t(g.medium) : 'Not recorded');
+  add('Completeness', g.completeness ? t(g.completeness) : ''); add('Grading Company', g.grading_company); add('Score', g.grading_score);
+  add('Condition', g.condition ? conditionText(g.condition) : ''); add('Required Hardware', g.required_hardware); add('Storage Location', g.storage_location);
+  // The "comes with" ticks an earlier version recorded: kept, and shown as they were.
+  if (g.complete != null) {
+    const has = [g.inc_box === 1 && 'Box', g.inc_manual === 1 && 'Manual', g.inc_media === 1 && (isCart(g.platform) ? 'Cartridge' : 'Disc'), g.inc_inserts === 1 && 'Inserts'].filter(Boolean);
+    rows.push(['Comes with', g.complete ? 'Complete in box' : (has.length ? esc(has.map((w) => t(w)).join(', ')) : 'Nothing')]);
+  }
   return rows;
-}
-
-/** The optional price, shop, date, condition and what-comes-with-it fields, folded away until wanted (open when the game already has some). */
-function purchaseFields(g) {
-  const cur = g.price_currency || ctx.state.prefs?.price_currency || 'GBP';
-  const open = g.price_paid != null || g.bought_from || g.bought_on || g.condition || g.complete != null;
-  const chk = (name, label, v) => `<label class="check"><input type="checkbox" name="${name}" value="1"${v === 1 ? ' checked' : ''} /> <span>${label}</span></label>`;
-  return `<details class="ph-buy"${open ? ' open' : ''}>
-    <summary>Purchase and condition (optional)</summary>
-    <div class="field-row">
-      <label class="field"><span>Price paid</span><input name="price_paid" type="number" min="0" max="1000000" step="0.01" value="${g.price_paid ?? ''}" /></label>
-      <label class="field"><span>Currency</span><select name="price_currency" class="select">${CURRENCIES.map((c) => `<option${c === cur ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
-    </div>
-    <div class="field-row">
-      <label class="field"><span>Bought from</span><input name="bought_from" list="ph-sellers" maxlength="100" placeholder="Shop, seller, car boot…" value="${esc(g.bought_from || '')}" autocomplete="off" /></label>
-      <label class="field"><span>Date bought</span><input name="bought_on" type="date" value="${esc(g.bought_on || '')}" /></label>
-    </div>
-    <label class="field"><span>Condition</span><select name="condition" class="select"><option value="">Not recorded</option>${CONDITIONS.map((c) => `<option value="${c}"${g.condition === c ? ' selected' : ''}>${cap(c)}</option>`).join('')}</select></label>
-    <div class="field"><span>Comes with</span><div class="ph-buy-inc">${chk('inc_box', 'Box', g.inc_box)}${chk('inc_manual', 'Manual', g.inc_manual)}${chk('inc_media', 'Disc or cartridge', g.inc_media)}${chk('inc_inserts', 'Inserts', g.inc_inserts)}</div></div>
-    <datalist id="ph-sellers"></datalist>
-  </details>`;
-}
-
-/** What comes with the game, from the four boxes: all four are recorded when any is ticked (an unticked one then means it is missing); none ticked = not recorded. */
-function includesOf(form) {
-  const any = INCLUDE_KEYS.some((k) => form.elements[k]?.checked);
-  return Object.fromEntries(INCLUDE_KEYS.map((k) => [k, any ? (form.elements[k].checked ? 1 : 0) : null]));
-}
-
-/** The currency last used becomes the default next time. */
-function rememberCurrency(code) {
-  if (!code || ctx.state.prefs?.price_currency === code) return;
-  (ctx.state.prefs ||= {}).price_currency = code;
-  ctx.api('/prefs/price_currency', { method: 'PUT', body: JSON.stringify({ value: code }) }).catch(() => {});
-}
-
-/** Suggest the shops and sellers already used. */
-async function fillSellers(root) {
-  try { const r = await ctx.api('/physical/sellers'); const dl = $('#ph-sellers', root); if (dl) dl.innerHTML = (r.sellers || []).map((n) => `<option value="${esc(n)}"></option>`).join(''); } catch { /* suggestions are a nicety */ }
 }
 
 /** One line telling what an import did (or would do), shared with Settings › CSV tools. */
@@ -1073,8 +1035,8 @@ export function importSummary(r, platformName = (s) => s) {
   const note = (count, text) => (count ? t(text, { count: n(count) }) : '');
   const notes = [
     note(r.digital_on, r.applied ? 'Xbox discs also in Digital: {count}.' : 'Xbox discs that would also go to Digital: {count}.'), note(r.digital_off, 'Kept out of Digital: {count}.'),
-    note(r.duplicates, 'Repeated rows counted once: {count}.'), note(r.skipped, 'Rows skipped: {count}.')];
+    note(r.identical, 'Rows identical to another row (each is its own copy): {count}.'), note(r.skipped, 'Rows skipped: {count}.')];
   return [...what, ...notes].filter(Boolean).join(' ')
-    + (r.problems?.length ? '<br>' + r.problems.map((p) => esc(importLine(p))).join('<br>') : '')
+    + importReport(r, platformName)
     + (r.applied && r.match_job?.running ? `<br>${t('Details and covers are being looked up now. Games: {count}.', { count: n(r.match_job.total) })} ${t('Open the Physical page to watch them arrive.')}` : '');
 }

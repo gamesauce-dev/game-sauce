@@ -8,6 +8,7 @@ import { flagThemeVideos } from '../lib/themevideos.js';
 import { titleWithinLimits } from '../lib/visibility.js';
 import { fillAfterLookup } from '../lib/assets.js';
 import { CONSOLE_STORES, isConsoleStore, importConsoleCsv, removeConsoleGame, renameConsoleGame, libSlug, getConsoleDetails, consoleCoverPath, hasOwnConsoleCover, setConsoleCover, removeConsoleCover, storeUrl, countryFor, platformLabel, startDetailsJob, detailsJobStatus, addConsoleGame, consoleDetailsFor, editConsoleGame, applyConsoleMatch, clearConsoleMatch, lookupConsoleAgain } from '../lib/consoles.js';
+import { setPurchase, purchaseOf, dlcOf, addDlc, editDlc, removeDlc } from '../lib/digitalcollect.js';
 import { bucketOf, getDetails, describeAccount, saveAccount, removeAccount, syncSteam, listGames, countGames, forgetMissingConsoleCovers, countStores, setMark, parseSteamId, looksLikeKey } from '../lib/steam.js';
 import { sendImage } from '../lib/webp.js';
 import { pickedCandidate } from '../lib/safefetch.js';
@@ -53,7 +54,7 @@ router.get('/games', (req, res) => {
   res.json({ items, total: items.length, total_hours: Math.round(items.reduce((s, g) => s + g.minutes, 0) / 6) / 10, letters });
 });
 
-// One console game added by hand (Steam games come from Steam and cannot be added): { platform, title, country? }.
+// One console game added by hand (Steam games come from Steam and cannot be added): { platform, title, country?, dlc_title?, price_paid?, price_currency?, bought_on?, bought_from? }.
 router.post('/games', (req, res) => {
   try { res.status(201).json(addConsoleGame(me(req), req.body || {})); }
   catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; }
@@ -79,6 +80,9 @@ router.put('/games/:store/:appId/mark', (req, res) => {
   catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; }
 });
 
+// What the person recorded about a game: what they paid, and its DLC.
+const collected = (req, store, appId) => ({ purchase: purchaseOf(me(req), store, appId), dlc: dlcOf(me(req), store, appId) });
+
 // One game's own entry (hours, marks) plus Steam's public store details (cached; may be null when Steam has no page for it).
 router.get('/games/:store/:appId', async (req, res, next) => {
   const store = String(req.params.store);
@@ -94,15 +98,26 @@ router.get('/games/:store/:appId', async (req, res, next) => {
       const { details, custom } = consoleDetailsFor(me(req), store, game.app_id, shared);
       // The cover may have arrived just now: list it again so the window gets its address.
       const fresh = details ? listGames(me(req), { store, hidden: 'show' }).find((g) => g.app_id === game.app_id) || game : game;
-      return res.json({ game: { ...fresh, ...extra }, details, custom });
+      return res.json({ game: { ...fresh, ...extra }, details, custom, ...collected(req, store, game.app_id) });
     } catch (err) { return next(err); }
   }
   if (store !== 'steam') return res.status(400).json({ error: 'Unknown store' });
   const game = listGames(me(req), { store: 'steam', hidden: 'show' }).find((g) => g.app_id === String(req.params.appId));
   if (!game) return res.status(404).json({ error: 'That game is not in your list' });
-  try { res.json({ game, details: await getDetails(game.app_id) }); }
-  catch (err) { if (err.status) return res.status(err.status).json({ error: err.message, game }); next(err); }
+  try { res.json({ game, details: await getDetails(game.app_id), ...collected(req, 'steam', game.app_id) }); }
+  catch (err) { if (err.status) return res.status(err.status).json({ error: err.message, game, ...collected(req, 'steam', game.app_id) }); next(err); }
 });
+
+// What was paid for a game, and its DLC. Every Digital game has these, Steam's too: they are the person's own record and are kept apart from the list.
+const record = (work) => (req, res) => {
+  const { store, appId } = req.params;
+  if (!knownStore(store)) return res.status(400).json({ error: 'Unknown store' });
+  try { res.json(work(req, store, appId)); } catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; }
+};
+router.put('/games/:store/:appId/purchase', record((req, store, appId) => ({ purchase: setPurchase(me(req), store, appId, req.body || {}) })));
+router.post('/games/:store/:appId/dlc', record((req, store, appId) => ({ dlc: addDlc(me(req), store, appId, req.body || {}) })));
+router.patch('/games/:store/:appId/dlc/:dlcId', record((req, store, appId) => ({ dlc: editDlc(me(req), store, appId, req.params.dlcId, req.body || {}) })));
+router.delete('/games/:store/:appId/dlc/:dlcId', record((req, store, appId) => ({ dlc: removeDlc(me(req), store, appId, req.params.dlcId) })));
 
 // Edit a console game's details by hand, take a match picked in the identify search, clear it again, or ask the providers about it once more.
 // All of it is this person's own; a Steam game's details come from Steam's store page and are not edited here.
@@ -153,11 +168,12 @@ router.get('/cover/:store/:appId', (req, res) => {
   sendImage(req, res, file);
 });
 
-// Console games from a CSV (Platform, Game, Country) into the signed-in person's own list.
-// { csv: text, apply?: boolean, replace?: boolean }. Without apply nothing is saved: the answer is the preview.
+// Games and DLC from a CSV (src/lib/digitalimport.js) into the signed-in person's own list.
+// { csv: text, apply?, replace?, overwrite?, date_order?, confirm_removals? }. Without apply nothing is saved: the answer is the preview.
 router.post('/consoles/import', (req, res) => {
   try {
-    const r = importConsoleCsv(me(req), req.body?.csv, { apply: req.body?.apply === true, replace: req.body?.replace === true });
+    const b = req.body || {};
+    const r = importConsoleCsv(me(req), b.csv, { apply: b.apply === true, replace: b.replace === true, overwrite: b.overwrite === true, date_order: b.date_order, confirm_removals: b.confirm_removals === true });
     if (r.applied) req.auditDetail = { added: r.added, updated: r.updated, removed: r.removed };
     res.json({ ...r, details_job: detailsJobStatus() });
   } catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; }

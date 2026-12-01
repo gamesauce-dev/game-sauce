@@ -66,6 +66,7 @@ export const ROUTES = {
     'POST /launcher/sync-token',
     'GET /launcher/download',
     'PUT /prefs/:key',
+    'GET /locale',
     'POST /roms/bulk/hide',
     'GET /roms/:id/download',
     'POST /roms/:id/launch',
@@ -82,6 +83,10 @@ export const ROUTES = {
     'POST /digital/games/bulk-delete',
     'GET /digital/games',
     'POST /digital/games',
+    'PUT /digital/games/:store/:appId/purchase',
+    'POST /digital/games/:store/:appId/dlc',
+    'PATCH /digital/games/:store/:appId/dlc/:dlcId',
+    'DELETE /digital/games/:store/:appId/dlc/:dlcId',
     'POST /digital/games/bulk-mark',
     'PUT /digital/games/:store/:appId/mark',
     'GET /digital/games/:store/:appId',
@@ -159,6 +164,8 @@ export const ROUTES = {
   // Editing one Library game (PATCH /roms/:id, its cover, POST /metadata/:id/refresh and /apply) is listed under admin: an account in no group is
   // refused there. A member whose groups allow editing gets through too: tests/restrictions.test.js.
   admin: [
+    'PUT /locale',
+    'DELETE /locale/question',
     'GET /art/fill-job',
     'GET /groups',
     'POST /groups',

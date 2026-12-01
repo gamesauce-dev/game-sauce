@@ -20,7 +20,9 @@ import savesRouter from './routes/saves.js';
 import collectionsRouter from './routes/collections.js';
 import digitalRouter from './routes/digital.js';
 import physicalRouter from './routes/physical.js';
-import { CURRENCIES } from './lib/physical.js';
+import { CURRENCIES, countryList, localeSettings, saveLocale, askCountry, markNewInstall, dismissCountryQuestion } from './lib/country.js';
+import { SYSTEMS, BOARDS } from './lib/ratingscale.js';
+import { ratingSystem } from './lib/ratings.js';
 import artRouter from './routes/art.js';
 import messagesRouter from './routes/messages.js';
 import videosRouter from './routes/videos.js';
@@ -677,6 +679,19 @@ export function createApp() {
     res.end();
   });
 
+  // The Country setting and the starting points it supplies (src/lib/country.js). Everyone's screens read it; only the admin changes it.
+  api.get('/locale', (req, res) => {
+    const out = localeSettings();
+    if (req.user.role === 'admin') Object.assign(out, { countries: countryList(), system: ratingSystem(), systems: BOARDS.map((id) => ({ id, name: SYSTEMS[id].name })), ask: askCountry() });
+    res.json(out);
+  });
+  api.put('/locale', requireAdmin, (req, res) => {
+    try { saveLocale(req.body || {}); } catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; }
+    req.auditDetail = { country: localeSettings().country, currency: localeSettings().currency, date_order: localeSettings().date_order, classification: ratingSystem() };
+    res.json({ ...localeSettings(), system: ratingSystem() });
+  });
+  api.delete('/locale/question', requireAdmin, (req, res) => { dismissCountryQuestion(); res.json({ ask: false }); });
+
   // Per-user preferences (whitelisted keys only). Scoped to the signed-in user.
   const PREF_KEYS = { identify_provider: ['thegamesdb', 'igdb', 'launchbox'], ui_mode: ['classic', 'modern'], name_style: ['short', 'long'], chip_style: ['chips', 'logos'], bs_theme: ['xbox360', 'ps3', 'wii'], bs_xmb_art: ['logo', 'screenshot', 'box'], bs_xmb_colour: ['blue', 'brown', 'green', 'violet', 'red', 'teal', 'gold'], bs_start: ['on', 'off'], chip_plate: ['on'], lang: ['auto', ...LANGS.map((l) => l.code)], price_currency: CURRENCIES };
   api.get('/prefs', (req, res) => {
@@ -753,6 +768,7 @@ export function createApp() {
 /** Async setup that must finish before the server listens. */
 export async function prepareApp() {
   const admin = await bootstrapAdmin();
+  if (admin) markNewInstall();   // a brand new install: the admin is asked for the Country once
   // A new install has its video folder from the start (storage/videos, apart from the pictures and manuals), with the note in it.
   // It creates nothing when an admin has chosen another folder, or when videos are on record there: a drive that is away is never stood in for.
   prepareVideoFolder();

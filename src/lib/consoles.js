@@ -5,7 +5,8 @@
 import fs from 'node:fs';
 import db from '../db.js';
 import { enrich, cacheMedia } from './providers.js';
-import { parseCsv } from './namecsv.js';
+import { cleanText, parsePurchase } from './purchase.js';
+import { dlcKey, insertDlc, writePurchase, moveCollected, forgetCollected } from './digitalcollect.js';
 import { decodeEntities } from './metadata.js';
 import { saveCover, dropCustomCover } from './storage.js';
 import { sniffImage, MAX_COVER_BYTES } from './coverzip.js';
@@ -27,6 +28,8 @@ export const CONSOLE_PLATFORMS = {
   ps3: { store: 'playstation', label: 'PlayStation 3', badge: 'PS3', meta: ['ps3'] },
   ps4: { store: 'playstation', label: 'PlayStation 4', badge: 'PS4', meta: ['ps4', 'ps5'] },
   ps5: { store: 'playstation', label: 'PlayStation 5', badge: 'PS5', meta: ['ps5', 'ps4'] },
+  psp: { store: 'playstation', label: 'PSP', badge: 'PSP', meta: ['psp'] },
+  psvita: { store: 'playstation', label: 'PS Vita', badge: 'VITA', meta: ['psvita'] },
   switch2: { store: 'nintendo', label: 'Nintendo Switch 2', badge: 'SWITCH 2', meta: ['switch2', 'switch'] },
   switch: { store: 'nintendo', label: 'Nintendo Switch', badge: 'SWITCH', meta: ['switch', 'switch2'] },
   wii: { store: 'nintendo', label: 'Nintendo Wii', badge: 'WII', meta: ['wii'] },
@@ -58,6 +61,8 @@ export function platformFor(platformName) {
   const is = (platform) => ({ store: CONSOLE_PLATFORMS[platform].store, platform });
   const ps = /^(?:ps|playstation|psn)([2345])(?:pro|slim)?$/.exec(s);
   if (ps) return is('ps' + ps[1]);
+  if (/^(?:psp|pspgo|playstationportable)$/.test(s)) return is('psp');
+  if (/^(?:psvita|vita|psv|playstationvita)$/.test(s)) return is('psvita');
   if (/^(?:switch2|ns2)/.test(s)) return is('switch2');
   if (/^(?:switch|ns)(?:lite|oled)?$/.test(s)) return is('switch');
   if (s === 'wiiu') return is('wiiu');
@@ -116,119 +121,41 @@ export function storeUrl(store, title, country) {
   return null;   // Nintendo's shops have no search address that works the same for every country
 }
 
-/* ───────── CSV import ───────── */
+/* ───────── CSV import: src/lib/digitalimport.js ───────── */
 
-const HEADER = {
-  platform: ['platform', 'platformname', 'console', 'system'],
-  title: ['game', 'gametitle', 'title', 'gamename', 'name'],
-  country: ['country', 'countryofsourcestore', 'countryofstore', 'storecountry', 'sourcestorecountry', 'region', 'store'],
-  media: ['media', 'physical', 'physicalcopy', 'format', 'copy']
-};
-/** The fourth column: DISC or CART (also "cartridge", "physical", "yes") switches the tile's disc / cartridge icon on; "digital", "no" or "-" switches it off; empty leaves it as it is. */
-function mediaFor(v) {
-  const s = squash(v);
-  if (!s) return null;
-  if (['disc', 'disk', 'cart', 'cartridge', 'physical', 'yes', 'y', 'true', '1'].includes(s)) return true;
-  if (['digital', 'none', 'no', 'n', 'false', '0'].includes(s)) return false;
-  return undefined;
-}
+export { importConsoleCsv } from './digitalimport.js';
+export { digitalHolds } from './digitalcollect.js';
+/** The platform names a CSV may use, as the messages list them. */
+export const PLATFORM_NAMES_HELP = 'PS3, PS4, PS5, PSP, PS Vita, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One or Xbox Series X|S';
 
 /**
- * Read a console CSV (columns: Platform, Game, Country and optionally Media (DISC or CART); the header row is required, the order is not; the older names Platform Name, Game Title and Country of Source Store still work).
- * With apply: false nothing is saved and the answer says what would happen. With replace: true, games already in the person's list
- * for a platform that appears in the file are removed when the file no longer lists them; platforms not in the file are left alone.
+ * Add one console game by hand: a title, a console (an id such as ps5 or a name such as "PS5"), optionally the country of the store, and what was paid.
+ * With a DLC title it is the DLC that is being recorded: a game already listed gains the DLC; otherwise the game is added with it, and what was paid
+ * belongs to the DLC. Everything is checked before anything is saved.
  */
-export function importConsoleCsv(userId, csvText, { apply = false, replace = false } = {}) {
-  const rows = parseCsv(String(csvText || ''));
-  if (!rows.length) throw Object.assign(new Error('The file is empty.'), { status: 400 });
-  const head = rows[0].map(squash);
-  const col = Object.fromEntries(Object.entries(HEADER).map(([k, names]) => [k, names.map((n) => head.indexOf(n)).find((i) => i >= 0) ?? -1]));
-  if (col.platform < 0 || col.title < 0) {
-    throw Object.assign(new Error('The first row must name the columns: Platform, Game, Country (the country is optional).'), { status: 400 });
-  }
-  const seen = new Map();   // "store\napp_id" → row
-  const problems = []; let skipped = 0, duplicates = 0;
-  rows.slice(1).forEach((r, i) => {
-    const line = i + 2;
-    const title = decodeEntities(String(r[col.title] || '').trim()).slice(0, 200);
-    const platform = String(r[col.platform] || '').trim();
-    const pf = platformFor(platform), store = pf?.store || null;
-    if (!title) { skipped++; if (problems.length < 10) problems.push({ line, reason: 'No game title' }); return; }
-    if (!store) { skipped++; if (problems.length < 10) problems.push({ line, reason: platform ? `Unknown platform "${platform.slice(0, 40)}" (use PS3, PS4, PS5, Switch 2, Switch, Wii, Wii U, 3DS, DS, Xbox, Xbox 360, Xbox One or Xbox Series X|S)` : 'No platform' }); return; }
-    const slug = appIdFor(title);
-    if (!slug) { skipped++; if (problems.length < 10) problems.push({ line, reason: `The title "${title.slice(0, 40)}" has no letters or digits` }); return; }
-    // A game is filed per console, so the same title on the PS4 and the PS5 (or the 360 and the One) is two games.
-    const appId = `${slug}-${pf.platform}`;
-    const key = store + '\n' + appId;
-    if (seen.has(key)) { duplicates++; return; }
-    const c = col.country >= 0 ? countryFor(r[col.country]) : null;
-    const media = col.media >= 0 ? mediaFor(r[col.media]) : null;
-    if (media === undefined && problems.length < 10) problems.push({ line, reason: `Media "${String(r[col.media]).trim().slice(0, 20)}" not understood (use DISC or CART); left as it is` });
-    seen.set(key, { store, app_id: appId, slug, name: title, platform: pf.platform, country: c ? (c.code || c.name) : null, physical: typeof media === 'boolean' ? media : null });
-  });
-
-  const games = [...seen.values()];
-  const stores = [...new Set(games.map((g) => g.store))];
-  const existing = new Map(db.prepare(`SELECT store, app_id, name, country, platform FROM digital_games WHERE user_id = ? AND store IN (${CONSOLE_LIST.map(() => '?').join(',')})`)
-    .all(userId, ...CONSOLE_LIST).map((g) => [g.store + '\n' + g.app_id, g]));
-  // Games imported before the consoles were told apart (Xbox ones) have no console and a plain id: the first game of that title in the file takes
-  // such a row over (keeping its id, so its marks and cover stay), instead of adding a second copy.
-  const kept = new Set();
-  for (const g of games) {
-    if (g.platform && !existing.has(g.store + '\n' + g.app_id)) {
-      const old = existing.get(g.store + '\n' + g.slug);
-      if (old && !old.platform && !kept.has(g.store + '\n' + g.slug)) g.app_id = g.slug;
-    }
-    kept.add(g.store + '\n' + g.app_id);
-  }
-  let added = 0, updated = 0, unchanged = 0;
-  for (const g of games) {
-    const had = existing.get(g.store + '\n' + g.app_id);
-    if (!had) added++;
-    else if (had.name !== g.name || (had.country || null) !== (g.country || null) || (had.platform || null) !== (g.platform || null)) updated++;
-    else unchanged++;
-  }
-  const removing = replace ? [...existing.values()].filter((g) => stores.includes(g.store) && !kept.has(g.store + '\n' + g.app_id)) : [];
-  const byStore = Object.fromEntries(CONSOLE_LIST.map((s) => [s, games.filter((g) => g.store === s).length]).filter(([, n]) => n));
-
-  if (apply) {
-    const ins = db.prepare(`INSERT INTO digital_games (user_id, store, app_id, name, country, platform) VALUES (?, ?, ?, ?, ?, ?)`);
-    const upd = db.prepare('UPDATE digital_games SET name = ?, country = ?, platform = ? WHERE user_id = ? AND store = ? AND app_id = ?');
-    const delGame = db.prepare('DELETE FROM digital_games WHERE user_id = ? AND store = ? AND app_id = ?');
-    const setPhysical = db.prepare(`INSERT INTO digital_marks (user_id, store, app_id, physical) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, store, app_id) DO UPDATE SET physical = excluded.physical`);
-    const delMark = db.prepare('DELETE FROM digital_marks WHERE user_id = ? AND store = ? AND app_id = ?');
-    const unlinkShelf = db.prepare('UPDATE physical_games SET digital_app_id = NULL, digital_made = 0 WHERE user_id = ? AND digital_app_id = ?');
-    db.transaction(() => {
-      for (const g of games) {
-        if (existing.has(g.store + '\n' + g.app_id)) upd.run(g.name, g.country, g.platform, userId, g.store, g.app_id);
-        else ins.run(userId, g.store, g.app_id, g.name, g.country, g.platform);
-      }
-      for (const g of games) if (g.physical !== null) setPhysical.run(userId, g.store, g.app_id, g.physical ? 1 : 0);
-      for (const g of removing) { delGame.run(userId, g.store, g.app_id); delMark.run(userId, g.store, g.app_id); unlinkShelf.run(userId, g.app_id); }
-    })();
-    startDetailsJob();
-  }
-  return {
-    applied: Boolean(apply), csv_rows: rows.length - 1, games: games.length, by_store: byStore,
-    added, updated, unchanged, removed: removing.length, duplicates, skipped, problems,
-    physical_on: games.filter((g) => g.physical === true).length, physical_off: games.filter((g) => g.physical === false).length,
-    sample: games.slice(0, 5).map((g) => ({ store: g.store, platform: g.platform, name: g.name, country: g.country }))
-  };
-}
-
-/** Add one console game by hand: a Library-style title, a console (an id such as ps5 or a name such as "PS5"), and optionally the country of the store. */
-export function addConsoleGame(userId, { platform, title, country = '' } = {}) {
+export function addConsoleGame(userId, { platform, title, country = '', dlc_title: dlcTitle = '', ...bought } = {}) {
   const pf = CONSOLE_PLATFORMS[platform] ? { store: CONSOLE_PLATFORMS[platform].store, platform } : platformFor(platform);
-  if (!pf) throw Object.assign(new Error('Choose a console from the list.'), { status: 400 });
+  if (!pf) throw Object.assign(new Error('Choose a platform from the list.'), { status: 400 });
   const name = decodeEntities(String(title || '').trim()).slice(0, 200);
   const slug = appIdFor(name);
   if (!slug) throw Object.assign(new Error('Type the game\'s title.'), { status: 400 });
+  const dlc = cleanText(dlcTitle, 200);
+  if (String(dlcTitle || '').trim() && !dlcKey(dlc)) throw Object.assign(new Error('Type the DLC\'s title.'), { status: 400 });
+  const values = parsePurchase(bought, userId, {});
   const appId = `${slug}-${pf.platform}`;
-  if (db.prepare('SELECT 1 FROM digital_games WHERE user_id = ? AND store = ? AND app_id = ?').get(userId, pf.store, appId)) throw Object.assign(new Error('That game is already in your Digital list for this console.'), { status: 409 });
-  const c = countryFor(country);
-  db.prepare('INSERT INTO digital_games (user_id, store, app_id, name, country, platform) VALUES (?, ?, ?, ?, ?, ?)').run(userId, pf.store, appId, name, c ? (c.code || c.name) : null, pf.platform);
-  startDetailsJob();
-  return { store: pf.store, app_id: appId, name, platform: pf.platform };
+  const had = db.prepare('SELECT name FROM digital_games WHERE user_id = ? AND store = ? AND app_id = ?').get(userId, pf.store, appId);
+  if (had && !dlc) throw Object.assign(new Error('That game is already in your Digital list for this console.'), { status: 409 });
+  db.transaction(() => {
+    if (!had) {
+      const c = countryFor(country);
+      db.prepare('INSERT INTO digital_games (user_id, store, app_id, name, country, platform) VALUES (?, ?, ?, ?, ?, ?)').run(userId, pf.store, appId, name, c ? (c.code || c.name) : null, pf.platform);
+      forgetCollected(userId, pf.store, appId);
+    }
+    if (dlc) insertDlc(userId, pf.store, appId, dlc, values);
+    else writePurchase(userId, pf.store, appId, values);
+  })();
+  if (!had) startDetailsJob();
+  return { store: pf.store, app_id: appId, name: had?.name || name, platform: pf.platform, game_added: !had, dlc_added: Boolean(dlc) };
 }
 
 /**
@@ -256,6 +183,7 @@ export function renameConsoleGame(userId, store, appId, { name, platform } = {})
     db.prepare('UPDATE digital_games SET store = ?, app_id = ?, name = ?, platform = ? WHERE user_id = ? AND store = ? AND app_id = ?').run(pf.store, newId, newName, pf.platform, userId, store, String(appId));
     if (!same) {
       for (const t of ['digital_marks', 'digital_user_meta']) db.prepare(`UPDATE ${t} SET store = ?, app_id = ? WHERE user_id = ? AND store = ? AND app_id = ?`).run(pf.store, newId, userId, store, String(appId));
+      moveCollected(userId, store, appId, pf.store, newId);
       if (pf.platform === cur.platform) db.prepare('UPDATE physical_games SET digital_app_id = ? WHERE user_id = ? AND digital_app_id = ?').run(newId, userId, String(appId));
       else db.prepare('UPDATE physical_games SET digital_app_id = NULL, digital_made = 0 WHERE user_id = ? AND digital_app_id = ?').run(userId, String(appId));
     }
@@ -267,12 +195,19 @@ export function renameConsoleGame(userId, store, appId, { name, platform } = {})
 /** Remove one console game from a person's list (its marks go too; the shared cached details stay for anyone else who owns it). */
 export function removeConsoleGame(userId, store, appId) {
   if (!isConsoleStore(store)) throw Object.assign(new Error('Only console games can be removed here.'), { status: 400 });
+  const found = removeConsoleRows(userId, store, appId);
+  db.prepare('DELETE FROM digital_user_meta WHERE user_id = ? AND store = ? AND app_id = ?').run(userId, store, String(appId));
+  if (!found) throw Object.assign(new Error('That game is not in your list'), { status: 404 });
+  return { removed: true };
+}
+
+/** A game's entry, its marks, what was paid and its DLC. Its own edits and cover are the caller's to decide (an import keeps them, for a game that comes back). */
+export function removeConsoleRows(userId, store, appId) {
   const r = db.prepare('DELETE FROM digital_games WHERE user_id = ? AND store = ? AND app_id = ?').run(userId, store, String(appId));
   db.prepare('DELETE FROM digital_marks WHERE user_id = ? AND store = ? AND app_id = ?').run(userId, store, String(appId));
-  db.prepare('DELETE FROM digital_user_meta WHERE user_id = ? AND store = ? AND app_id = ?').run(userId, store, String(appId));
+  forgetCollected(userId, store, appId);
   db.prepare('UPDATE physical_games SET digital_app_id = NULL, digital_made = 0 WHERE user_id = ? AND digital_app_id = ?').run(userId, String(appId));   // a disc on the shelf no longer has a counterpart
-  if (!r.changes) throw Object.assign(new Error('That game is not in your list'), { status: 404 });
-  return { removed: true };
+  return r.changes > 0;
 }
 
 /* ───────── details and covers ───────── */

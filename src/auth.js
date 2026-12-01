@@ -280,6 +280,8 @@ export function deleteUser(userId) {
   db.prepare('DELETE FROM digital_marks WHERE user_id = ?').run(userId);
   db.prepare('DELETE FROM digital_games WHERE user_id = ?').run(userId);
   db.prepare('DELETE FROM digital_accounts WHERE user_id = ?').run(userId);
+  db.prepare('DELETE FROM digital_purchases WHERE user_id = ?').run(userId);
+  db.prepare('DELETE FROM digital_dlc WHERE user_id = ?').run(userId);
   purgeManualFiles(userId);   // the manuals they uploaded
   purgeCustomCovers(userId);  // and the covers
   db.prepare('DELETE FROM physical_games WHERE user_id = ?').run(userId);

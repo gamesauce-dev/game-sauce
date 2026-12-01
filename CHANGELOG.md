@@ -4,6 +4,31 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+**Before updating, back up the database (Settings > Backups).** If you go back to an older version, restore that backup: older versions do not know about DLC or the new purchase details and will not protect them.
+
+### Added
+
+- **Collector details on the Physical shelf:** edition, catalog number, medium, completeness (with grading company and score), several conditions per copy, required hardware, storage location, purchase price, date and source, and estimated value with its own currency. Fixed lists where they help, with your own words for edition and condition. Details recorded earlier are carried over and nothing is removed.
+- **Purchase details and DLC in the Digital Library,** for every game, Steam games included. DLC shows inside its game's details only.
+- **PSP and PS Vita** in the Digital Library.
+- **Country and formats** (Settings > System setup): one Country supplies the currency for new prices, how dates are shown and the age rating classification, each of which can be changed. A new install asks once; an existing one changes only what you tick.
+- **Tools > Add My Games** has a column guide, blank CSV files to download, and a plain statement of what importing does and does not do. The preview shows which columns are read and ignored, how dates are read, every problem row, every saved value the file disagrees with and everything that would be removed.
+- CSV dates in day-month-year or month-day-year. When a file could be read either way you are asked.
+
+### Changed
+
+- **A CSV no longer replaces what you saved unless you ask it to.** Empty details are filled in; differences are listed and kept, unless you tick "Replace my saved values with the file's".
+- **Every row of a Physical CSV is a copy.** Copies are told apart by region, edition, medium and catalog number, and identical rows are separate copies.
+- A bad cell leaves out only that cell (it used to drop all of the row's purchase details), and every problem row is listed, not only ten.
+- Removing games through a CSV import shows what each one holds, and asks again when any has details of its own or rows were skipped.
+- "Digital (console games you own as downloads)" now reads "Digital (games you own as downloads)".
+- Once a system currency is set, choosing another for one price no longer becomes your default.
+
+### Fixed
+
+- **"Remove games no longer in the file" could remove games on consoles your Digital CSV did not list.** It removed by store: a file listing only PS5 games also removed your PS4 and PS3 games (and likewise within Nintendo and Xbox). It now removes only on the platforms the file lists.
+- **A second copy with a different note or edition was silently counted as a repeat** in a Physical CSV, although the guide said it was kept.
+
 ## [0.27.0] - 2026-12-01
 
 **Before updating, back up the database (Settings > Backups).** Videos added or moved from this version on are recorded in a way older versions do not understand: if you go back to an older version without restoring that backup, playing or hovering over a game can erase its video record. Backups do not include video files.

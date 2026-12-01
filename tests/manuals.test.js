@@ -104,7 +104,9 @@ test('CSV: a Manual column sets the links (web addresses only; a bad one is left
   const row = (t) => db.prepare('SELECT manual_link FROM physical_games WHERE title = ? AND user_id = ?').get(t, ids.madmin);
   assert.equal(row('Bloodborne CSV').manual_link, 'https://archive.org/m/bb'); assert.equal(row('Gran Turismo 4').manual_link, null); assert.equal(row('Uncharted').manual_link, null);
   // importing again with a new link for a game already there updates it; an empty cell never wipes one
-  const again = (await call('/api/physical/import', { method: 'POST', body: { csv: 'Platform,Game,Manual\nPS4,Bloodborne CSV,https://example.org/new\nPS3,Demon Souls,\n', apply: true } })).body;
+  const kept = (await call('/api/physical/import', { method: 'POST', body: { csv: 'Platform,Game,Manual\nPS4,Bloodborne CSV,https://example.org/new\n', apply: true } })).body;
+  assert.equal(kept.differing, 1); assert.equal(row('Bloodborne CSV').manual_link, 'https://archive.org/m/bb', 'a saved value is only replaced when asked');
+  const again = (await call('/api/physical/import', { method: 'POST', body: { csv: 'Platform,Game,Manual\nPS4,Bloodborne CSV,https://example.org/new\nPS3,Demon Souls,\n', apply: true, overwrite: true } })).body;
   assert.equal(again.updated, 1);
   assert.equal(row('Bloodborne CSV').manual_link, 'https://example.org/new');
   await call('/api/physical/import', { method: 'POST', body: { csv: 'Platform,Game,Manual\nPS4,Bloodborne CSV,\n', apply: true } });
@@ -129,7 +131,7 @@ test('the screens: a Manual section in the details window, the manual side of th
   assert.ok(js.includes("if (m.kind === 'link') { window.open(m.url, '_blank', 'noopener,noreferrer'); return; }"), 'a link opens in a new tab (the desktop app hands it to your browser)');
   assert.ok(js.includes('<iframe src="${esc(m.url)}"') && js.includes("e.key === 'Escape'"), 'a file opens in a viewer over the page: it needs your sign-in, which a separate browser would not have');
   assert.ok(js.includes('No manual for this game yet'), 'no manual: it says so');
-  assert.ok(read('public/index.html').includes('<code>Manual</code> (a web link to the game\'s manual)'), 'the CSV panel names the column');
+  assert.ok(read('public/index.html').includes('<code>Manual</code>') && read('public/index.html').includes('a web link to the game\'s manual'), 'the CSV panel names the column');
   assert.ok(css.includes('.ph-manview {') && css.includes('.ph-manual.has-manual'));
   for (const id of ['ph-man-open', 'ph-man-upload', 'ph-man-find', 'ph-man-remove', 'ph-man-save']) assert.ok(mj.includes(`'#${id}'`), `Modern gives ${id} an icon`);
 });

@@ -18,7 +18,7 @@ const router = express.Router();
 const manualUpload = multer({ storage: multer.memoryStorage(), limits: uploadLimits(MAX_MANUAL_BYTES) });
 const coverUpload = multer({ storage: multer.memoryStorage(), limits: uploadLimits(8 * 1024 * 1024) });
 const me = (req) => Number(req.user?.id ?? -1);
-const fail = (res, err) => { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; };
+const fail = (res, err) => { if (err.status) return res.status(err.status).json({ error: err.message, ...(typeof err.code === 'string' ? { code: err.code } : {}) }); throw err; };
 
 // Everything here is the signed-in person's own shelf: nobody (admins included) sees another member's list.
 router.get('/', (req, res) => {
@@ -177,10 +177,11 @@ router.get('/spine/:id', (req, res) => {
   sendImage(req, res, file);
 });
 
-// Games from a CSV (Platform, Game, Region, Notes, Year) onto the signed-in person's own shelf. Without apply nothing is saved: the answer is the preview.
+// Copies from a CSV (one row per copy: src/lib/physicalimport.js) onto the signed-in person's own shelf. Without apply nothing is saved: the answer is the preview.
 router.post('/import', (req, res) => {
   try {
-    const r = importPhysicalCsv(me(req), req.body?.csv, { apply: req.body?.apply === true, replace: req.body?.replace === true, digital: req.body?.digital === true });
+    const b = req.body || {};
+    const r = importPhysicalCsv(me(req), b.csv, { apply: b.apply === true, replace: b.replace === true, overwrite: b.overwrite === true, digital: b.digital === true, date_order: b.date_order, confirm_removals: b.confirm_removals === true });
     if (r.applied) req.auditDetail = { added: r.added, updated: r.updated, removed: r.removed };
     res.json({ ...r, match_job: matchJobStatus() });
   } catch (err) { fail(res, err); }
