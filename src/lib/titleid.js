@@ -27,6 +27,12 @@ export function titleIdentity(title) {
     .normalize('NFC');
 }
 
+/**
+ * What a file name or a title is matched on: its letters and numbers run together, in any script. "&" is left out, so for plain Latin letters this is
+ * what art import always compared. Empty when there is no letter or number, and an empty key must never match anything.
+ */
+export const matchKey = (text) => titleIdentity(String(text || '').replace(/&/g, ' ')).replace(/-/g, '');
+
 /** An id no title shares: what the old rule can still read, "~" (which it never wrote), and a fingerprint of the whole title. */
 function fingerprinted(title) {
   const print = crypto.createHash('sha256').update(titleIdentity(title)).digest('hex').slice(0, 12);

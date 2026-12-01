@@ -10,7 +10,7 @@ import { decodeEntities, sortTitle } from './metadata.js';
 import { platformFor, CONSOLE_PLATFORMS, countryFor, removeConsoleGame, startDetailsJob, digitalHolds } from './consoles.js';
 import { CURRENCIES, defaultCurrency, cleanText, purchaseSources } from './purchase.js';
 import { knownOs, readOs } from './pcos.js';
-import { titleIdentity, placeTitle } from './titleid.js';
+import { titleIdentity, placeTitle, matchKey } from './titleid.js';
 import { CONDITIONS, parseDetails, isComplete, baseKey, identityOf, knownRegion } from './physicalfields.js';
 import { saveManual, deleteManualFile, cleanManualLink, manualType } from './manuals.js';
 import { saveCover, dropCustomCover } from './storage.js';
@@ -395,7 +395,7 @@ export function setArtSharing(on) {
   db.prepare("INSERT INTO meta (key, value) VALUES ('share_art', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(on ? '1' : '0');
   return artSharing();
 }
-const artKey = (t) => squash(String(t || '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' '));
+const artKey = (t) => matchKey(String(t || '').normalize('NFKC').replace(/\([^)]*\)|\[[^\]]*\]/g, ' '));
 /** Fill the pictures a game is missing from another account's copy of the same game. Returns how many it filled. */
 export function reuseArt(userId, id) {
   if (!artSharing()) return 0;
@@ -404,6 +404,7 @@ export function reuseArt(userId, id) {
   const want = Object.entries(ART).filter(([kind, k]) => (kind === 'disc' || kind === 'back' ? isDiscPlatform(r.platform) : true) && !r[k.lock] && !(r[k.path] && fs.existsSync(r[k.path])));
   if (!want.length) return 0;
   const key = artKey(r.title);
+  if (!key) return 0;   // nothing to tell this game by
   const others = db.prepare('SELECT * FROM physical_games WHERE user_id <> ? AND platform = ? AND (cover_path IS NOT NULL OR spine_path IS NOT NULL OR disc_path IS NOT NULL OR back_path IS NOT NULL)').all(userId, r.platform)
     .filter((o) => artKey(o.title) === key)
     .sort((a, b) => (String(b.region || '') === String(r.region || '')) - (String(a.region || '') === String(r.region || '')));   // the same region first

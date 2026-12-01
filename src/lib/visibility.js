@@ -12,7 +12,7 @@
 // Every query that decides which games somebody gets uses one of these helpers. tests/visibility-guard.test.js fails when one writes the
 // condition itself, and tests/visibility-rule.test.js puts a limit on a game and looks for it on every route.
 import db from '../db.js';
-import { titleKey } from './titlekey.js';
+import { titleKey, oldTitleKey } from './titlekey.js';
 import { ageLimitOf, hasBlocks, flushRecords } from './restrictions.js';
 
 const isAdmin = (user) => user?.role === 'admin';
@@ -119,8 +119,8 @@ function ruledOutTitles(within, slug) {
   if (!set) {
     set = new Set();
     for (const r of db.prepare(`SELECT r.title, r.long_title FROM roms r JOIN platforms p ON p.id = r.platform_id WHERE p.slug = ? AND NOT (${within})`).all(slug)) {
-      set.add(titleKey(r.title));
-      if (r.long_title) set.add(titleKey(r.long_title));
+      // the key a video is kept under now, and the one from before titles in any script were told apart: a video still on record there may be this game's
+      for (const t of [r.title, r.long_title]) if (t) for (const k of [titleKey(t), oldTitleKey(t)]) if (k) set.add(k);
     }
     titles.set(wanted, set);
   }

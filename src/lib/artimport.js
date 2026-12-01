@@ -28,6 +28,7 @@ import { setConsoleCover, CONSOLE_PLATFORMS } from './consoles.js';
 import { MAX_MANUAL_BYTES } from './manuals.js';
 import { MAX_COVER_BYTES, sniffImage } from './coverzip.js';
 import { titleKey as videoTitleKey } from './emumovies.js';
+import { matchKey } from './titleid.js';
 import { setRomFile } from './romfiles.js';
 import { visibleSql } from './visibility.js';
 import { saveCover, storageDir } from './storage.js';
@@ -79,7 +80,7 @@ export function setArtFolders(list) {
 
 const squash = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
 /** The key a title is matched on: letters and numbers only, with anything in brackets left out. */
-export const titleKey = (t) => squash(String(t || '').replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' '));
+export const titleKey = (t) => matchKey(String(t || '').normalize('NFKC').replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' '));
 
 /** Folder names (letters and numbers only, lower case) that say what kind of picture is inside. */
 const SIMPLE_KIND = {
@@ -241,9 +242,9 @@ function physicalGames(userId) {
  * A ROM's file name without its extension, as a matching key (letters and numbers only): ggx15 for ggx15.zip. Arcade sets (MAME, FBNeo, CPS, Atomiswave, Neo Geo...) are named by this
  * short name, and so are their pictures, videos and manuals (ggx15.png), while the game's title is "Guilty Gear X ver 1.5": a file that matches no title is tried against this.
  */
-function romStem(filename) { return squash(path.parse(String(filename || '')).name); }
+function romStem(filename) { return matchKey(path.parse(String(filename || '')).name); }
 /** The first word of a file name, up to the first space, dash, underscore, dot or bracket (ggx15 for ggx15-snap or ggx15_marquee): a second try, for pictures with a word added after the ROM name. */
-const firstWord = (t) => squash(String(t || '').split(/[\s\-_.(\[]/)[0]);
+const firstWord = (t) => matchKey(String(t || '').split(/[\s\-_.(\[]/)[0]);
 
 function romGames() {
   const rows = db.prepare('SELECT r.id, p.slug AS platform, r.title, r.region, r.cover_path, r.cover_locked, r.filename FROM roms r JOIN platforms p ON p.id = r.platform_id').all();
@@ -273,7 +274,7 @@ function planVideoImport(userId, scan, { replace = false, cut = '', admin = fals
   const mayReplace = replace && admin;   // videos are shared by everyone: only an admin's import changes one that is there
   const games = videoGames(userId, admin);
   const byKey = new Map();
-  for (const g of games) { const k = `${g.platform}\n${titleKey(g.title)}`; if (!byKey.has(k)) byKey.set(k, g); }
+  for (const g of games) { const t = titleKey(g.title), k = `${g.platform}\n${t}`; if (t && !byKey.has(k)) byKey.set(k, g); }   // nothing to compare matches nothing
   const byStem = new Map();   // the Library's ROMs by their file name (arcade pictures and videos are named like the ROM)
   for (const g of games) if (g.stem) { const k = `${g.platform}\n${g.stem}`; if (!byStem.has(k)) byStem.set(k, g); }
   const platCache = new Map(); const platOf = (name) => { if (!name) return null; if (!platCache.has(name)) platCache.set(name, resolvePlatform(name)); return platCache.get(name); };
@@ -287,7 +288,7 @@ function planVideoImport(userId, scan, { replace = false, cut = '', admin = fals
     const slug = names.map(platOf).find(Boolean) || null;
     if (!slug) { const nm = names.find(Boolean) || '(no folder)'; unknownPlatforms.set(nm, (unknownPlatforms.get(nm) || 0) + 1); continue; }
     candidates++;
-    const g = byKey.get(`${slug}\n${titleKey(cutTitle(e.title, cut))}`) || byStem.get(`${slug}\n${squash(cutTitle(e.title, cut))}`) || byStem.get(`${slug}\n${firstWord(cutTitle(e.title, cut))}`);
+    const g = byKey.get(`${slug}\n${titleKey(cutTitle(e.title, cut))}`) || byStem.get(`${slug}\n${matchKey(cutTitle(e.title, cut))}`) || byStem.get(`${slug}\n${firstWord(cutTitle(e.title, cut))}`);
     if (!g) { unmatchedTotal++; if (unmatched.length < 10) unmatched.push({ kind: vkind, platform: slug, title: e.title }); continue; }
     const key = videoTitleKey(g.title), id = `${slug}\n${key}`, rank = regionRank(g.region, e.fileRegion) * 100 + (e.n || 1);
     const cur = best.get(id);
@@ -355,7 +356,7 @@ function planPictures(userId, scan, { target = 'physical', replace = false, cut 
     : target === 'digital' ? digitalGames(userId) : target === 'rom' ? romGames() : physicalGames(userId);
   const slugOf = (g) => (listOf(g) === 'digital' ? g.lib : g.platform);
   const byKey = new Map();
-  for (const g of games) { const k = `${slugOf(g)}\n${titleKey(g.title)}`; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(g); }
+  for (const g of games) { const t = titleKey(g.title), k = `${slugOf(g)}\n${t}`; if (!t) continue; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(g); }
   const byStem = new Map();   // Library ROMs by their file name: a picture named like the ROM (ggx15.png for ggx15.zip) belongs to it, whatever the game's title
   if (target === 'rom' || target === 'all') for (const g of games) if (g.stem && listOf(g) === 'rom') { const k = `${g.platform}\n${g.stem}`; if (!byStem.has(k)) byStem.set(k, []); byStem.get(k).push(g); }
 
@@ -370,7 +371,7 @@ function planPictures(userId, scan, { target = 'physical', replace = false, cut 
     if (!slug) { const nm = e.platforms?.length ? (e.platforms[0] || '(no folder)') : e.platform; unknownPlatforms.set(nm, (unknownPlatforms.get(nm) || 0) + 1); continue; }
     if (e.kind === 'disc' && target !== 'rom' && target !== 'all' && !isDiscPlatform(slug)) continue;
     candidatesSeen[e.kind]++;
-    const byTitle = byKey.get(`${slug}\n${titleKey(cutTitle(e.title, cut))}`), byName = byStem.get(`${slug}\n${squash(cutTitle(e.title, cut))}`) || byStem.get(`${slug}\n${firstWord(cutTitle(e.title, cut))}`);
+    const byTitle = byKey.get(`${slug}\n${titleKey(cutTitle(e.title, cut))}`), byName = byStem.get(`${slug}\n${matchKey(cutTitle(e.title, cut))}`) || byStem.get(`${slug}\n${firstWord(cutTitle(e.title, cut))}`);
     const list = target === 'all' ? [...new Set([...(byTitle || []), ...(byName || [])])] : (byTitle || byName);   // 'all': a file can belong to a Library game by its file name and to a shelf game by its title
     if (!list || !list.length) { unmatchedTotal++; unmatchedPer[e.kind] = (unmatchedPer[e.kind] || 0) + 1; if (unmatchedPer[e.kind] <= 6) unmatched.push({ kind: e.kind, platform: slug, title: e.title }); continue; }   // a few of each kind, so every kind shows
     for (const g of list) for (const k of e.kind === 'wrap' ? ['cover', 'spine', 'back'] : [e.kind]) {   // a wrap gives all three

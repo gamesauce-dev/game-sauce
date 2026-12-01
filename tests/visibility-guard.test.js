@@ -44,7 +44,8 @@ const READS_ROMS = {
   'src/routes/dats.js': 'admin only', 'src/routes/metadata.js': 'admin only where it reads games', 'src/routes/sources.js': 'admin only',
   'src/routes/roms.js': 'members: lists use the rule, and every /:id route is checked before it runs',
   'src/routes/videos.js': 'checked with canSeeRom first',
-  'src/lib/restrictions.js': 'records of blocks and hidden games: no list of games is sent from here', 'src/routes/groups.js': 'admin only'
+  'src/lib/restrictions.js': 'records of blocks and hidden games: no list of games is sent from here', 'src/routes/groups.js': 'admin only',
+  'src/lib/titleupgrade.js': 'server job at startup: sends nothing to anybody'
 };
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []));

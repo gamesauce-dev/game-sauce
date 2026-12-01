@@ -218,7 +218,15 @@ export function setFolder(raw, artFolders = []) {
 /* ───────── putting a video in the folder ───────── */
 
 const fileSlug = (s) => String(s).replace(/[^a-z0-9_-]/gi, '_');
-const fileStem = (key) => String(key).replace(/ /g, '-').slice(0, 120);
+/** A file name made from a key: at most 120 characters, and short enough in bytes for Linux (255), which letters of other scripts reach sooner. */
+export function fileStem(key) {
+  let stem = '';
+  for (const c of String(key).replace(/ /g, '-')) {
+    if (stem.length + c.length > 120 || Buffer.byteLength(stem + c) > 180) break;
+    stem += c;
+  }
+  return stem;
+}
 
 export async function sha1Of(file) {
   const h = crypto.createHash('sha1');
