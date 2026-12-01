@@ -197,6 +197,35 @@ export function detectPlatform(filename) {
 
 export const PLATFORM_SLUGS = new Set(PLATFORMS.map((p) => p.slug));
 
+/* ───────── file types a scan accepts ───────── */
+
+/* A scan goes by each platform's list in Settings > Platforms. The lists used not to matter (a scan took any type any platform knew), so some leave out
+   types people's games really use. Those are added once, only to a list nobody has edited, where they show and can be taken out again. */
+const ARCHIVES = ['zip', '7z'];
+const DISC_PLAYLISTS = ['ps2', 'gamecube', 'wii', 'segacd', 'saturn', 'dreamcast', '3do', 'cdi', 'pcenginecd'];
+const RAW_DUMPS = ['genesis', 'mastersystem', 'atari2600', 'atari5200', 'jaguar'];
+const NO_ARCHIVES = new Set(['mame', 'other']);   // MAME is .zip only, which it lists
+/** Lists an earlier version came with, which are just as unedited. */
+const EARLIER_DEFAULTS = { xbox360: [['iso', 'god', 'xex', 'zar', 'xbla']] };
+
+export function addScanTypes(db) {
+  if (db.prepare("SELECT 1 FROM meta WHERE key = 'scan_types_added'").get()) return;
+  const sameList = (a, b) => a.size === b.length && b.every((x) => a.has(x));
+  const write = db.prepare('UPDATE platforms SET extensions = ? WHERE slug = ?');
+  db.transaction(() => {
+    for (const p of PLATFORMS) {
+      const row = db.prepare('SELECT extensions FROM platforms WHERE slug = ?').get(p.slug);
+      const have = new Set(String(row?.extensions || '').split(',').map((s) => s.trim()).filter(Boolean));
+      if (!have.size) continue;
+      const came = [[...new Set([...(p.extensions || []), ...(p.aliases || [])])], ...(EARLIER_DEFAULTS[p.slug] || [])];
+      if (!came.some((list) => sameList(have, list))) continue;
+      const add = [...(NO_ARCHIVES.has(p.slug) ? [] : ARCHIVES), ...(DISC_PLAYLISTS.includes(p.slug) ? ['m3u'] : []), ...(RAW_DUMPS.includes(p.slug) ? ['bin'] : [])];
+      write.run([...new Set([...have, ...add])].join(','), p.slug);
+    }
+    db.prepare("INSERT INTO meta (key, value) VALUES ('scan_types_added', '1')").run();
+  })();
+}
+
 /**
  * Make sure every built-in platform exists. A platform that is ALREADY in the database is left exactly as it is: an admin can edit
  * names, short names, families, colours, ids and extensions in Settings, and those edits must survive restarts and updates.

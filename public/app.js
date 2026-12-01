@@ -2205,6 +2205,13 @@ function makeFoldable(container, headSelector, scope, nameOf) {
 
 // What a scan also looked up, as its own sentence after the counts.
 const enrichedNote = (n) => (n ? ' ' + t('Enriched: {enriched}.', { enriched: n }) : '');
+/** What a scan left out because of its file type, by type (most first). */
+const unlistedNote = (r) => {
+  const all = r.unlisted || [];
+  if (!all.length) return '';
+  const list = all.slice(0, 8).map((x) => `${x.ext ? '.' + x.ext : t('no extension')} (${x.count.toLocaleString()})`).join(', ') + (all.length > 8 ? '…' : '');
+  return ' ' + t('Files left out because the platform does not list their type (Settings > Platforms): {list}.', { list });
+};
 
 async function loadSourcesNow() {
   const [{ items }, roots, plats] = await Promise.all([api('/sources'), api('/sources/roots'), api('/platforms')]);
@@ -2281,7 +2288,7 @@ async function loadSourcesNow() {
           method: 'POST',
           body: JSON.stringify({ enrich: true })
         });
-        toast(t('Added: {added}. Updated: {updated}. Missing: {missing}. Unchanged: {skipped}.', { added: r.added, updated: r.updated, missing: r.missing, skipped: r.skipped }) + enrichedNote(r.enriched));
+        toast(t('Added: {added}. Updated: {updated}. Missing: {missing}. Unchanged: {skipped}.', { added: r.added, updated: r.updated, missing: r.missing, skipped: r.skipped }) + enrichedNote(r.enriched) + unlistedNote(r));
         await Promise.all([loadSources(), loadPlatforms()]);
         loadLibrary();
       } catch (err) {
@@ -2314,7 +2321,7 @@ async function loadSourcesNow() {
         await loadSources();
         startScanPolling();
         const r = await api(`/sources/${id}/scan`, { method: 'POST', body: JSON.stringify({ enrich: true }) });
-        toast(t('Added: {added}. Unchanged: {skipped}.', { added: r.added, skipped: r.skipped }) + enrichedNote(r.enriched));
+        toast(t('Added: {added}. Unchanged: {skipped}.', { added: r.added, skipped: r.skipped }) + enrichedNote(r.enriched) + unlistedNote(r));
         await Promise.all([loadSources(), loadPlatforms()]);
         loadLibrary();
       } catch (err) { toast(err.message, true); loadSources(); }
@@ -2480,7 +2487,7 @@ $('#create-source').addEventListener('click', async () => {
       method: 'POST',
       body: JSON.stringify({ enrich: true })
     });
-    toast(t('ROMs found in {name}: {added}.', { name: created.name, added: r.added }) + enrichedNote(r.enriched));
+    toast(t('ROMs found in {name}: {added}.', { name: created.name, added: r.added }) + enrichedNote(r.enriched) + unlistedNote(r));
     await Promise.all([loadSources(), loadPlatforms()]);
     loadLibrary();
   } catch (err) {

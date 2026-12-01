@@ -166,6 +166,10 @@ Drives that vanish are flagged **missing**, not deleted. Reconnect and rescan; t
 
 ---
 
+### Which files a scan takes
+
+A scan goes by each platform's **file extensions** under **Settings → System setup → Platforms**. A source set to a platform takes that platform's types only. A source with no platform takes any type some platform lists. After a scan, the message says how many files were left out, by type; add a type to the platform's list and scan again to include them. Taking a type out of a list never removes, marks as missing or moves a game that is already in the library. **Add ROMs** is not limited by these lists, except that MAME takes `.zip` only.
+
 ## 7. Add ROMs (import copies)
 
 1. **Add ROMs →** choose the platform. It is required: many platforms share file types such as

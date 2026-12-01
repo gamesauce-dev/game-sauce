@@ -3163,5 +3163,7 @@
  "You already have this game on your shelf, with the same region, edition, medium and catalog number.": "Vous avez déjà ce jeu sur votre étagère, avec la même région, la même édition, le même support et le même numéro de catalogue.",
  "Your own words (separate several with ;)": "Vos mots (séparez-en plusieurs par ;)",
  "Your purchase": "Votre achat",
- "This sets the currency, how dates are shown and which age ratings are used. You can change it at any time under Settings > Country and formats.": "Ceci définit la devise, l'affichage des dates et la classification par âge utilisée. Vous pouvez le changer à tout moment dans Réglages > Pays et formats."
+ "This sets the currency, how dates are shown and which age ratings are used. You can change it at any time under Settings > Country and formats.": "Ceci définit la devise, l'affichage des dates et la classification par âge utilisée. Vous pouvez le changer à tout moment dans Réglages > Pays et formats.",
+ "no extension": "sans extension",
+ "Files left out because the platform does not list their type (Settings > Platforms): {list}.": "Fichiers ignorés car la plateforme ne liste pas leur type (Réglages > Plateformes) : {list}."
 }

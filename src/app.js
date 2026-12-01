@@ -14,7 +14,7 @@ import db from './db.js';
 // Side-effect import: forward-compatible schema migrations (sources, source paths,
 // provider ids). Must run before anything queries the new columns.
 import './migrations.js';
-import { seedPlatforms, ICON_TYPES, PLATFORM_BY_SLUG } from './lib/platforms.js';
+import { seedPlatforms, addScanTypes, ICON_TYPES, PLATFORM_BY_SLUG } from './lib/platforms.js';
 import romsRouter, { playableSql } from './routes/roms.js';
 import savesRouter from './routes/saves.js';
 import collectionsRouter from './routes/collections.js';
@@ -64,6 +64,7 @@ export function createApp() {
   initAuthTables();
 
   seedPlatforms(db);
+  addScanTypes(db);
   purgeExpiredSessions();
 
   const app = express();

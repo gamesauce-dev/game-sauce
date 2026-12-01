@@ -3163,5 +3163,7 @@
  "You already have this game on your shelf, with the same region, edition, medium and catalog number.": "このゲームは、同じリージョン、エディション、メディア、型番で棚にすでにあります。",
  "Your own words (separate several with ;)": "自由入力（複数は ; で区切る）",
  "Your purchase": "あなたの購入情報",
- "This sets the currency, how dates are shown and which age ratings are used. You can change it at any time under Settings > Country and formats.": "通貨、日付の表示方法、使用する年齢レーティングを設定します。「設定 > 国と表示形式」からいつでも変更できます。"
+ "This sets the currency, how dates are shown and which age ratings are used. You can change it at any time under Settings > Country and formats.": "通貨、日付の表示方法、使用する年齢レーティングを設定します。「設定 > 国と表示形式」からいつでも変更できます。",
+ "no extension": "拡張子なし",
+ "Files left out because the platform does not list their type (Settings > Platforms): {list}.": "プラットフォームに登録されていない種類のため除外したファイル（設定 > プラットフォーム）：{list}。"
 }

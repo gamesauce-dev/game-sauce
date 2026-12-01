@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import db from '../db.js';
 import { parseFilename, sortTitle } from './metadata.js';
 import {
-  ALL_EXTENSIONS, PLATFORM_BY_SLUG, candidatePlatforms, detectPlatform, folderNamesFor, extensionAllowed
+  PLATFORM_BY_SLUG, candidatePlatforms, detectPlatform, folderNamesFor, extensionAllowed
 } from './platforms.js';
 import { hashFile } from './hash.js';
 import { applyDatMatch } from '../dats.js';
@@ -16,13 +16,37 @@ const IGNORED_DIRS = new Set(['.git', '.svn', '__macosx', 'system volume informa
 const IGNORED_FILES = new Set(['.ds_store', 'thumbs.db', 'desktop.ini']);
 
 /**
+ * Each platform's file types as set in Settings > Platforms, slug → Set. Before any platform is stored (a bare test database), the built-in lists.
+ */
+export function configuredTypes() {
+  const out = new Map();
+  try {
+    for (const r of db.prepare('SELECT slug, extensions FROM platforms').all()) {
+      out.set(r.slug, new Set(String(r.extensions || '').split(',').map((e) => e.trim().toLowerCase().replace(/^\./, '')).filter(Boolean)));
+    }
+  } catch { /* table missing in odd test setups */ }
+  if (!out.size) for (const p of PLATFORM_BY_SLUG.values()) out.set(p.slug, new Set([...(p.extensions || []), ...(p.aliases || [])]));
+  return out;
+}
+
+/** The platforms whose configured list has this type: the built-in ones in their usual order, then any an admin added it to. */
+function claimants(ext, types) {
+  const usual = candidatePlatforms(ext).filter((slug) => types.get(slug)?.has(ext));
+  const added = [...types.keys()].filter((slug) => types.get(slug).has(ext) && !usual.includes(slug));
+  return { all: [...usual, ...added], added };
+}
+
+/** The folder names that mean a platform: the built-in spellings, or for a platform of the admin's own, its id. */
+const folderSpellings = (slug) => { const known = folderNamesFor(slug); return known.length ? known : [slug]; };
+
+/**
  * Guess a platform from the folder names between the source root and the file.
  * "D:/roms/ps4/Game.pkg" -> ps4, even though .pkg is shared by PS3/4/5.
  * Returns { slug, confidence: 'hint' | 'folder' | 'extension' | 'none' }.
  */
 const XBLA_PACKED_EXT = new Set(['zip', '7z', 'rar', 'iso', 'xex']);
 const XBLA_TAG = /(xbla)/i;
-export function resolvePlatform({ filename, relativePath, sourceHint }) {
+export function resolvePlatform({ filename, relativePath, sourceHint, types = configuredTypes() }) {
   const ext = (filename.split('.').pop() || '').toLowerCase();
 
   // 0. An Xbox Live Arcade package is its own platform (its emulator needs other settings than a disc game's), even inside a source that says Xbox 360.
@@ -41,7 +65,7 @@ export function resolvePlatform({ filename, relativePath, sourceHint }) {
     return { slug: sourceHint, confidence: 'hint' };
   }
 
-  const candidates = candidatePlatforms(ext);
+  const { all: candidates, added } = claimants(ext, types);
 
   // 2. A folder name that matches a platform slug/short name disambiguates
   //    shared extensions: .../PlayStation 4/..., .../PS5/..., .../switch/...
@@ -50,12 +74,12 @@ export function resolvePlatform({ filename, relativePath, sourceHint }) {
     const seg = segments[i].toLowerCase().replace(/[^a-z0-9]/g, '');
     if (!seg) continue;
     for (const slug of candidates) {
-      if (folderNamesFor(slug).includes(seg)) return { slug, confidence: 'folder' };
+      if (folderSpellings(slug).includes(seg)) return { slug, confidence: 'folder' };
     }
     // Family folders: ".../Sony/", ".../Nintendo/" — narrow by family.
     for (const slug of candidates) {
       const p = PLATFORM_BY_SLUG.get(slug);
-      if (p.family && p.family.toLowerCase().replace(/[^a-z0-9]/g, '') === seg) {
+      if (p?.family && p.family.toLowerCase().replace(/[^a-z0-9]/g, '') === seg) {
         return { slug, confidence: 'folder' };
       }
     }
@@ -63,7 +87,7 @@ export function resolvePlatform({ filename, relativePath, sourceHint }) {
 
   // 3. Unambiguous extension.
   const byExt = detectPlatform(filename);
-  if (byExt) return { slug: byExt, confidence: 'extension' };
+  if (byExt && types.get(byExt)?.has(ext) && !added.length) return { slug: byExt, confidence: 'extension' };
 
   // 4. One candidate only (after aliases) — safe enough.
   if (candidates.length === 1) return { slug: candidates[0], confidence: 'extension' };
@@ -121,35 +145,48 @@ export function sourceRoots(source) {
   return [source.path, ...extra].filter(Boolean);
 }
 
-export function walkSource(source) {
+/**
+ * keep: paths already in the library, which are never dropped for their type (changing a platform's list must not make games "missing").
+ * skippedTypes counts the files left out because of their type.
+ */
+export function walkSource(source, { keep = new Set() } = {}) {
   const roots = sourceRoots(source).map((p) => path.resolve(p));
   const found = [];
   const seen = [];
   const done = new Set();
+  const types = configuredTypes();
+  const skippedTypes = new Map();
   for (const root of roots) {
     if (done.has(root)) continue; // the same folder listed twice, or one folder inside another: walked once
     done.add(root);
-    const part = walkOneRoot(source, root);
+    const part = walkOneRoot(source, root, { types, keep, skippedTypes });
     // A file reachable from two of the folders is one game.
     const have = new Set(found.map((f) => f.path));
     for (const f of part.found) if (!have.has(f.path)) found.push(f);
     seen.push(...part.errors);
   }
-  return { found, errors: seen };
+  return { found, errors: seen, skippedTypes };
 }
 
-function walkOneRoot(source, root) {
+/**
+ * Does a scan of this source take this file? A source set to a platform takes that platform's types only; one with none (or with a platform that has no
+ * list at all) takes any type some platform lists. An Xbox Live Arcade game in an Xbox 360 source also goes by Xbox Live Arcade's list.
+ */
+function takes(source, relativePath, filename, ext, types) {
+  const hint = source.platform_hint;
+  // a platform that is no longer stored (removed) has only its built-in list to go by
+  const builtIn = hint && !types.has(hint) ? PLATFORM_BY_SLUG.get(hint) : null;
+  const own = builtIn ? new Set([...(builtIn.extensions || []), ...(builtIn.aliases || [])]) : hint ? types.get(hint) : null;
+  if (!own?.size) return [...types.values()].some((list) => list.has(ext));
+  if (own.has(ext)) return true;
+  const as = resolvePlatform({ filename, relativePath, sourceHint: hint, types }).slug;
+  return as !== hint && Boolean(types.get(as)?.has(ext));
+}
+
+function walkOneRoot(source, root, { types, keep, skippedTypes }) {
   const ignoreGlobs = source.ignore_globs ? String(source.ignore_globs).split(',') : [];
   const found = [];
   const seen = [];
-  // Extensions of user-created platforms (the built-in list doesn't know them).
-  const customExts = new Set();
-  try {
-    for (const r of db.prepare('SELECT extensions FROM platforms').all()) {
-      for (const e of String(r.extensions || '').split(',')) if (e.trim()) customExts.add(e.trim().toLowerCase());
-    }
-  } catch { /* table missing in odd test setups */ }
-
   const visit = (dir, depth) => {
     let entries;
     try {
@@ -187,9 +224,13 @@ function walkOneRoot(source, root) {
         if (name && isStfsPackage(full)) xbla = name;
       }
       const ext = xbla ? 'xbla' : (lower.split('.').pop() || '');
-      if (!xbla && !ALL_EXTENSIONS.has(ext) && !customExts.has(ext)) continue;
-      // Strict platforms (MAME = .zip only): ignore anything else in the folder.
-      if (!xbla && source.platform_hint && !extensionAllowed(source.platform_hint, entry.name)) continue;
+      const filename = xbla ? `${xbla}.xbla` : entry.name;
+      // Only the types set for the platform in Settings > Platforms. Strict platforms (MAME = .zip only) take nothing else whatever the list says.
+      if (!keep.has(full) && (!takes(source, rel, filename, ext, types) || (!xbla && source.platform_hint && !extensionAllowed(source.platform_hint, entry.name)))) {
+        const label = lower.includes('.') ? ext : '';
+        skippedTypes.set(label, (skippedTypes.get(label) || 0) + 1);
+        continue;
+      }
 
       // A .cue/.gdi/.m3u next to its .bin/.iso/.chd is a descriptor, not a game.
       if (SIDECAR_EXT.has(ext)) {
@@ -210,7 +251,7 @@ function walkOneRoot(source, root) {
       found.push({
         path: full,
         relativePath: rel,
-        filename: xbla ? `${xbla}.xbla` : entry.name,
+        filename,
         ext,
         size: stat.size,
         mtimeMs: Math.round(stat.mtimeMs)
@@ -222,17 +263,20 @@ function walkOneRoot(source, root) {
   return { found, errors: seen };
 }
 
+/** A game already in the library does not lose its platform because a list in Settings > Platforms no longer has its type: the built-in lists answer then. */
+function platformOfKnown(file) {
+  const now = resolvePlatform(file);
+  if (now.slug !== 'other') return now;
+  return resolvePlatform({ ...file, types: new Map([...PLATFORM_BY_SLUG.values()].map((p) => [p.slug, new Set([...(p.extensions || []), ...(p.aliases || [])])])) });
+}
+
 /**
  * Re-apply filename parsing to an existing row. Titles from a metadata provider
  * are never overwritten — only titles we derived from the filename ourselves.
  */
 function refreshFromFilename(existing, filename, source, romId, relativePath = '') {
   const parsed = parseFilename(filename);
-  const platform = resolvePlatform({
-    filename,
-    relativePath: relativePath || path.basename(filename),
-    sourceHint: source.platform_hint
-  });
+  const platform = platformOfKnown({ filename, relativePath: relativePath || path.basename(filename), sourceHint: source.platform_hint });
   const platformRow = db.prepare('SELECT id FROM platforms WHERE slug = ?').get(platform.slug)
     || db.prepare("SELECT id FROM platforms WHERE slug = 'other'").get();
 
@@ -347,7 +391,9 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
     return { found: 0, added: 0, updated: 0, missing: 0, skipped: 0, error: 'Source folder is not reachable' };
   }
 
-  const { found, errors } = walkSource(source);
+  const inLibrary = db.prepare('SELECT source_path FROM roms WHERE source_path IS NOT NULL AND (source_id = ? OR (source_id IS NULL AND in_place = 1))').all(sourceId);
+  const { found, errors, skippedTypes } = walkSource(source, { keep: new Set(inLibrary.map((r) => r.source_path)) });
+  const unlisted = [...skippedTypes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([ext, count]) => ({ ext, count }));
   for (const d of extraDown) errors.push({ dir: d, error: 'folder not reachable' });
   prog.phase = 'importing'; prog.total = found.length;
   const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -382,7 +428,7 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
       continue;
     }
 
-    const platform = resolvePlatform({
+    const platform = (existing ? platformOfKnown : resolvePlatform)({
       filename: file.filename,
       relativePath: file.relativePath,
       sourceHint: source.platform_hint
@@ -527,7 +573,7 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
   setTimeout(() => { if (PROGRESS.get(Number(sourceId)) === prog) PROGRESS.delete(Number(sourceId)); }, 15000).unref?.();
   return {
     found: found.length, added, updated, missing: stale.length, skipped, failed, first_failure: firstFailure,
-    errors: errors.length, elapsed_ms: elapsed, added_rom_ids: addedRoms,
+    errors: errors.length, elapsed_ms: elapsed, added_rom_ids: addedRoms, unlisted,
     enriched: enrichOut.updated, enrich_failed: enrichOut.failed, enrich_skipped: enrichOut.skipped
   };
   } finally {

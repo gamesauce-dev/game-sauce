@@ -163,14 +163,11 @@ test('a Libretro-style multi-folder source resolves its own platforms', async ()
   const created = await json('/api/sources', { method: 'POST', body: JSON.stringify({ name: 'Multi', path: multi, platform_hint: 'snes' }) });
   const scan = await json(`/api/sources/${created.body.id}/scan`, { method: 'POST' });
   assert.equal(scan.status, 200);
-  assert.equal(scan.body.added, 2, 'both files catalogued');
+  assert.equal(scan.body.added, 1, 'a source set to a platform takes that platform\'s file types only');
+  assert.deepEqual(scan.body.unlisted, [{ ext: 'md', count: 1 }], 'and says what it left out');
 
   const roms = (await json(`/api/roms?source=${created.body.id}&limit=50`)).body.items;
-  const byFile = Object.fromEntries(roms.map((r) => [r.filename, r]));
-  assert.ok(byFile['Chrono Trigger (USA).sfc'], 'SNES file present');
-  assert.ok(byFile['Sonic the Hedgehog 2 (USA).md'], 'Genesis file present');
-  // The hint wins: both rows file under snes even though folders differ.
-  for (const r of Object.values(byFile)) assert.equal(r.platform, 'snes');
+  assert.deepEqual(roms.map((r) => [r.filename, r.platform]), [['Chrono Trigger (USA).sfc', 'snes']]);
 });
 
 test('rescanning an unchanged library adds nothing and keeps ids stable', async () => {
@@ -294,8 +291,8 @@ test('a source on a user-created platform scans into that platform (custom exten
   assert.equal(src.status, 201);
   const scan = await json(`/api/sources/${src.body.id}/scan`, { method: 'POST', body: JSON.stringify({}) });
   assert.equal(scan.status, 200);
-  assert.equal(scan.body.added, 2);
+  assert.equal(scan.body.added, 1, 'only the type the platform lists');
   const plats = await json('/api/platforms');
   const mine = plats.body.items.find((p) => p.slug === 'mysys');
-  assert.equal(mine.count, 2);
+  assert.equal(mine.count, 1);
 });
