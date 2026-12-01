@@ -83,10 +83,10 @@ export function attachBulk({ view, grid, tile, keyOf, allKeys, remove, reload, c
       }
       return;
     }
-    const t = e.target.closest(tile);
-    if (t && grid.contains(t)) {
+    const picking = e.target.closest(tile);   // not named t: that is the translator, which the Delete branch above uses
+    if (picking && grid.contains(picking)) {
       e.preventDefault(); e.stopPropagation();
-      const k = keyOf(t); if (k == null) return;
+      const k = keyOf(picking); if (k == null) return;
       if (picked.has(k)) picked.delete(k); else picked.add(k);
       paint();
     }
