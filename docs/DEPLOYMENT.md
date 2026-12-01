@@ -140,7 +140,7 @@ game-sauce keeps two folders of its own, and each can be on any drive:
 | Folder (setting) | What is in it |
 |---|---|
 | `data/` (`GAMESAUCE_DATA_DIR`) | the database and `secret.key` (keep this one small, private and backed up) |
-| `storage/` (`GAMESAUCE_STORAGE_DIR`) | everything game-sauce stores itself, in subfolders: `roms` (copies made by Add ROMs), `covers` and `media` (cover art and provider pictures), `videos` (the video folder, unless you choose another one under Tools, Game Videos), `manuals`, `rom-files` (spines, discs, backs and manuals imported for Library games) and `saves` |
+| `storage/` (`GAMESAUCE_STORAGE_DIR`) | everything game-sauce stores itself, in subfolders: `roms` (copies made by Add ROMs), `covers` and `media` (cover art and provider pictures), `videos` (the video folder, created when game-sauce first starts and kept apart from the pictures and manuals, unless you choose another one under Tools, Game Videos), `manuals`, `rom-files` (spines, discs, backs and manuals imported for Library games) and `saves` |
 
 Videos have a folder setting of their own (see **The video folder** below). For the other kinds there is one `storage/` setting, but you can still put a single kind on its own drive:
 

@@ -25,6 +25,7 @@ import artRouter from './routes/art.js';
 import messagesRouter from './routes/messages.js';
 import videosRouter from './routes/videos.js';
 import videoLibraryRouter from './routes/videolibrary.js';
+import { folderAvailable as prepareVideoFolder } from './lib/videostore.js';
 import ratingsRouter from './routes/ratings.js';
 import groupsRouter from './routes/groups.js';
 import metadataRouter from './routes/metadata.js';
@@ -752,6 +753,9 @@ export function createApp() {
 /** Async setup that must finish before the server listens. */
 export async function prepareApp() {
   const admin = await bootstrapAdmin();
+  // A new install has its video folder from the start (storage/videos, apart from the pictures and manuals), with the note in it.
+  // It creates nothing when an admin has chosen another folder, or when videos are on record there: a drive that is away is never stood in for.
+  prepareVideoFolder();
   const app = createApp();
   return { app, admin };
 }
