@@ -166,7 +166,7 @@ export function openCarousel(host) {
   const scheduleVideo = () => { clearTimeout(vTimer); if (root?.classList.contains('cv-lite')) return; vTimer = setTimeout(() => showVideo(gameAt(st.idx)), 450); };   // Linux draws in software: no video there
   // ── the A-Z rail on the right: # then A to Z; a letter jumps to the first game that starts with it (letters with no game are dimmed) ──
   const AZ = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
-  const letterOf = (g) => (String(g?.sort_title || g?.title || '').replace(/^[^a-z0-9]+/i, '')[0] || '#').toUpperCase().replace(/[0-9]/, '#');
+  const letterOf = (g) => (String(g?.sort_title || g?.title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^[^\p{L}\p{N}#]+/u, '')[0] || '#').toUpperCase().replace(/[^A-Z]/, '#');
   const paintAz = () => {
     const nav = $('#cv-az'); if (!nav) return;
     if (st.azFor !== st.games.length || st.azPlat !== st.plat) {

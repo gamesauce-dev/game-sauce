@@ -7,9 +7,10 @@ import db from '../db.js';
 import { enrich, cacheMedia, launchbox } from './providers.js';
 import { launchboxStatus } from './launchbox.js';
 import { decodeEntities, sortTitle } from './metadata.js';
-import { platformFor, CONSOLE_PLATFORMS, appIdFor, countryFor, removeConsoleGame, startDetailsJob, digitalHolds } from './consoles.js';
+import { platformFor, CONSOLE_PLATFORMS, countryFor, removeConsoleGame, startDetailsJob, digitalHolds } from './consoles.js';
 import { CURRENCIES, defaultCurrency, cleanText, purchaseSources } from './purchase.js';
 import { knownOs, readOs } from './pcos.js';
+import { titleIdentity, placeTitle, matchKey } from './titleid.js';
 import { CONDITIONS, parseDetails, isComplete, baseKey, identityOf, knownRegion, missingParts, valueDate } from './physicalfields.js';
 import { saveManual, deleteManualFile, cleanManualLink, manualType } from './manuals.js';
 import { saveCover, dropCustomCover } from './storage.js';
@@ -135,10 +136,9 @@ export function dropDigital(userId, row) {
 export function linkDigital(userId, r) {
   const twin = DIGITAL_TWIN[r.platform];
   if (!twin) return false;
-  const appId = `${appIdFor(r.title)}-${twin}`;
   if (r.digital_app_id && db.prepare("SELECT 1 FROM digital_games WHERE user_id = ? AND store = 'xbox' AND app_id = ?").get(userId, r.digital_app_id)) return false;
   db.transaction(() => {
-    const had = db.prepare("SELECT 1 FROM digital_games WHERE user_id = ? AND store = 'xbox' AND app_id = ?").get(userId, appId);
+    const { row: had, appId } = placeTitle(db.prepare("SELECT app_id, name, platform FROM digital_games WHERE user_id = ? AND store = 'xbox'").all(userId), r.title, twin);
     if (!had) {
       const c = countryFor(r.region || '');
       db.prepare("INSERT INTO digital_games (user_id, store, app_id, name, country, platform) VALUES (?, 'xbox', ?, ?, ?, ?)").run(userId, appId, r.title, c ? (c.code || c.name) : null, twin);
@@ -211,7 +211,7 @@ export function listPhysical(userId, { platforms = [], q = '', sort = 'title', f
   if (nocover) rows = rows.filter((r) => !r.cover_path);
   if (unmatched) rows = rows.filter((r) => !r.meta_source);
   if (spine) rows = rows.filter((r) => r.spine_path);
-  const terms = squash(q) ? String(q).toLowerCase().split(/\s+/).filter(Boolean) : [];
+  const terms = /[\p{L}\p{N}]/u.test(String(q)) ? String(q).toLowerCase().split(/\s+/).filter(Boolean) : [];
   if (terms.length) rows = rows.filter((r) => { const hay = [r.os, r.serial_number, r.title, r.developer, r.publisher, r.genre, r.region, r.edition, r.catalog_number, r.storage_location, r.notes, r.platform].join(' ').toLowerCase(); return terms.every((t) => hay.includes(t)); });
   const letters = {}; for (const r of rows) { const b = bucketOf(r.title); letters[b] = (letters[b] || 0) + 1; }
   if (/^[A-Z#]$/.test(letter)) rows = rows.filter((r) => bucketOf(r.title) === letter);
@@ -258,7 +258,7 @@ export function addPhysical(userId, { platform, title, region = '', notes = '', 
   if (slug !== 'pc') delete rest.os; else if (knownOs(platform)) rest.os = [...readOs(rest.os).systems, platform];
   if (!slug) throw Object.assign(new Error('Choose a platform from the list.'), { status: 400 });
   const t = clean(title);
-  if (!appIdFor(t)) throw Object.assign(new Error('Type the game\'s title.'), { status: 400 });
+  if (!titleIdentity(t)) throw Object.assign(new Error('Type the game\'s title.'), { status: 400 });
   const details = parseDetails(rest, userId);   // refused before anything is saved
   Object.assign(details, valueDate(details));
   const regionText = clean(region, 40);
@@ -266,7 +266,7 @@ export function addPhysical(userId, { platform, title, region = '', notes = '', 
   // The same game with the same region, edition, medium and catalog number is most likely a mistake: a second copy is added only when the person says so.
   const ids = identityOf(copy).join('|');
   const twin = db.prepare('SELECT title, region, edition, medium, catalog_number, os, serial_number FROM physical_games WHERE user_id = ? AND platform = ?').all(userId, slug)
-    .some((g) => appIdFor(g.title) === appIdFor(t) && identityOf(g).join('|') === ids);
+    .some((g) => titleIdentity(g.title) === titleIdentity(t) && identityOf(g).join('|') === ids);
   if (twin && anotherCopy !== true) throw Object.assign(new Error('You already have this game on your shelf, with the same region, edition, medium and catalog number.'), { status: 409, code: 'copy_exists' });
   const y = Math.round(Number(year));
   const info = db.prepare('INSERT INTO physical_games (user_id, platform, title, sort_title, dedupe_key, region, notes, release_year) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
@@ -292,7 +292,7 @@ export function updatePhysical(userId, id, body = {}) {
     let v = clean(body[f], max) || null;
     if (f === 'region' && v && v !== r.region) v = knownRegion(v) || v;   // a region saved earlier that is not in the list stays as it is
     if (f === 'region') region = v;
-    if (f === 'title') { if (!v || !appIdFor(v)) throw Object.assign(new Error('The title cannot be empty.'), { status: 400 }); sets.push('title = ?', 'sort_title = ?'); vals.push(v, sortTitle(v)); }
+    if (f === 'title') { if (!v || !titleIdentity(v)) throw Object.assign(new Error('The title cannot be empty.'), { status: 400 }); sets.push('title = ?', 'sort_title = ?'); vals.push(v, sortTitle(v)); }
     else { sets.push(`${f} = ?`); vals.push(v); }
   }
   const num = (f, lo, hi, round) => { if (body[f] === undefined) return; const n = body[f] === null || body[f] === '' ? null : Number(body[f]); if (n !== null && !(Number.isFinite(n) && n >= lo && n <= hi)) throw Object.assign(new Error(`${f.replace('_', ' ')} is out of range`), { status: 400 }); sets.push(`${f} = ?`); vals.push(n === null ? null : round ? Math.round(n) : n); };
@@ -401,7 +401,7 @@ export function setArtSharing(on) {
   db.prepare("INSERT INTO meta (key, value) VALUES ('share_art', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(on ? '1' : '0');
   return artSharing();
 }
-const artKey = (t) => squash(String(t || '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' '));
+const artKey = (t) => matchKey(String(t || '').normalize('NFKC').replace(/\([^)]*\)|\[[^\]]*\]/g, ' '));
 /** Fill the pictures a game is missing from another account's copy of the same game. Returns how many it filled. */
 export function reuseArt(userId, id) {
   if (!artSharing()) return 0;
@@ -410,6 +410,7 @@ export function reuseArt(userId, id) {
   const want = Object.entries(ART).filter(([kind, k]) => (kind === 'disc' || kind === 'back' ? isDiscPlatform(r.platform) : true) && !r[k.lock] && !(r[k.path] && fs.existsSync(r[k.path])));
   if (!want.length) return 0;
   const key = artKey(r.title);
+  if (!key) return 0;   // nothing to tell this game by
   const others = db.prepare('SELECT * FROM physical_games WHERE user_id <> ? AND platform = ? AND (cover_path IS NOT NULL OR spine_path IS NOT NULL OR disc_path IS NOT NULL OR back_path IS NOT NULL)').all(userId, r.platform)
     .filter((o) => artKey(o.title) === key)
     .sort((a, b) => (String(b.region || '') === String(r.region || '')) - (String(a.region || '') === String(r.region || '')));   // the same region first

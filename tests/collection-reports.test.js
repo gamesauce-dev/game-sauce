@@ -159,6 +159,32 @@ test('duplicates: same title and platform, with what differs, the most complete,
   assert.ok((await call('/api/physical/reports/duplicates/csv')).text.includes('Break-even'));
 });
 
+test('titles in any script with serial numbers: different titles stay apart, and copies of one are told apart by serial', async () => {
+  db.prepare('DELETE FROM physical_games').run();
+  const base = { platform: 'ps2', medium: 'Disc' };
+  await add({ ...base, title: 'ポケモン Red', serial_number: 'A1' });
+  await add({ ...base, title: 'デジモン Red', serial_number: 'A1', completeness: 'Loose' });
+  await add({ ...base, title: 'ポケモン Red', serial_number: 'B2', completeness: 'CIB' });
+  const twin = await call('/api/physical/games', { method: 'POST', body: { ...base, title: 'ポケモン Red', serial_number: 'a-1' } });
+  assert.equal(twin.status, 409, 'the same title and serial number is the same copy');
+  const d = await report('duplicates');
+  assert.deepEqual(d.groups.map((g) => [g.title, g.count]), [['ポケモン Red', 2]]);
+  const r = await report('completeness');
+  assert.equal(r.items.find((g) => g.title === 'デジモン Red').have_complete, false, 'a complete copy of another game does not count');
+  const csv = 'Platform,Game Title,Serial Number\nPS2,ゼルダの伝説,Z1\nPS2,ゼルダの伝説,Z2\nPS2,塞尔达传说,Z1\n';
+  const first = (await call('/api/physical/import', { method: 'POST', body: { csv, apply: true } })).body;
+  assert.equal(first.added, 3);
+  const again = (await call('/api/physical/import', { method: 'POST', body: { csv, apply: true } })).body;
+  assert.deepEqual([again.added, again.updated, again.unchanged], [0, 0, 3]);
+  const found = async (q) => (await call('/api/physical/games?q=' + encodeURIComponent(q))).body.items.map((g) => g.title).sort();
+  assert.deepEqual(await found('デジモン'), ['デジモン Red']);
+  assert.deepEqual(await found('B2'), ['ポケモン Red']);
+  // vowel signs are part of a word: these two Thai titles are different games
+  await add({ platform: 'snes', title: 'กิน' }); await add({ platform: 'snes', title: 'กัน' });
+  assert.equal((await report('duplicates')).groups.length, 2, 'only the two real pairs');
+  db.prepare('DELETE FROM physical_games').run();
+});
+
 test('screens: the Tools entry, the new fields, and printing only the report', () => {
   const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
   const app = read('public/app.js'), ui = read('public/collreports.js'), css = read('public/reports.css'), html = read('public/index.html'), fieldsUi = read('public/collect.js');

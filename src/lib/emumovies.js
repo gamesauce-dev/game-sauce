@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
+import crypto from 'node:crypto';
 import db from '../db.js';
 import { titleKey } from './titlekey.js';
 import { providerEnv } from '../settings.js';
@@ -151,6 +152,12 @@ function sniffVideo(buf) {
   return null;
 }
 
+/** The name of a download while it arrives. Letters a plain name cannot hold become dashes, so such a key gets a fingerprint: two titles never share one file. */
+function partNameFor(slug, key) {
+  const raw = `${slug}-${key}`, plain = raw.replace(/[^a-z0-9_-]/gi, '-').slice(0, 120);
+  return /[^\x20-\x7e]/.test(raw) ? `${plain.slice(0, 100)}-${crypto.createHash('sha1').update(raw).digest('hex').slice(0, 12)}` : plain;
+}
+
 /** Streams a video into the video folder, refusing anything over the size cap or that is not a video. `placeOf(ext)` says where it goes once its kind is known. Returns { file, bytes } or throws. */
 async function download(url, placeOf, fetchImpl, { headers = {}, throttle = null, partName = 'video' } = {}) {
   if (!/^https?:/i.test(url)) throw new Error('The video source sent an address that is not a web link');
@@ -268,7 +275,7 @@ export function ensureVideo({ title, platform, force = false }, { apiImpl = defa
         if (!hit || hit.none !== undefined) { none.push(hit?.none ? `${src.label}: ${hit.none}` : src.label); continue; }   // no video there (and, when the source can say, why)
         try {
           const got = await download(hit.signUrl ? hit.signUrl(hit.url) : hit.url, async (ext) => (await placeFor({ platform: slug, kind: 'video', key, ext })).abs, fetchImpl,
-            { headers: hit.headers, throttle: hit.throttle, partName: `${slug}-${key}`.replace(/[^a-z0-9_-]/gi, '-').slice(0, 120) });
+            { headers: hit.headers, throttle: hit.throttle, partName: partNameFor(slug, key) });
           db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source, fetched_at, tried_at) VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now')) ON CONFLICT(platform, title_key) DO UPDATE SET path = excluded.path, bytes = excluded.bytes, source = excluded.source, fetched_at = datetime('now'), tried_at = datetime('now')").run(slug, key, relativeInFolder(got.file), got.bytes, src.id);
           return { status: 'ready', path: got.file, bytes: got.bytes, source: src.id };
         } catch (err) { errors.push(scrub(err.message)); }   // a bad download from one source: the next one is tried

@@ -184,12 +184,35 @@ export function decodeEntities(text) {
   return s;
 }
 
+const ARTICLE = /^(the|a|an)\s+/i;
+const unaccented = (title) => String(title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const APOSTROPHES = /[\u02b0-\u02ff]/g;   // the curly modifier apostrophe and the like count as punctuation, as they always have here
+
+/** The rule sort_title was first made with. Anything but a to z, 0 to 9 and spaces is lost, so use sortTitle(). */
+export const oldSortTitle = (title) => unaccented(title).replace(ARTICLE, '').replace(/[^a-z0-9 ]/g, '').trim();
+
+/** Latin letters that are not an a to z with an accent, written the way they are filed. */
+const SPELLED = { 'æ': 'ae', 'œ': 'oe', 'ø': 'o', 'ß': 'ss', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'ħ': 'h', 'ı': 'i' };
+const SPELLED_ONES = new RegExp(`[${Object.keys(SPELLED).join('')}]`, 'g');
+
+/**
+ * What a ROM Library game is sorted by, and what makes two entries versions of one game (age ratings, blocks and duplicates go by it).
+ * Where the old rule loses no letter or number, it is what that rule gave. Otherwise the letters and numbers of every script are kept, and
+ * one that does not start with a to z or 0 to 9 gets a "#" in front: it then sorts ahead of the digits, where the A to Z jump counts '#'.
+ */
 export function sortTitle(title) {
-  return title
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/^(the|a|an)\s+/i, '')
-    .replace(/[^a-z0-9 ]/g, '')
-    .trim();
+  const lost = unaccented(title).replace(APOSTROPHES, '').replace(/[a-z0-9]+/g, '');
+  if (!/[\p{L}\p{N}]/u.test(lost)) return oldSortTitle(title);
+  const full = String(title).toLowerCase().normalize('NFKD')
+    .replace(/[A-Z]+/g, '')   // only taking signs apart leaves capitals (the trade mark sign turns into "TM"): not part of the name
+    .replace(/(?<!(?!\p{Script=Latin})\p{L}[\u0300-\u036f]*)[\u0300-\u036f]+/gu, '')   // accents come off Latin letters only
+    .replace(/[\ufe00-\ufe0f]|\udb40[\udd00-\uddef]/g, '')
+    .replace(APOSTROPHES, '')
+    .replace(SPELLED_ONES, (c) => SPELLED[c])
+    .replace(ARTICLE, '')
+    .replace(/[^\p{L}\p{M}\p{N} ]/gu, '')
+    .replace(/(^| )\p{M}+/gu, '$1')
+    .trim()
+    .normalize('NFC');
+  return !full || /^[a-z0-9]/.test(full) ? full : `#${full}`;
 }

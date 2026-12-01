@@ -23,6 +23,7 @@ import physicalRouter from './routes/physical.js';
 import { CURRENCIES, countryList, localeSettings, saveLocale, askCountry, markNewInstall, dismissCountryQuestion } from './lib/country.js';
 import { SYSTEMS, BOARDS } from './lib/ratingscale.js';
 import { ratingSystem } from './lib/ratings.js';
+import { upgradeTitleKeys } from './lib/titleupgrade.js';
 import artRouter from './routes/art.js';
 import messagesRouter from './routes/messages.js';
 import videosRouter from './routes/videos.js';
@@ -773,6 +774,9 @@ export async function prepareApp() {
   // A new install has its video folder from the start (storage/videos, apart from the pictures and manuals), with the note in it.
   // It creates nothing when an admin has chosen another folder, or when videos are on record there: a drive that is away is never stood in for.
   prepareVideoFolder();
+  // Once: what was filed before titles in any script were told apart. Done before anything is served, so nobody sees it half done.
+  const refiled = upgradeTitleKeys();
+  if (refiled && (refiled.roms || refiled.physical || refiled.videos)) console.log(`Titles in any script: re-sorted ${refiled.roms} ROM Library and ${refiled.physical} shelf games, carried over ${refiled.videos} videos.`);
   const app = createApp();
   return { app, admin };
 }

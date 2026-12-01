@@ -6,11 +6,12 @@ import { csvCell } from './export.js';
 import { defaultCurrency, CURRENCIES } from './purchase.js';
 import { missingParts, PARTLY, today } from './physicalfields.js';
 import { sortTitle } from './metadata.js';
+import { titleIdentity } from './titleid.js';
 
 const round = (n) => Math.round(n * 100) / 100;
 const has = (v) => v !== null && v !== undefined && v !== '';
 const FULL = ['CIB', 'Sealed', 'Graded'];
-const sameWords = (v) => String(v || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const sameWords = (v) => String(v || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
 
 /** Every copy this person owns, in the shape the reports use, ordered by platform and title. */
 function copies(userId) {
@@ -70,7 +71,7 @@ export function insuranceReport(userId, { threshold, currency } = {}) {
 
 /* ───────── 2. completeness and upgrades ───────── */
 
-const gameKey = (g) => `${g.platform}\n${sameWords(g.title)}`;
+const gameKey = (g) => `${g.platform}\n${titleIdentity(g.title)}`;   // the app's one rule for "the same title", in any script
 
 export function completenessReport(userId, { platform = '' } = {}) {
   const all = copies(userId);

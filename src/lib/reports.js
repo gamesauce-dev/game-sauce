@@ -42,8 +42,8 @@ function gather() {
 
 /** The same game under different names of one title: lower case, no (region) or [tag] text, no accents, no "the", only letters and digits. */
 export function titleKey(title) {
-  return clean(title).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[([][^)\]]*[)\]]/g, ' ').replace(/&/g, ' and ')
-    .replace(/\b(standard|deluxe|gold|ultimate|premium|special|digital|complete|anniversary|launch|day one|game of the year|goty)( edition)?\b/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().replace(/ +/g, ' ');
+  return clean(title).toLowerCase().normalize('NFKD').replace(/(?<!(?!\p{Script=Latin})\p{L}[\u0300-\u036f]*)[\u0300-\u036f]+/gu, '').normalize('NFC').replace(/[([][^)\]]*[)\]]/g, ' ').replace(/&/g, ' and ')
+    .replace(/\b(standard|deluxe|gold|ultimate|premium|special|digital|complete|anniversary|launch|day one|game of the year|goty)( edition)?\b/g, ' ').replace(/(?<![\p{L}\p{N}])(the|a|an)(?![\p{L}\p{N}])/gu, ' ').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim().replace(/ +/g, ' ');
 }
 
 /** Games that appear on more than one platform of the same console generation (Prince of Persia on GameCube, PS2 and Xbox). Information only. */
