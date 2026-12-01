@@ -25,7 +25,7 @@ export const PLATFORMS = [
   { slug: 'wii', name: 'Nintendo Wii', short_name: 'Wii', family: 'Nintendo', manufacturer: 'Nintendo', generation: 7, accent: '#00a0e9', extensions: ['wbfs', 'wad', 'rvz', 'iso'], screenscraper: 16, tgdb: 9 },
   { slug: 'wiiu', name: 'Nintendo Wii U', short_name: 'WiiU', family: 'Nintendo', manufacturer: 'Nintendo', generation: 8, accent: '#0288d1', extensions: ['wud', 'wux', 'rpx', 'wua'], screenscraper: 18, tgdb: 24 },
   { slug: 'switch', name: 'Nintendo Switch', short_name: 'NSW', family: 'Nintendo', manufacturer: 'Nintendo', generation: 8, accent: '#e60012', extensions: ['nsp', 'xci', 'nsz', 'xcz'], screenscraper: 225, tgdb: 4971 },
-  { slug: 'switch2', name: 'Nintendo Switch 2', short_name: 'NSW2', family: 'Nintendo', manufacturer: 'Nintendo', generation: 9, accent: '#b3000f', extensions: ['nsp', 'xci', 'nsz', 'xcz'], screenscraper: 393, tgdb: null },
+  { slug: 'switch2', name: 'Nintendo Switch 2', short_name: 'NSW2', family: 'Nintendo', manufacturer: 'Nintendo', generation: 9, accent: '#b3000f', extensions: ['nsp', 'xci', 'nsz', 'xcz'], screenscraper: 393, tgdb: 5021 },
   { slug: 'gb', name: 'Game Boy', short_name: 'GB', family: 'Nintendo', manufacturer: 'Nintendo', generation: 4, accent: '#8b8b00', extensions: ['gb'], screenscraper: 9, tgdb: 4 },
   { slug: 'gbc', name: 'Game Boy Color', short_name: 'GBC', family: 'Nintendo', manufacturer: 'Nintendo', generation: 5, accent: '#c2185b', extensions: ['gbc'], screenscraper: 10, tgdb: 41 },
   { slug: 'gba', name: 'Game Boy Advance', short_name: 'GBA', family: 'Nintendo', manufacturer: 'Nintendo', generation: 6, accent: '#5c2d91', extensions: ['gba'], screenscraper: 12, tgdb: 5 },
@@ -39,7 +39,7 @@ export const PLATFORMS = [
   { slug: 'ps2', name: 'Sony PlayStation 2', short_name: 'PS2', family: 'Sony', manufacturer: 'Sony', generation: 6, accent: '#1a1a8c', extensions: ['chd', 'iso', 'gz', 'cso', 'bin'], screenscraper: 58, tgdb: 11 },
   { slug: 'ps3', name: 'Sony PlayStation 3', short_name: 'PS3', family: 'Sony', manufacturer: 'Sony', generation: 7, accent: '#283593', extensions: ['pkg', 'iso', 'ps3', 'sfo'], screenscraper: 59, tgdb: 12 },
   { slug: 'ps4', name: 'Sony PlayStation 4', short_name: 'PS4', family: 'Sony', manufacturer: 'Sony', generation: 8, accent: '#1565c0', extensions: ['pkg', 'iso', 'fpkg', 'pkgsrc'], screenscraper: 60, tgdb: 4919 },
-  { slug: 'ps5', name: 'Sony PlayStation 5', short_name: 'PS5', family: 'Sony', manufacturer: 'Sony', generation: 9, accent: '#0d47a1', extensions: ['pkg', 'iso', 'exfat'], screenscraper: null, tgdb: null },
+  { slug: 'ps5', name: 'Sony PlayStation 5', short_name: 'PS5', family: 'Sony', manufacturer: 'Sony', generation: 9, accent: '#0d47a1', extensions: ['pkg', 'iso', 'exfat'], screenscraper: null, tgdb: 4980 },
   { slug: 'psp', name: 'Sony PSP', short_name: 'PSP', family: 'Sony', manufacturer: 'Sony', generation: 7, accent: '#212121', extensions: ['cso', 'iso', 'pbp', 'chd'], screenscraper: 61, tgdb: 13 },
   { slug: 'psvita', name: 'Sony PS Vita', short_name: 'Vita', family: 'Sony', manufacturer: 'Sony', generation: 8, accent: '#263238', extensions: ['vpk', 'psvita', 'mai'], screenscraper: 62, tgdb: 4939 },
 
@@ -47,8 +47,8 @@ export const PLATFORMS = [
   { slug: 'xbox', name: 'Microsoft Xbox', short_name: 'XBX', family: 'Microsoft', manufacturer: 'Microsoft', generation: 6, accent: '#107c10', extensions: ['xiso', 'iso', 'xbe'], screenscraper: 55, tgdb: 14 },
   { slug: 'xbox360', name: 'Xbox 360', short_name: 'X360', family: 'Microsoft', manufacturer: 'Microsoft', generation: 7, accent: '#43a047', extensions: ['iso', 'god', 'xex', 'zar'], screenscraper: 33, tgdb: 15 },
   { slug: 'xbla', name: 'Xbox Live Arcade', short_name: 'XBLA', family: 'Microsoft', manufacturer: 'Microsoft', generation: 7, accent: '#689f38', extensions: ['xbla'], screenscraper: 33, tgdb: 15 },
-  { slug: 'xboxone', name: 'Xbox One', short_name: 'XB1', family: 'Microsoft', manufacturer: 'Microsoft', generation: 8, accent: '#2e7d32', extensions: ['xvc', 'msixvc'], screenscraper: null, tgdb: null },
-  { slug: 'xboxseries', name: 'Xbox Series X|S', short_name: 'XSX', family: 'Microsoft', manufacturer: 'Microsoft', generation: 9, accent: '#1b5e20', extensions: ['xvc', 'msixvc'], screenscraper: null, tgdb: null },
+  { slug: 'xboxone', name: 'Xbox One', short_name: 'XB1', family: 'Microsoft', manufacturer: 'Microsoft', generation: 8, accent: '#2e7d32', extensions: ['xvc', 'msixvc'], screenscraper: null, tgdb: 4920 },
+  { slug: 'xboxseries', name: 'Xbox Series X|S', short_name: 'XSX', family: 'Microsoft', manufacturer: 'Microsoft', generation: 9, accent: '#1b5e20', extensions: ['xvc', 'msixvc'], screenscraper: null, tgdb: 4981 },
 
   /* ───────────────────────── Sega ───────────────────────── */
   { slug: 'genesis', name: 'Sega Genesis / Mega Drive', short_name: 'GEN', family: 'Sega', manufacturer: 'Sega', generation: 4, accent: '#1a237e', extensions: ['md', 'gen', 'smd', '68k'], screenscraper: 1, tgdb: 18 },

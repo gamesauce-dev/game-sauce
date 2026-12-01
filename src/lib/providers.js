@@ -25,6 +25,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { launchboxReady, launchboxFind, launchboxSearch } from './launchbox.js';
 import { ratingItem } from './ratingscale.js';
+import { tgdbNamer, repairNumberNames } from './tgdbnames.js';
 import { sniffProviderImage } from './coverzip.js';
 import { fetchRemote } from './safefetch.js';
 import { emumovies, registerVideoSource, titleKey as gameTitleKey } from './emumovies.js';
@@ -617,24 +618,64 @@ export function pickArcadeHit(items, q, year = null) {
   return same[0].i;
 }
 
+/* ───────── is a web provider's hit this game? (consoles and computers; arcade has its own rule above) ───────── */
+
+const withoutTags = (t) => String(t || '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ');
+/** The words of a title: no capitals, accents, apostrophes or punctuation, no leading "the", and roman numerals as digits. */
+const titleWords = (t) => romanToDigits(String(t || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/['’`]/g, ''))
+  .replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^the /, '').split(' ').filter(Boolean);
+const sameKey = (t) => titleWords(withoutTags(t)).join('');
+/** Words that name an edition of the same game. */
+const EDITION = /^(?:(?:the|edition|game of the year|game of year|goty|definitive|complete|deluxe|ultimate|gold|platinum|special|limited|collectors|anniversary|launch|day one|day 1|standard|premium|royal|directors cut|legendary|enhanced|remastered|hd)(?: |$))+$/;
+const isEdition = (words) => words.length > 0 && EDITION.test(words.join(' '));
+
 /**
- * Non-arcade platforms: providers rank "Destroy All Humans! 2" ahead of "Destroy All Humans!" when you
- * search the first title, so taking the first hit gave the original the sequel's data. Prefer a hit whose
- * title IS the title searched for (same words, or the same after roman numerals); a same-title hit with
- * art beats one without. Only when nothing matches that closely do we fall back to the first hit.
+ * How well a hit's title is the wanted one: 0 the same title; 1 the same but for an edition name on either; 2 the wanted title with a subtitle added
+ * after a colon or dash; null another game. A number after the title is a sequel, never a match, and the wanted title never loses its own subtitle.
  */
-export function pickBestHit(items, q, year = null) {
-  const list = items || [];
-  if (!list.length) return null;
-  const nq = normTitle(q);
-  const nqNum = normTitle(romanToDigits(q));
-  const exact = list.filter((i) => { const n = normTitle(i.title); return n === nq || normTitle(romanToDigits(i.title)) === nqNum; });
-  if (!exact.length) return list[0];
+function titleGrade(hit, want) {
+  const a = titleWords(withoutTags(hit)), b = titleWords(withoutTags(want));
+  if (!a.length || !b.length) return null;
+  if (a.join('') === b.join('')) return 0;
+  const [short, long] = a.length > b.length ? [b, a] : [a, b];
+  const startsWith = short.every((w, i) => long[i] === w);
+  const extra = long.slice(short.length);
+  if (startsWith && isEdition(extra)) return 1;
+  if (a.length <= b.length) return null;
+  const parts = withoutTags(hit).split(/\s*:\s*|\s+[-–—]\s+/);
+  for (let i = 1; i < parts.length; i++) {
+    if (sameKey(parts.slice(0, i).join(' ')) !== b.join('')) continue;
+    return /^\d/.test(titleWords(parts[i])[0] || '') ? null : 2;
+  }
+  return null;
+}
+
+/**
+ * Choose the web provider's hit that really is the game with this title, or none: providers hand back their best guess, so the first hit is not
+ * taken on trust ("Destroy All Humans! 2" ahead of "Destroy All Humans!", or another game altogether). The same title beats another edition, which
+ * beats an added subtitle; among equals one with art, then the known year. When only subtitles match and they name different games, none is chosen
+ * unless the year settles it. A person can still pick any hit under Identify.
+ */
+export function pickBestHit(items, title, year = null) {
+  const wants = launchboxVariants(title);   // the title and the other ways of writing the same one (never cut short)
+  const graded = (items || []).map((i) => ({ i, grade: Math.min(...wants.map((w) => titleGrade(i.title, w) ?? 9)) })).filter((x) => x.grade < 9);
+  if (!graded.length) return null;
+  const best = Math.min(...graded.map((x) => x.grade));
+  let pool = graded.filter((x) => x.grade === best).map((x) => x.i);
   const y = Number(year) || null;
-  return [...exact].sort((a, b) =>
+  if (best === 2 && new Set(pool.map((i) => sameKey(i.title))).size > 1) {
+    pool = y ? pool.filter((i) => i.release_year === y) : [];
+    if (new Set(pool.map((i) => sameKey(i.title))).size !== 1) return null;
+  }
+  return [...pool].sort((a, b) =>
     (b.cover_url ? 1 : 0) - (a.cover_url ? 1 : 0)
     || (y ? Math.abs((a.release_year || 9999) - y) - Math.abs((b.release_year || 9999) - y) : 0))[0];
 }
+
+/** Searches that came back with games, none of them this one, before a lookup stops asking: each one spends the account's allowance. */
+const MAX_MISSED_SEARCHES = 2;
+
+const tgdbGet = (path) => fetchJson(`https://api.thegamesdb.net/v1/${path}${path.includes('?') ? '&' : '?'}apikey=${encodeURIComponent(cred('TGDB_API_KEY'))}`);
 
 const thegamesdb = {
   id: 'thegamesdb',
@@ -647,7 +688,8 @@ const thegamesdb = {
   async lookup({ title, platform, hashes, year }) {
     if (!this.enabled) return null;
 
-    const key = cacheKey('thegamesdb', platform, hashes, title);
+    // "-v2": answers kept before hits were checked against the title are not used again
+    const key = cacheKey('thegamesdb-v2', platform, hashes, title);
     const cached = cacheGet(key);
     if (cached) return { ...cached, cached: true };
 
@@ -660,14 +702,17 @@ const thegamesdb = {
     // Name queries are strict: try the full title, then progressively stripped
     // variants (region tags, disc numbers, revisions). First hit wins and the
     // winning query is reported so the UI can show what actually matched.
-    let lastError = null;
+    let lastError = null, missed = 0;
+    const strict = ARCADE_NAME_MATCH.has(platform.slug);
     for (const q of titleVariants(title)) {
       const hits = await this.search(q, platform);
       if (hits.error) { lastError = hits.error; continue; }
       if (!hits.items?.length) continue;
-      const strict = ARCADE_NAME_MATCH.has(platform.slug);
-      const pick = strict ? pickArcadeHit(hits.items, q, year) : pickBestHit(hits.items, q, year);
-      if (!pick) continue;
+      // a hit that says it is for another console is never taken
+      const here = strict || !platform.tgdb_id ? hits.items : hits.items.filter((i) => i.platform_id == null || Number(i.platform_id) === Number(platform.tgdb_id));
+      // a shortened search only finds candidates: they must still be the whole title
+      const pick = strict ? pickArcadeHit(here, q, year) : pickBestHit(here, title, year);
+      if (!pick) { if (!strict && ++missed >= MAX_MISSED_SEARCHES) break; continue; }
       const record = { ...pick, media: { box2d: pick.cover_url }, matched_query: q };
       cacheSet(key, 'thegamesdb', record);
       return record;
@@ -703,19 +748,18 @@ const thegamesdb = {
     const base = result.data?.include?.boxart?.base_url?.original;
     const artData = result.data?.include?.boxart?.data || {};
 
+    const named = await tgdbNamer(games.slice(0, 10), tgdbGet);   // genres and publishers arrive as id numbers
     const items = games.slice(0, 10).map((game) => {
       const artFor = artData[String(game.id)];
       const artRows = Array.isArray(artFor) ? artFor : artFor ? [artFor] : [];
       const front = artRows.find((a) => a?.side === 'front' && a?.filename) || artRows.find((a) => a?.filename);
 
-      const genre = Array.isArray(game.genres)
-        ? game.genres.map((g) => (typeof g === 'object' ? g.name || g.genre || g.id : g)).filter(Boolean).join(', ') || null
-        : (typeof game.genres === 'string' ? game.genres : null);
+      const { genre, publisher } = named(game);
 
       return {
         title: game.game_title || q,
         developer: null,
-        publisher: game.publishers?.[0] ? String(game.publishers[0]) : null,
+        publisher,
         genre,
         release_year: Number(game.release_date?.slice(0, 4)) || null,
         players: game.players ? Number(game.players) || null : null,
@@ -811,6 +855,19 @@ const IGDB_PLATFORMS = {
   neogeo: '52,79,80,136' // + Neo Geo CD (some games, like Crossed Swords II, exist only there)
 };
 
+/** Platforms whose IGDB number is asked of IGDB by name (and kept) rather than written here. */
+const IGDB_BY_NAME = { switch2: 'Nintendo Switch 2' };
+async function igdbPlatformId(slug) {
+  if (IGDB_PLATFORMS[slug] || !IGDB_BY_NAME[slug]) return IGDB_PLATFORMS[slug] || null;
+  const key = `igdb-platform:${slug}`;
+  const kept = cacheGet(key);
+  if (kept?.id) return kept.id;
+  const result = await igdbFetch('platforms', `fields id; where name = "${IGDB_BY_NAME[slug]}"; limit 1;`);
+  const id = Number(result?.data?.[0]?.id) || null;
+  if (id) cacheSet(key, 'igdb', { id });
+  return id;
+}
+
 const igdb = {
   id: 'igdb',
   label: 'IGDB',
@@ -820,18 +877,20 @@ const igdb = {
   },
   async lookup({ title, platform, hashes, year }) {
     if (!this.enabled) return null;
-    const key = cacheKey('igdb', platform, hashes, title);
+    const strict = ARCADE_NAME_MATCH.has(platform.slug);
+    const key = cacheKey(strict ? 'igdb' : 'igdb-v2', platform, hashes, title);
     const cached = cacheGet(key);
     if (cached) return { ...cached, cached: true };
+    // a platform whose IGDB number cannot be found out is not matched by itself: the search could not be held to it
+    if (IGDB_BY_NAME[platform.slug] && !(await igdbPlatformId(platform.slug))) return null;
 
-    let lastError = null;
+    let lastError = null, missed = 0;
     for (const q of titleVariants(title)) {
       const hits = await this.search(q, platform);
       if (hits.error) { lastError = hits.error; continue; }
       if (!hits.items?.length) continue;
-      const strict = ARCADE_NAME_MATCH.has(platform.slug);
-      const pick = strict ? pickArcadeHit(hits.items, q, year) : pickBestHit(hits.items, q, year);
-      if (!pick) continue;
+      const pick = strict ? pickArcadeHit(hits.items, q, year) : pickBestHit(hits.items, title, year);
+      if (!pick) { if (!strict && ++missed >= MAX_MISSED_SEARCHES) break; continue; }
       const record = { ...pick, media: pick.media || { box2d: pick.cover_url }, matched_query: q };
       cacheSet(key, 'igdb', record);
       return record;
@@ -851,7 +910,7 @@ const igdb = {
     const variants = titleVariants(query);
     if (!variants.length) return { error: 'Empty search query', items: [] };
 
-    const plat = IGDB_PLATFORMS[platform.slug];
+    const plat = await igdbPlatformId(platform.slug);
     let games = [];
     let usedQuery = variants[0];
     for (const safe of variants) {
@@ -1056,5 +1115,8 @@ export async function enrich({ title, platform, hashes, filename, titleTrusted =
 
 // ScreenScraper is the first place a video is looked for (it works with the account already set up); EmuMovies fills what it lacks.
 registerVideoSource({ id: 'screenscraper', label: 'ScreenScraper', enabled: () => screenscraper.enabled, find: ({ title, platform, force }) => screenscraper.videoFor({ title, platform, force }) });
+
+/** Put names where genres or publishers were saved as TheGamesDB's id numbers (run when the server starts; it asks only when there are some). */
+export const repairTgdbNumbers = () => repairNumberNames(thegamesdb.enabled ? tgdbGet : null);
 
 export { screenscraper, thegamesdb, igdb, launchbox, steamgriddb, emumovies, PROVIDERS };

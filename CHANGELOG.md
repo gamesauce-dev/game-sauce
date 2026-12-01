@@ -26,6 +26,9 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Fixed
 
+- **A game could get the cover and details of a completely different game.** When no title matched, the first result from TheGamesDB or IGDB was accepted. Automatic matching now takes only the same title, another edition of it, or the title with one added subtitle, and never a sequel. Fewer games are matched by themselves: use **Identify this game** for the rest, which still shows every result. This applies to the ROM Library, Digital and Physical (arcade matching is unchanged). Covers already saved are not removed; **Look up again** replaces or clears a wrong one.
+- **TheGamesDB searched every console for PlayStation 5, Switch 2, Xbox One and Xbox Series X|S games,** so one could get another console's box art. These platforms now have their TheGamesDB numbers (a number you set yourself is kept). Switch 2 searches on IGDB are held to Switch 2.
+- **Genres and publishers from TheGamesDB showed as numbers** (such as "1, 4"). They now show as names, and those already saved are replaced when the server starts, if TheGamesDB answers. This uses a few requests from your monthly allowance.
 - **"Remove games no longer in the file" could remove games on consoles your Digital CSV did not list.** It removed by store: a file listing only PS5 games also removed your PS4 and PS3 games (and likewise within Nintendo and Xbox). It now removes only on the platforms the file lists.
 - **A second copy with a different note or edition was silently counted as a repeat** in a Physical CSV, although the guide said it was kept.
 

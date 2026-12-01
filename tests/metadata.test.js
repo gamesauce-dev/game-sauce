@@ -123,6 +123,6 @@ test('non-arcade: the searched title wins over a sequel the provider lists first
   assert.equal(pickBestHit(hits, 'Destroy All Humans!').title, 'Destroy All Humans!');
   assert.equal(pickBestHit(hits, 'Destroy All Humans! 2').title, 'Destroy All Humans! 2');
   assert.equal(pickBestHit([T('Final Fantasy VII'), T('Final Fantasy')], 'Final Fantasy 7').title, 'Final Fantasy VII', 'roman numerals');
-  assert.equal(pickBestHit([T('Sonic the Hedgehog Spinball'), T('Something Else')], 'Sonic Spinball').title, 'Sonic the Hedgehog Spinball', 'no close match: falls back to the first hit');
+  assert.equal(pickBestHit([T('Sonic the Hedgehog Spinball'), T('Something Else')], 'Sonic Spinball'), null, 'no close match: nothing is chosen (Identify still offers them)');
   assert.equal(pickBestHit([], 'x'), null);
 });

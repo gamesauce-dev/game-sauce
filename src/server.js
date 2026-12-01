@@ -1,5 +1,6 @@
 import './lib/restore-boot.js'; // MUST stay first: applies a staged restore before the database opens
 import { prepareApp } from './app.js';
+import { repairTgdbNumbers } from './lib/providers.js';
 import { startBackupScheduler } from './lib/backup.js';
 import { startUpdateNotifier } from './lib/updatenotify.js';
 import { startSnapshotTimer } from './lib/reports.js';
@@ -15,6 +16,7 @@ const { app } = await prepareApp();
 app.listen(PORT, HOST, () => {
   console.log(`game-sauce listening on http://${HOST}:${PORT}`);
   startBackupScheduler(); // runs only when a schedule is set under Settings → Backups
+  repairTgdbNumbers().then((n) => { if (n) console.log(`game-sauce: put names in place of ${n} saved genre or publisher number(s)`); }).catch(() => {});
   startConvertScheduler(); // stored pictures to WebP in the admin's window (off until switched on)
   startHashScheduler(); // fingerprints for games a scan added, in the background (or in the admin's overnight window)
   startSnapshotTimer(); // one row of headline counts a day, for the Reports trends
