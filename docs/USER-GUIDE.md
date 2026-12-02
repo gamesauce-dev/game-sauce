@@ -326,7 +326,7 @@ game-sauce can be read in **English, French (Français), Chinese (中文), Spani
   the machine itself.
 - **What is inside:** a consistent copy of the database (taken safely while the app runs), the
   encryption key (`secret.key`), every user's saves and a manifest. **Not included:** imported
-  ROMs, covers and media. Back up `storage/` separately if you rely on Add ROMs imports.
+  ROMs, covers, media and Hardware receipts. Back up `storage/` separately if you rely on Add ROMs imports or keep receipts in Hardware.
 - **Keep backups safe.** They contain password hashes and the key that protects your provider
   credentials. If you set `GAMESAUCE_SECRET_KEY`, the key is *not* in the backup; store it separately.
 
@@ -611,3 +611,20 @@ The chips work like the Library's: pick a family to see its platforms, and pick 
 ### Matching a game by hand
 
 A game with no cover, or the wrong one, is fixed in its details window under **Identify this game**: search by title (and platform) in TheGamesDB, IGDB or LaunchBox, and click the right entry. Its cover and details are put on the game; your own title is kept. The round arrows look the game up again by its title and platform, and the undo button clears a wrong match. You can also edit any field by hand under **Edit**.
+
+## Hardware: the equipment you own
+
+**Hardware** (in the sidebar, under Physical Library) is your own list of consoles, PCs, controllers, racing wheels, cameras, docks, keyboards, mice, light guns, storage and anything else. Nobody else sees it, administrators included, and play-only accounts do not have it.
+
+**＋ Add hardware** opens one form. Only two things are required:
+
+- **Type** (Console, PC, Controller, Racing Wheel, Camera, Dock, Keyboard, Mouse, Light Gun, Storage or Other). Choose Other and a second box asks what it is, in your own words.
+- **Model Name**.
+
+Everything else is optional: **Model Number**, **Serial Number**, **Works With**, **Purchase Price** (with its currency), **Purchase Date**, **Purchase Source**, **Condition** (Mint, Good, Fair, Damaged or Needs Repair) and **Notes**.
+
+**Works With** takes one platform, several, or none. Type a name and press Enter: a platform from your Library list is matched for you, and anything else is kept as your own words (shown with a dashed edge). Tick **Not platform specific** for things such as a generic keyboard. Suggestions for model names, platform words, kinds and purchase sources come from what you typed before; nothing is looked up online.
+
+**Receipt.** Each item can keep one receipt, a PDF or a picture (PNG, JPEG or WebP) up to 20 MB. In the details window you can **View**, **Download**, **Replace…** or **Remove** it. Replacing or removing asks first, because the old file is deleted. Receipts are private to you and live in `storage/receipts/` on the server. **Backups do not include receipts**, so keep your own copy of that folder. After restoring a backup, an item whose receipt file is not there says so and lets you add the file again.
+
+In the details window **Add another like this** copies an item without its serial number and receipt, for the second controller you bought. The list has filters by type and by what it works with, a search box (name, model number, serial number, source, notes and platforms) and several sorting orders. **Select** lets you pick several items and delete them together; their receipt files are deleted too. Deleting your account deletes your Hardware list and its receipts.

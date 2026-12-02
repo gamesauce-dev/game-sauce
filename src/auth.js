@@ -3,6 +3,7 @@ import { purgeUser as purgeMessages } from './lib/messages.js';
 import { userColour, nextUserColour } from './lib/colours.js';
 import { purgeSaveFiles } from './lib/saves.js';
 import { purgeManualFiles } from './lib/manuals.js';
+import { purgeReceiptFiles } from './lib/receipts.js';
 import { purgeCustomCovers } from './lib/storage.js';
 import { forgetSubject, setUserGroups } from './lib/restrictions.js';
 import { hashPassword, hashToken, randomToken, verifyPassword } from './lib/auth.js';
@@ -285,6 +286,8 @@ export function deleteUser(userId) {
   purgeManualFiles(userId);   // the manuals they uploaded
   purgeCustomCovers(userId);  // and the covers
   db.prepare('DELETE FROM physical_games WHERE user_id = ?').run(userId);
+  purgeReceiptFiles(userId);   // the receipts they uploaded
+  db.prepare('DELETE FROM hardware WHERE user_id = ?').run(userId);
   db.prepare('DELETE FROM digital_user_meta WHERE user_id = ?').run(userId);
   purgeMessages(userId);   // every message they sent or received goes, on both sides
   forgetSubject('user', userId);   // the games blocked for them, and their places in groups: a new account may be given this number

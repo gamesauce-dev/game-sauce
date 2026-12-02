@@ -935,11 +935,12 @@ export function openManual(g) {
   if (m.kind === 'link') { window.open(m.url, '_blank', 'noopener,noreferrer'); return; }
   $('#ph-manview')?.remove();
   const el = document.createElement('div');
-  el.id = 'ph-manview'; el.className = 'ph-manview'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `${g.title}: manual`);
+  const what = g.what || 'manual';   // Hardware shows its receipts in the same reader
+  el.id = 'ph-manview'; el.className = 'ph-manview'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `${g.title}: ${what}`);
   const save = m.url.replace(/\?.*$/, '') + '?download=1';
-  el.innerHTML = `<div class="ph-mv-bar"><b>${esc(g.title)} · manual</b>
-      <a class="btn btn-sm" href="${esc(save)}" download="${esc(m.name)}" title="Save a copy of this manual">Download</a>
-      <button type="button" class="btn btn-sm btn-primary" data-mv-close title="Close the manual">Close</button></div>
+  el.innerHTML = `<div class="ph-mv-bar"><b>${esc(g.title)} · ${esc(what)}</b>
+      <a class="btn btn-sm" href="${esc(save)}" download="${esc(m.name)}" title="Save a copy of this ${esc(what)}">Download</a>
+      <button type="button" class="btn btn-sm btn-primary" data-mv-close title="Close the ${esc(what)}">Close</button></div>
     ${m.type === 'application/pdf' ? '<div class="ph-pv-host"></div>' : `<div class="ph-mv-img"><img src="${esc(m.url)}" alt="" /></div>`}`;
   document.body.append(el);
   let viewer = null;

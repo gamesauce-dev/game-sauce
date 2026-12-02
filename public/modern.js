@@ -25,6 +25,7 @@ const NAV = [
   { view: 'library', icon: 'Library', label: 'ROM Library' },
   { view: 'digital', icon: 'digital-library', label: 'Digital Library' },
   { view: 'physical', icon: 'physical-shelf', label: 'Physical Library' },
+  { view: 'hardware', icon: 'gamepad', label: 'Hardware' },
   { view: 'collections', icon: 'collection', label: 'Collections' },
   { view: 'sources', icon: 'sources', label: 'Sources', admin: true },
   { view: 'upload', icon: 'add-roms', label: 'Add ROMs', admin: true },
@@ -83,7 +84,7 @@ async function doBuildBar() {
   const ic = Object.fromEntries(await Promise.all(['home', 'Library', 'collection', 'carousel', 'sources', 'add-roms', 'digital-library', 'physical-shelf', 'emulators-2', 'maintenance', 'messages', 'settings', 'gamepad', 'fetch-games', 'game-add', 'covers', 'light-mode', 'dark-mode', 'gui-toggle', 'sign-out', 'my-account', 'search', 'sort', 'favourite', 'hidden', 'visible', 'select-2', 'no-covers-2', 'fetch-metadata-3', '3-dot-spinner', 'more-actions', 'system', 'orphans', 'issue', 'lock', 'clear-reset-2', 'filter', 'game-assets', 'grid', 'grid-condensed', 'back-to-top', 'pin', 'big-screen'].map(async (n) => [n, await icon(n)])));
   const isAdmin = ctx.user()?.role === 'admin';
   const playOnly = Boolean(ctx.user()?.play_only);
-  const items = NAV.filter((n) => (!n.admin || isAdmin) && !(playOnly && ['collections', 'sources', 'upload', 'emulators', 'digital', 'physical'].includes(n.view)));
+  const items = NAV.filter((n) => (!n.admin || isAdmin) && !(playOnly && ['collections', 'sources', 'upload', 'emulators', 'digital', 'physical', 'hardware'].includes(n.view)));
   bar.innerHTML = `
     <a class="mb-brand" href="#" data-mview="home" title="game-sauce: Home" aria-label="game-sauce, Home"><img src="/logo.svg" alt="" width="40" height="40" /></a>
     <nav class="mb-nav" aria-label="Main">${items.map((n) => `<button class="mb-btn mb-navbtn" data-mview="${n.view}" title="${n.label}" aria-label="${n.label}">${ic[n.icon] || n.label}</button>`).join('')}</nav>

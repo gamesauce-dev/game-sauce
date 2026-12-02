@@ -7,6 +7,7 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 import * as modern from './modern.js';
 import * as physical from './physical.js';
+import * as hardware from './hardware.js';
 import * as digital from './digital.js';
 import { renderArtImport } from './artimport-ui.js';
 import { renderGameVideos } from './gamevideos-ui.js';
@@ -300,7 +301,7 @@ function setView(view, { restore = false } = {}) {
   // Physical is the same: its games' details stay in Physical, and a ROM's or a Steam game's do not follow you into it.
   if (!$('#drawer')?.classList.contains('hidden')) {
     const own = state.openDigital ? 'digital' : state.openPhysical != null ? 'physical' : 'library';
-    if (own === 'library' ? (view === 'digital' || view === 'physical' || view === 'messages') : view !== own) closeDrawer();
+    if (own === 'library' ? (view === 'digital' || view === 'physical' || view === 'hardware' || view === 'messages') : view !== own) closeDrawer();
   }
   state.view = view;
   saveNav();
@@ -319,6 +320,7 @@ function setView(view, { restore = false } = {}) {
   if (view === 'emulators') loadEmulators();
   if (view === 'digital') digital.load();
   if (view === 'physical') physical.load();
+  if (view === 'hardware') hardware.load();
   if (view === 'messages') messages.load();
 }
 
@@ -4263,6 +4265,7 @@ function showApp(user, { restore = false } = {}) {
   // The look: Classic (default) or Modern, chosen per person. Modern is a preview: it is only used when asked for.
   state.prefs = state.prefs || {};
   physical.initPhysical({ api, toast, confirmDialog, closeDrawer, syncPin, pinned, state, ICON, setView, showToolsModule });
+  hardware.initHardware({ api, toast, confirmDialog, state });
   messages.initMessages({ api, toast, confirmDialog, state, ICON, user: () => authState.user, openRom: (id) => openDetail(id) });
   digital.initDigital({ api, toast, confirmDialog, closeDrawer, syncPin, pinned, state, ICON, setView, showSettingsModule, showToolsModule, user: () => authState.user });
   modern.initModern({ closeDrawer, resetDigital: digital.reset, resetPhysical: physical.reset, api, user: () => authState.user, state: () => state, setView, openDetail, cardHtml, paintHomeNotice, bindCards, paintAvatar, applyStrips, loadLibrary, loadPlatforms, platformIconSvg, openAccount: () => showSettingsModule('profile'), setPref: (k, v) => { state.prefs = { ...(state.prefs || {}), [k]: v }; }, resetFilters, filtersActive, openCarousel: openCarouselView, openBigScreen: openBigScreenView, openPhysicalDetail: physical.openDetail, openDigitalDetail: digital.openDigitalDetail });
@@ -4292,7 +4295,7 @@ function showApp(user, { restore = false } = {}) {
   const saved = restore ? readNav() : null;
   if (saved && $(`#view-${saved.view}`)) {
     for (const k of NAV_FIELDS) if (saved[k] !== undefined) state[k] = saved[k];
-    if (!['home', 'library', 'collections', 'sources', 'upload', 'emulators', 'settings', 'tools', 'digital', 'physical', 'messages'].includes(saved.view)) saved.view = 'library';
+    if (!['home', 'library', 'collections', 'sources', 'upload', 'emulators', 'settings', 'tools', 'digital', 'physical', 'hardware', 'messages'].includes(saved.view)) saved.view = 'library';
     if (saved.view === 'home' && document.body.classList.contains('ui-modern')) saved.view = 'library';   // Classic's Home page: Modern shows its own Home on top of the Library
     if (playOnly && saved.view !== 'settings' && saved.view !== 'tools') saved.view = 'library'; // a play-only account lives on the Play screen
     if (state.sort) $('#sort').value = state.sort;

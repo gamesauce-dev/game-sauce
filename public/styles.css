@@ -1532,6 +1532,7 @@ body.play-only .nav-item[data-view="sources"],
 body.play-only .nav-item[data-view="upload"],
 body.play-only .nav-item[data-view="emulators"],
 body.play-only .nav-item[data-view="physical"],
+body.play-only .nav-item[data-view="hardware"],
 body.play-only #bulk-enrich,
 body.play-only #sort,
 body.play-only #density,
@@ -1855,7 +1856,8 @@ select option { background: var(--panel); color: var(--text); }
 /* Select mode in the Digital and Physical lists (public/bulk.js). */
 .sel-bar { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0.2rem; }
 .sel-bar .sel-count { font-weight: 600; margin-right: 0.4rem; }
-.bulk-mode .dg-card, .bulk-mode .ph-card { cursor: pointer; }
+.bulk-mode .dg-card, .bulk-mode .ph-card, .bulk-mode .hw-card { cursor: pointer; }
+.hw-card.bulk-picked { box-shadow: 0 0 0 0.1429rem rgba(248, 113, 113, .85); border-color: var(--bad); }
 .bulk-mode .dg-card.bulk-off { opacity: .45; cursor: not-allowed; }
 .dg-card.bulk-picked .card-cover, .ph-card.bulk-picked .card-cover { box-shadow: 0 0 0 0.1429rem rgba(248, 113, 113, .85); border-color: var(--bad); }
 .dg-card.bulk-picked .card-cover::after, .ph-card.bulk-picked .card-cover::after {

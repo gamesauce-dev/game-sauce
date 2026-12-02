@@ -4,6 +4,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Added
+
+- **Hardware:** a private list of the consoles, PCs, controllers, racing wheels, cameras, docks, keyboards, mice, light guns, storage and other equipment you own, under Physical Library in the sidebar. Each item has a type, model name and number, serial number, what it works with (Library platforms, your own words, or not platform specific), purchase price, date and source, condition and notes, and can keep one receipt (PDF or picture, up to 20 MB). Suggestions come from your own earlier entries. Backups do not include receipts; keep your own copy of `storage/receipts`.
+
 ## [0.28.0] - 2026-12-01
 
 **Before updating, back up the database (Settings > Backups).** If you go back to an older version, restore that backup: older versions do not know about DLC or the new purchase details and will not protect them.

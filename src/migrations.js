@@ -860,6 +860,22 @@ export function carryIncomplete() {
   db.exec("UPDATE physical_games SET completeness = 'Incomplete' WHERE (completeness IS NULL OR completeness = '') AND inc_box = 1 AND inc_media = 1 AND (inc_manual = 0 OR inc_inserts = 0)");
 }
 
+/* ── v79: Hardware: the consoles, controllers and other equipment a person owns. Each person's own list (nobody else sees it), in a new table; nothing that exists
+   is changed. A receipt is one file kept in storage/receipts/<person>/ (receipt_path), shown under the name the person gave it. ── */
+db.exec(`
+  CREATE TABLE IF NOT EXISTS hardware (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+    hw_type TEXT NOT NULL, type_other TEXT, name TEXT NOT NULL, model_number TEXT, serial_number TEXT,
+    any_platform INTEGER NOT NULL DEFAULT 0, platforms TEXT,
+    price_paid REAL, price_currency TEXT, bought_on TEXT, bought_from TEXT,
+    condition TEXT, notes TEXT,
+    receipt_path TEXT, receipt_name TEXT, receipt_type TEXT, receipt_bytes INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_hardware_user ON hardware (user_id);
+`);
+db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '79') ON CONFLICT(key) DO UPDATE SET value = '79'").run();
+
 /* ── The Nintendo Switch was listed as generation 9; it is generation 8. Done once, and only to the old built-in value, so a number an admin
    chooses afterwards stays. No new table or column, so the schema version stays as it is. ── */
 if (!db.prepare("SELECT 1 FROM meta WHERE key = 'switch_generation_8'").get()) {

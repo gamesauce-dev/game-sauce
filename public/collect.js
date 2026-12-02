@@ -208,9 +208,9 @@ async function fillPlaces(ctx, form) {
 async function fillSources(ctx, form) {
   const pick = $('[data-choice="bought_from"] [data-choice-pick]', form);
   if (!pick) return;
-  const digital = pick.closest('[data-library]')?.dataset.library === 'digital';   // each library suggests its own
+  const lib = pick.closest('[data-library]')?.dataset.library;   // each list (Digital, Physical, Hardware) suggests its own
   let sources = [];
-  try { sources = digital ? (await ctx.api('/digital/sources')).sources || [] : (await ctx.api('/physical/sellers')).sellers || []; } catch { /* the list is a help; typing a new one still works */ }
+  try { sources = lib === 'digital' ? (await ctx.api('/digital/sources')).sources || [] : lib === 'hardware' ? (await ctx.api('/hardware/suggestions')).sources || [] : (await ctx.api('/physical/sellers')).sellers || []; } catch { /* the list is a help; typing a new one still works */ }
   const other = $(`option[value="${OTHER}"]`, pick), have = new Set([...pick.options].map((o) => o.value.toLowerCase()));
   for (const s of sources) {
     if (have.has(s.toLowerCase())) continue;

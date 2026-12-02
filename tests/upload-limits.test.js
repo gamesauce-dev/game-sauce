@@ -40,7 +40,7 @@ after(async () => {
 const uploads = () => [
   ['/api/auth/avatar', 'avatar', play], ['/api/platforms/snes/logo', 'logo', admin], ['/api/platforms/families/logo', 'logo', admin],
   [`/api/roms/${rom}/cover`, 'cover', admin], ['/api/roms/upload', 'roms', admin], ['/api/roms/bulk/import-covers', 'zip', admin], ['/api/roms/bulk/import-names', 'csv', admin],
-  ['/api/physical/games/1/art/cover', 'image', admin], ['/api/physical/games/1/manual', 'manual', admin], ['/api/digital/games/xbox/nothing/cover', 'cover', admin],
+  ['/api/physical/games/1/art/cover', 'image', admin], ['/api/physical/games/1/manual', 'manual', admin], ['/api/hardware/1/receipt', 'receipt', admin],['/api/digital/games/xbox/nothing/cover', 'cover', admin],
   ['/api/dats', 'dat', admin], ['/api/backup/restore/inspect', 'backup', admin], ['/api/emulators/vault/upload', 'file', admin]
 ];
 

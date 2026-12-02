@@ -1,0 +1,45 @@
+/* Hardware: a tile for each thing, and a window for the details and the form. */
+.hw-chips-bar { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.4rem 0 0.6rem; }
+.hw-chiprow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.hw-chiplabel { color: var(--muted); font-size: 0.85rem; min-width: 5.5rem; }
+.hw-chiprow .ph-chip small { opacity: .7; margin-left: 0.2rem; }
+
+.hw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.8rem; padding: 0.4rem 0 2rem; }
+.hw-card {
+  position: relative; display: flex; gap: 0.8rem; align-items: flex-start; text-align: left; width: 100%;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 0.8rem; padding: 0.85rem; color: var(--text); cursor: pointer; font: inherit;
+}
+.hw-card:hover, .hw-card:focus-visible { border-color: var(--accent); background: var(--panel-2); outline: none; }
+.hw-ico { flex: 0 0 auto; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 0.7rem; background: var(--bg-2); color: var(--accent); }
+.hw-ico-big { width: 3.6rem; height: 3.6rem; }
+.hw-body { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.hw-name { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hw-meta, .hw-works-line { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hw-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
+.hw-tag { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 99px; background: var(--bg-2); border: 1px solid var(--line); color: var(--muted); }
+.hw-tag-receipt { color: var(--good); border-color: var(--good); }
+
+/* the window (above the page and the details drawer; below the confirm dialog and the receipt reader) */
+.hw-modal { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .6); display: grid; place-items: center; padding: 1rem; overflow-y: auto; }
+.hw-box { width: min(42rem, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; background: var(--panel); border: 1px solid var(--line-2); border-radius: 1rem; padding: 1.2rem; box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, .5); }
+.hw-head { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 0.8rem; }
+.hw-title { flex: 1 1 auto; min-width: 0; }
+.hw-title h2 { margin: 0; overflow-wrap: anywhere; }
+.hw-sub { color: var(--muted); }
+.hw-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
+.hw-rows { margin: 0.8rem 0; display: grid; gap: 0.1rem; }
+.hw-row { display: grid; grid-template-columns: 9rem 1fr; gap: 0.8rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+.hw-row dt { color: var(--muted); }
+.hw-row dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.hw-receipt { margin: 0.3rem 0; overflow-wrap: anywhere; }
+.hw-box .hint code { background: var(--bg-2); padding: 0 0.3rem; border-radius: 0.3rem; }
+.hw-box .req { color: var(--bad); }
+
+/* the Works With chips: a platform from the Library list is solid, the person's own words have a dashed edge */
+.hw-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.4rem; }
+.hw-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.3rem 0.15rem 0.65rem; border-radius: 99px; background: var(--bg-2); border: 1px solid var(--line-2); font-size: 0.85rem; }
+.hw-chip.own { border-style: dashed; }
+.hw-chip button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 0.3rem; }
+.hw-chip button:hover { color: var(--bad); }
+
+@media (max-width: 600px) { .hw-row { grid-template-columns: 1fr; gap: 0.1rem; } .hw-grid { grid-template-columns: 1fr; } }

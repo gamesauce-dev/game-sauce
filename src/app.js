@@ -20,6 +20,7 @@ import savesRouter from './routes/saves.js';
 import collectionsRouter from './routes/collections.js';
 import digitalRouter from './routes/digital.js';
 import physicalRouter from './routes/physical.js';
+import hardwareRouter from './routes/hardware.js';
 import { CURRENCIES, countryList, localeSettings, saveLocale, askCountry, markNewInstall, dismissCountryQuestion } from './lib/country.js';
 import { SYSTEMS, BOARDS } from './lib/ratingscale.js';
 import { ratingSystem } from './lib/ratings.js';
@@ -723,6 +724,7 @@ export function createApp() {
   api.use('/collections', collectionsRouter);
   api.use('/digital', digitalRouter);
   api.use('/physical', physicalRouter);
+  api.use('/hardware', hardwareRouter);
   api.use('/art', artRouter);   // import pictures and manuals from folders on the server
   api.use('/messages', messagesRouter);
   api.use('/videos', videosRouter);

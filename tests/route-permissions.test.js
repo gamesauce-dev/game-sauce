@@ -225,11 +225,13 @@ test('another person, the admin included, cannot read, change or delete what is 
   const physical = (await made('/physical/games', { platform: 'ps3', title: `${MINE} Disc`, notes: `${MINE} notes` })).id;
   const link = await call('member', 'PUT', `/physical/games/${physical}/manual`, { body: { link: `https://example.com/${MINE}.pdf` } });
   assert.equal(link.status, 200, link.text);
+  const hardware = (await made('/hardware', { type: 'Controller', name: `${MINE} Pad`, serial_number: `${MINE}-serial` })).id;
   const collection = (await made('/collections', { name: `${MINE} list` })).id;
   const digital = await made('/digital/games', { platform: 'ps5', title: `${MINE} Download` });
   const save = (await made(`/roms/${plainRom}/saves?kind=state`, null, { raw: Buffer.from(`${MINE} state`) })).id;
   const theirs = () => JSON.stringify([
     db.prepare('SELECT * FROM physical_games WHERE id = ?').get(physical),
+    db.prepare('SELECT * FROM hardware WHERE id = ?').get(hardware),
     db.prepare('SELECT * FROM collections WHERE id = ?').get(collection),
     db.prepare('SELECT * FROM digital_games WHERE user_id = ? AND app_id = ?').get(ids.member, digital.app_id),
     db.prepare('SELECT * FROM save_states WHERE id = ?').get(save)
@@ -238,6 +240,7 @@ test('another person, the admin included, cannot read, change or delete what is 
 
   const address = (route) => {
     if (/^\/physical\/games\/:id(\/|$)/.test(route) || /^\/physical\/(cover|back|disc|spine|manual)\/:id$/.test(route)) return fill(route.replace(':id', String(physical)).replace(':kind', 'cover'));
+    if (/^\/hardware\/:id(\/|$)/.test(route)) return fill(route.replace(':id', String(hardware)));
     if (/^\/collections\/:id(\/|$)/.test(route)) return fill(route.replace(':id', String(collection)).replace(':romId', String(plainRom)));
     if (/^\/digital\/(games|cover)\/:store\/:appId(\/|$)/.test(route)) return fill(route.replace(':store', digital.store).replace(':appId', digital.app_id));
     if (route === '/saves/:sid') return `/saves/${save}`;
