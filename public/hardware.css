@@ -45,7 +45,7 @@
 @media (max-width: 600px) { .hw-row { grid-template-columns: 1fr; gap: 0.1rem; } .hw-grid { grid-template-columns: 1fr; } }
 
 /* the first level: a tile for each platform you have hardware for */
-.hw-plats { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.9rem; padding: 0.6rem 0 2rem; }
+.hw-plats { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.9rem; padding: 0.6rem 0 2rem; align-content: start; }
 .hw-plat {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 9.5rem; padding: 1rem 0.8rem; text-align: center;
   background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; color: var(--text); cursor: pointer; font: inherit;
@@ -53,7 +53,11 @@
 .hw-plat:hover, .hw-plat:focus-visible { border-color: var(--accent); background: var(--panel-2); outline: none; }
 .hw-plat.own { border-style: dashed; }
 .hw-plat.any { background: var(--bg-2); }
-.hw-plat.empty { opacity: 0.6; }
+.hw-plat.empty { opacity: 0.6; min-height: 0; flex-direction: row; gap: 0.5rem; padding: 0.4rem 0.6rem; border-radius: 0.6rem; }
+.hw-plat.empty .hw-plat-logo { height: 1.6rem; }
+.hw-plat.empty .hw-plat-logo img { max-height: 1.6rem; max-width: 3.6rem; }
+.hw-plat.empty .hw-plat-label, .hw-plat.empty .hw-plat-name { font-size: 0.8rem; text-align: left; }
+.hw-plat.empty .hw-plat-label:only-child { display: none; }
 .hw-plat.empty:hover, .hw-plat.empty:focus-visible { opacity: 1; }
 .hw-plats-rest { grid-column: 1 / -1; margin: 1rem 0 0; font-size: 1rem; color: var(--muted); font-weight: 600; }
 .hw-plat-logo { display: grid; place-items: center; height: 3.6rem; max-width: 100%; }
@@ -78,3 +82,12 @@
 .hw-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hw-show { margin-top: 0.6rem; max-width: 18rem; }
 @media (max-width: 600px) { .hw-picrow { grid-template-columns: 1fr; } }
+
+/* The page scrolls inside its grid, like the Library and Digital, with the same scrollbar. */
+#view-hardware { overflow: hidden; }
+#view-hardware .hw-grid, #view-hardware .hw-plats { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; padding: 0.4rem 0.4rem 1.7143rem; }
+#view-hardware .hw-grid::-webkit-scrollbar, #view-hardware .hw-plats::-webkit-scrollbar { width: 0.7143rem; }
+#view-hardware .hw-grid::-webkit-scrollbar-thumb, #view-hardware .hw-plats::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 0.3571rem; }
+#view-hardware .hw-plats { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+#view-hardware .hw-plats .hw-plat.empty { grid-column: auto; }
+#view-hardware .hw-plats-small { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.5rem; }

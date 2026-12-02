@@ -112,7 +112,7 @@ function paint() {
   const have = new Set(S.platforms.map((p) => p.key));
   const emptyPlats = () => {
     const rest = platformOptions().filter((o) => !have.has(o.value));
-    return rest.length ? `<h3 class="hw-plats-rest">${esc(t('Platforms with no hardware yet'))}</h3>${rest.map((o) => `<button type="button" class="hw-plat empty" data-hw-plat="${esc(o.value)}" title="${esc(o.label)}">${platLogo(o.value) ? `${platLogo(o.value)}<b class="hw-plat-label" translate="no">${esc(o.label)}</b>` : `<span class="hw-plat-name" translate="no">${esc(o.label)}</span>`}</button>`).join('')}` : '';
+    return rest.length ? `<h3 class="hw-plats-rest">${esc(t('Platforms with no hardware yet'))}</h3><div class="hw-plats-small">${rest.map((o) => `<button type="button" class="hw-plat empty" data-hw-plat="${esc(o.value)}" title="${esc(o.label)}">${platLogo(o.value) ? `${platLogo(o.value)}<b class="hw-plat-label" translate="no">${esc(o.label)}</b>` : `<span class="hw-plat-name" translate="no">${esc(o.label)}</span>`}</button>`).join('')}</div>` : '';
   };
   // The list of platforms has nothing to sort or select: those belong to the hardware inside one.
   $('#hw-sort').classList.toggle('hidden', tiles); $('[data-bulk-toggle]', $('#hw-bar')).classList.toggle('hidden', tiles);
