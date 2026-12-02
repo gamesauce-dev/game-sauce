@@ -4,6 +4,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-02
+
 ### Added
 
 - **Hardware:** a private list of the consoles, handhelds, PCs, controllers, racing wheels, cameras, docks, keyboards, mice, light guns, storage and other equipment you own, under Physical Library in the sidebar. It opens on a tile for each platform and then shows the hardware inside it (an item that works with several platforms appears under each). Each item has a type, model name and number, serial number, what it works with (Library platforms, your own words, or not platform specific), purchase price, date and source, estimated value, condition and notes, up to two pictures (your own photo and an official one, with a choice of which the tile shows) and one receipt (PDF or picture, up to 20 MB). Suggestions come from your own earlier entries. Backups do not include receipts or pictures; keep your own copy of `storage/receipts` and `storage/hardware-photos`.
