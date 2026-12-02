@@ -106,20 +106,14 @@ const atPlatforms = () => !S.platform && !S.q;
 
 function paint() {
   const empty = $('#hw-empty'), grid = $('#hw-grid'), tiles = atPlatforms();
-  const none = !S.total && tiles;   // nothing on the list at all: the welcome, then every platform to start from
+  const none = !S.total && tiles;   // nothing on the list at all: the welcome
   $('#hw-bar').classList.toggle('hidden', !S.total && tiles);
-  // Every platform in the Library that has no hardware yet, after the ones that do (dimmed; click one to add the first item to it).
-  const have = new Set(S.platforms.map((p) => p.key));
-  const emptyPlats = () => {
-    const rest = platformOptions().filter((o) => !have.has(o.value));
-    return rest.length ? `<h3 class="hw-plats-rest">${esc(t('Platforms with no hardware yet'))}</h3><div class="hw-plats-small">${rest.map((o) => `<button type="button" class="hw-plat empty" data-hw-plat="${esc(o.value)}" title="${esc(o.label)}">${platLogo(o.value) ? `${platLogo(o.value)}<b class="hw-plat-label" translate="no">${esc(o.label)}</b>` : `<span class="hw-plat-name" translate="no">${esc(o.label)}</span>`}</button>`).join('')}</div>` : '';
-  };
   // The list of platforms has nothing to sort or select: those belong to the hardware inside one.
   $('#hw-sort').classList.toggle('hidden', tiles); $('[data-bulk-toggle]', $('#hw-bar')).classList.toggle('hidden', tiles);
   $('#hw-reset').classList.toggle('hidden', tiles);
   grid.classList.toggle('hw-grid', !tiles); grid.classList.toggle('hw-plats', tiles);
   if (none) {
-    $('#hw-chips').innerHTML = ''; $('#hw-heading').classList.add('hidden'); grid.innerHTML = emptyPlats();
+    $('#hw-chips').innerHTML = ''; $('#hw-heading').classList.add('hidden'); grid.innerHTML = '';
     empty.classList.remove('hidden');
     empty.innerHTML = `<div class="empty"><h2>Your Hardware list is empty</h2><p>Keep track of the consoles, controllers and other equipment you own: what it is, what it works with, what you paid and where, and a copy of the receipt. Only you can see this list.</p>
       <div class="dg-actions"><button class="btn btn-primary" data-hw-act="add">Add hardware</button><button class="btn" data-hw-act="import" title="Add items from a spreadsheet (CSV)">Import CSV</button></div></div>`;
@@ -133,8 +127,7 @@ function paint() {
     empty.classList.add('hidden');
     const plat = (key, label, count, own) => `<button type="button" class="hw-plat${own ? ' own' : ''}" data-hw-plat="${esc(key)}" title="${esc(label)}">${platLogo(key) ? `${platLogo(key)}<b class="hw-plat-label" translate="no">${esc(label)}</b>` : `<span class="hw-plat-name" translate="no">${esc(label)}</span>`}<span class="hw-plat-count">${esc(t('Items: {count}', { count: n(count) }))}</span></button>`;
     grid.innerHTML = S.platforms.map((p) => plat(p.key, p.label, p.n, p.key.startsWith('~'))).join('')
-      + (S.notSpecific ? `<button type="button" class="hw-plat any" data-hw-plat="${NOT_SPECIFIC}"><span class="hw-plat-name">${esc(t('Not platform specific'))}</span><span class="hw-plat-count">${esc(t('Items: {count}', { count: n(S.notSpecific) }))}</span></button>` : '')
-      + emptyPlats();
+      + (S.notSpecific ? `<button type="button" class="hw-plat any" data-hw-plat="${NOT_SPECIFIC}"><span class="hw-plat-name">${esc(t('Not platform specific'))}</span><span class="hw-plat-count">${esc(t('Items: {count}', { count: n(S.notSpecific) }))}</span></button>` : '');
     return;
   }
   // Inside one platform (or the results of a search over all of them): a way back, the types, and the tiles.
