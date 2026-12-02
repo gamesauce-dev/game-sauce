@@ -3371,5 +3371,11 @@
  "Estimated values and prices are the ones you entered. \"Value less cost\" compares only items whose value and price are in the same currency. No currency is converted.": "Os valores estimados e os preços são os que introduziste. «Valor menos custo» só compara itens cujo valor e preço estão na mesma moeda. Nenhuma moeda é convertida.",
  "Item": "Item",
  "Open this on your Hardware list": "Abrir isto na tua lista de hardware",
- "Type, or pick from your Hardware list": "Escreve ou escolhe da tua lista de hardware"
+ "Type, or pick from your Hardware list": "Escreve ou escolhe da tua lista de hardware",
+ "Platforms with no hardware yet": "Plataformas sem hardware ainda",
+ "No hardware here yet": "Ainda não há hardware aqui",
+ "Nothing on your list works with this platform yet.": "Nada na sua lista funciona ainda com esta plataforma.",
+ "Choose a platform from the list…": "Escolha uma plataforma da lista…",
+ "Choose a platform from the list": "Escolha uma plataforma da lista",
+ "Or type a platform, then press Enter": "Ou escreva uma plataforma e pressione Enter"
 }

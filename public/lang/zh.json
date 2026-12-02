@@ -3371,5 +3371,11 @@
  "Estimated values and prices are the ones you entered. \"Value less cost\" compares only items whose value and price are in the same currency. No currency is converted.": "估计价值和价格均为你输入的数值。“价值减成本”只比较价值与价格使用同一币种的项目。不会进行任何币种换算。",
  "Item": "项目",
  "Open this on your Hardware list": "在你的硬件清单中打开",
- "Type, or pick from your Hardware list": "输入，或从你的硬件清单中选择"
+ "Type, or pick from your Hardware list": "输入，或从你的硬件清单中选择",
+ "Platforms with no hardware yet": "尚无硬件的平台",
+ "No hardware here yet": "这里还没有硬件",
+ "Nothing on your list works with this platform yet.": "您的列表中还没有适用于此平台的物品。",
+ "Choose a platform from the list…": "从列表中选择平台…",
+ "Choose a platform from the list": "从列表中选择平台",
+ "Or type a platform, then press Enter": "或输入平台名称后按回车"
 }

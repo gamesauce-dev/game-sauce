@@ -3,6 +3,7 @@
 import { t } from './i18n.js';
 import { loadLocale, label, listField, purchaseFields, amountField, wireCollect, formBody, purchaseRows, rememberCurrency, money, showDate } from './collect.js';
 import { platformOptions } from './identify.js';
+import { groupedOptions } from './platform-order.js';
 import { attachBulk } from './bulk.js';
 import { openManual } from './physical.js';
 
@@ -77,19 +78,26 @@ export async function load(keep = false) {
   const params = new URLSearchParams({ sort: S.sort });
   if (S.type) params.set('type', S.type); if (S.platform) params.set('platform', S.platform); if (S.q) params.set('q', S.q);
   let r;
+  await ensurePlatforms();
   try { r = await ctx.api('/hardware?' + params); } catch (err) { $('#hw-msg').textContent = err.message; return; }
   if (token !== S.token) return;
   $('#hw-msg').textContent = '';
   Object.assign(S, { items: r.items, total: r.total, types: r.types, platforms: r.platforms, notSpecific: r.not_specific });
   // A filter for something that is no longer on the list (the last one was deleted) is dropped.
   if (S.type && !S.types.some((x) => x.type === S.type)) { S.type = ''; return load(keep); }
-  if (S.platform && S.platform !== NOT_SPECIFIC && !S.platforms.some((p) => p.key === S.platform)) { S.platform = ''; return load(keep); }
+  if (S.platform && S.platform !== NOT_SPECIFIC && !S.platforms.some((p) => p.key === S.platform) && !libraryPlatform(S.platform)) { S.platform = ''; return load(keep); }
   if (S.platform === NOT_SPECIFIC && !S.notSpecific) { S.platform = ''; return load(keep); }
   paint();
 }
 
 /** Which platform a tile or the breadcrumb is about: its words, and the Library logo when it is one of the Library's platforms. */
-const platLabel = (key) => (key === NOT_SPECIFIC ? t('Not platform specific') : S.platforms.find((p) => p.key === key)?.label || key.replace(/^~/, ''));
+const libraryPlatform = (slug) => (window.__platformsCache || []).find((x) => x.slug === slug && x.slug !== 'other');
+/** The Library's platform list is filled in by the Library page; this page may be opened first, so it asks for the list itself when it is empty. */
+async function ensurePlatforms() {
+  if ((window.__platformsCache || []).length) return;
+  try { window.__platformsCache = (await ctx.api('/platforms')).items || []; } catch { /* the page still works with the platforms already on the list */ }
+}
+const platLabel = (key) => (key === NOT_SPECIFIC ? t('Not platform specific') : S.platforms.find((p) => p.key === key)?.label || libraryPlatform(key)?.name || key.replace(/^~/, ''));
 const platLogo = (key) => {
   const p = (window.__platformsCache || []).find((x) => x.slug === key);
   return p?.logo_v ? `<span class="hw-plat-logo${p.logo_plate ? ' on-plate' : ''}"><img src="/api/platforms/${encodeURIComponent(p.slug)}/logo?v=${p.logo_v}" alt="" loading="lazy" onerror="this.remove()" /></span>` : '';
@@ -97,15 +105,21 @@ const platLogo = (key) => {
 const atPlatforms = () => !S.platform && !S.q;
 
 function paint() {
-  const none = !S.total;
-  $('#hw-bar').classList.toggle('hidden', none);
   const empty = $('#hw-empty'), grid = $('#hw-grid'), tiles = atPlatforms();
+  const none = !S.total && tiles;   // nothing on the list at all: the welcome, then every platform to start from
+  $('#hw-bar').classList.toggle('hidden', !S.total && tiles);
+  // Every platform in the Library that has no hardware yet, after the ones that do (dimmed; click one to add the first item to it).
+  const have = new Set(S.platforms.map((p) => p.key));
+  const emptyPlats = () => {
+    const rest = platformOptions().filter((o) => !have.has(o.value));
+    return rest.length ? `<h3 class="hw-plats-rest">${esc(t('Platforms with no hardware yet'))}</h3>${rest.map((o) => `<button type="button" class="hw-plat empty" data-hw-plat="${esc(o.value)}" title="${esc(o.label)}">${platLogo(o.value) ? `${platLogo(o.value)}<b class="hw-plat-label" translate="no">${esc(o.label)}</b>` : `<span class="hw-plat-name" translate="no">${esc(o.label)}</span>`}</button>`).join('')}` : '';
+  };
   // The list of platforms has nothing to sort or select: those belong to the hardware inside one.
   $('#hw-sort').classList.toggle('hidden', tiles); $('[data-bulk-toggle]', $('#hw-bar')).classList.toggle('hidden', tiles);
   $('#hw-reset').classList.toggle('hidden', tiles);
   grid.classList.toggle('hw-grid', !tiles); grid.classList.toggle('hw-plats', tiles);
   if (none) {
-    $('#hw-chips').innerHTML = ''; $('#hw-heading').classList.add('hidden'); grid.innerHTML = '';
+    $('#hw-chips').innerHTML = ''; $('#hw-heading').classList.add('hidden'); grid.innerHTML = emptyPlats();
     empty.classList.remove('hidden');
     empty.innerHTML = `<div class="empty"><h2>Your Hardware list is empty</h2><p>Keep track of the consoles, controllers and other equipment you own: what it is, what it works with, what you paid and where, and a copy of the receipt. Only you can see this list.</p>
       <div class="dg-actions"><button class="btn btn-primary" data-hw-act="add">Add hardware</button><button class="btn" data-hw-act="import" title="Add items from a spreadsheet (CSV)">Import CSV</button></div></div>`;
@@ -119,7 +133,8 @@ function paint() {
     empty.classList.add('hidden');
     const plat = (key, label, count, own) => `<button type="button" class="hw-plat${own ? ' own' : ''}" data-hw-plat="${esc(key)}" title="${esc(label)}">${platLogo(key) ? `${platLogo(key)}<b class="hw-plat-label" translate="no">${esc(label)}</b>` : `<span class="hw-plat-name" translate="no">${esc(label)}</span>`}<span class="hw-plat-count">${esc(t('Items: {count}', { count: n(count) }))}</span></button>`;
     grid.innerHTML = S.platforms.map((p) => plat(p.key, p.label, p.n, p.key.startsWith('~'))).join('')
-      + (S.notSpecific ? `<button type="button" class="hw-plat any" data-hw-plat="${NOT_SPECIFIC}"><span class="hw-plat-name">${esc(t('Not platform specific'))}</span><span class="hw-plat-count">${esc(t('Items: {count}', { count: n(S.notSpecific) }))}</span></button>` : '');
+      + (S.notSpecific ? `<button type="button" class="hw-plat any" data-hw-plat="${NOT_SPECIFIC}"><span class="hw-plat-name">${esc(t('Not platform specific'))}</span><span class="hw-plat-count">${esc(t('Items: {count}', { count: n(S.notSpecific) }))}</span></button>` : '')
+      + emptyPlats();
     return;
   }
   // Inside one platform (or the results of a search over all of them): a way back, the types, and the tiles.
@@ -127,7 +142,12 @@ function paint() {
   head.innerHTML = `<nav class="hw-crumb" aria-label="${esc(t('Where you are'))}"><button type="button" class="hw-back" data-hw-plat="" title="${esc(t('Back to all platforms'))}">← ${esc(t('Hardware'))}</button><span aria-hidden="true">›</span><h2 translate="no">${esc(where)}</h2></nav>
     <span class="lib-sub">${esc(S.type ? t('Items: {shown} of {count}', { shown: n(S.items.length), count: n(S.types.reduce((a, x) => a + x.n, 0)) }) : t('Items: {count}', { count: n(S.items.length) }))}</span>`;
   chips();
-  if (!S.items.length) { empty.classList.remove('hidden'); empty.innerHTML = '<div class="empty"><h2>Nothing matches</h2><p>Try clearing the search or a filter.</p></div>'; grid.innerHTML = ''; return; }
+  if (!S.items.length) {
+    const fresh = S.platform && !S.type && !S.q;   // a platform with nothing on it yet, rather than a filter that matches nothing
+    empty.classList.remove('hidden');
+    empty.innerHTML = fresh ? `<div class="empty"><h2>No hardware here yet</h2><p>Nothing on your list works with this platform yet.</p><div class="dg-actions"><button class="btn btn-primary" data-hw-act="add">Add hardware</button></div></div>` : '<div class="empty"><h2>Nothing matches</h2><p>Try clearing the search or a filter.</p></div>';
+    grid.innerHTML = ''; return;
+  }
   empty.classList.add('hidden');
   grid.innerHTML = S.items.map(tile).join('');
 }
@@ -405,7 +425,8 @@ function formHtml(g) {
         <div class="gs-checks"><label class="check"><input type="checkbox" name="any_platform" data-hw-any${v.any_platform ? ' checked' : ''} /> <span>Not platform specific</span></label></div>
         <div data-hw-works-box${v.any_platform ? ' class="hidden"' : ''}>
           <div class="hw-chips" data-hw-chips></div>
-          <input type="text" data-hw-works-input list="hw-plats" autocomplete="off" placeholder="Type to find a platform, then press Enter" aria-label="Works With" />
+          <select data-hw-works-pick aria-label="Choose a platform from the list"></select>
+          <input type="text" data-hw-works-input list="hw-plats" autocomplete="off" placeholder="Or type a platform, then press Enter" aria-label="Works With" />
           <p class="hint">Platforms from your Library list are filled in for you. Anything else you type is kept as your own words (a dashed edge). Add as many as you need.</p>
         </div>
       </div>
@@ -427,7 +448,7 @@ function formHtml(g) {
 
 /** The platforms a thing works with: chips from the Library's list, or the person's own words. Typing a name and pressing Enter (or leaving the box) adds it. */
 function wireWorks(form, g, own) {
-  const box = $('[data-hw-works-box]', form), any = $('[data-hw-any]', form), input = $('[data-hw-works-input]', form), host = $('[data-hw-chips]', form), list = $('#hw-plats', form);
+  const box = $('[data-hw-works-box]', form), any = $('[data-hw-any]', form), input = $('[data-hw-works-input]', form), host = $('[data-hw-chips]', form), list = $('#hw-plats', form), pick = $('[data-hw-works-pick]', form);
   const known = window.__platformsCache || [];
   const squash = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
   let chosen = (g?.platforms || []).map((p) => ({ ...p }));
@@ -435,6 +456,7 @@ function wireWorks(form, g, own) {
   const draw = () => {
     host.innerHTML = chosen.map((p, i) => `<span class="hw-chip${p.slug ? '' : ' own'}" title="${esc(p.slug ? t('A platform from your Library list') : t('Your own words'))}"><span translate="no">${esc(p.label)}</span><button type="button" data-hw-x="${i}" aria-label="${esc(t('Remove {name}', { name: p.label }))}">×</button></span>`).join('');
     const have = new Set(chosen.map(key));
+    pick.innerHTML = `<option value="">${esc(t('Choose a platform from the list…'))}</option>` + groupedOptions((window.__platformsCache || []).filter((x) => x.slug !== 'other' && !have.has(`s:${x.slug}`)));
     list.innerHTML = [...platformOptions().filter((o) => !have.has(`s:${o.value}`)).map((o) => o.label), ...own.filter((w) => !have.has(`t:${w.toLowerCase()}`))].map((l) => `<option value="${esc(l)}"></option>`).join('');
   };
   const resolve = (text) => {
@@ -453,6 +475,11 @@ function wireWorks(form, g, own) {
     else if (e.key === 'Backspace' && !input.value && chosen.length) { chosen.pop(); draw(); }
   });
   input.addEventListener('change', add);
+  pick.addEventListener('change', () => {
+    const p = known.find((x) => x.slug === pick.value);
+    if (p && !chosen.some((c) => c.slug === p.slug)) chosen.push({ slug: p.slug, label: p.name });
+    draw();
+  });
   host.addEventListener('click', (e) => { const x = e.target.closest('[data-hw-x]'); if (x) { chosen.splice(Number(x.dataset.hwX), 1); draw(); } });
   any.addEventListener('change', () => { box.classList.toggle('hidden', any.checked); });
   draw();
@@ -470,6 +497,7 @@ function prefill() {
 
 async function openForm(g, pre = {}) {
   await loadLocale(ctx);
+  await ensurePlatforms();
   const adding = !g?.id;
   const start = adding ? { ...lastAdd, ...pre, ...(g || {}) } : g;
   const el = openModal(formHtml(start), adding ? 'Add hardware' : `Edit ${g.name}`, { backdrop: false });

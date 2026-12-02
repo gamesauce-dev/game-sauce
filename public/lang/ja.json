@@ -3371,5 +3371,11 @@
  "Estimated values and prices are the ones you entered. \"Value less cost\" compares only items whose value and price are in the same currency. No currency is converted.": "評価額と価格は、あなたが入力した値です。「評価額−費用」は、評価額と価格が同じ通貨の項目だけを比べます。通貨の換算は行いません。",
  "Item": "項目",
  "Open this on your Hardware list": "ハードウェア一覧で開く",
- "Type, or pick from your Hardware list": "入力するか、ハードウェア一覧から選択"
+ "Type, or pick from your Hardware list": "入力するか、ハードウェア一覧から選択",
+ "Platforms with no hardware yet": "まだハードウェアがないプラットフォーム",
+ "No hardware here yet": "ここにはまだハードウェアがありません",
+ "Nothing on your list works with this platform yet.": "このプラットフォームで使える物はまだリストにありません。",
+ "Choose a platform from the list…": "リストからプラットフォームを選ぶ…",
+ "Choose a platform from the list": "リストからプラットフォームを選ぶ",
+ "Or type a platform, then press Enter": "または プラットフォーム名を入力して Enter を押す"
 }

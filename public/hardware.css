@@ -53,6 +53,9 @@
 .hw-plat:hover, .hw-plat:focus-visible { border-color: var(--accent); background: var(--panel-2); outline: none; }
 .hw-plat.own { border-style: dashed; }
 .hw-plat.any { background: var(--bg-2); }
+.hw-plat.empty { opacity: 0.6; }
+.hw-plat.empty:hover, .hw-plat.empty:focus-visible { opacity: 1; }
+.hw-plats-rest { grid-column: 1 / -1; margin: 1rem 0 0; font-size: 1rem; color: var(--muted); font-weight: 600; }
 .hw-plat-logo { display: grid; place-items: center; height: 3.6rem; max-width: 100%; }
 .hw-plat-logo img { max-height: 3.6rem; max-width: 9rem; object-fit: contain; }
 .hw-plat-logo.on-plate { background: #f3f4f6; border-radius: 0.5rem; padding: 0.2rem 0.5rem; }

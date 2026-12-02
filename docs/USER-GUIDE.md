@@ -618,7 +618,7 @@ A game with no cover, or the wrong one, is fixed in its details window under **I
 
 ### Platforms first, then the hardware
 
-The page opens on a tile for each platform you have hardware for (Xbox 360, PS5, Switch…), with the number of items. Click a platform to see what is in it: the console, the controllers, the racing wheel and so on. **← Hardware** takes you back. Inside a platform you can filter by type, search, sort and use **Select**; **＋ Add hardware** there starts with that platform already filled in. An item that works with several platforms appears under each of them (it is one item: change it anywhere and it changes everywhere). Items that are **Not platform specific**, such as a generic keyboard, have a tile of their own, and so do platforms you typed in your own words (dashed edge). A search at the top level looks across everything.
+The page opens on a tile for each platform you have hardware for (Xbox 360, PS5, Switch…), with the number of items, followed by every other platform in your Library list, dimmed, under *Platforms with no hardware yet* (Switch, Wii and the rest are all there). Click a platform to see what is in it: the console, the controllers, the racing wheel and so on. **← Hardware** takes you back. Inside a platform you can filter by type, search, sort and use **Select**; **＋ Add hardware** there starts with that platform already filled in. An item that works with several platforms appears under each of them (it is one item: change it anywhere and it changes everywhere). Items that are **Not platform specific**, such as a generic keyboard, have a tile of their own, and so do platforms you typed in your own words (dashed edge). A search at the top level looks across everything.
 
 ### Adding hardware
 
@@ -629,7 +629,7 @@ The page opens on a tile for each platform you have hardware for (Xbox 360, PS5,
 
 Everything else is optional: **Model Number**, **Serial Number**, **Works With**, **Purchase Price** (with its currency), **Purchase Date**, **Purchase Source**, **Estimated Value** (with its currency; the day you recorded it is kept), **Condition** (Mint, Good, Fair, Damaged or Needs Repair), **Notes**, pictures and a receipt.
 
-**Works With** takes one platform, several, or none. Type a name and press Enter: a platform from your Library list is matched for you, and anything else is kept as your own words (shown with a dashed edge). Tick **Not platform specific** for things such as a generic keyboard. Suggestions for model names, platform words, kinds and purchase sources come from what you typed before; nothing is looked up online.
+**Works With** takes one platform, several, or none. Pick one from the list (grouped by maker), or type a name and press Enter: a platform from your Library list is matched for you, and anything else is kept as your own words (shown with a dashed edge). Tick **Not platform specific** for things such as a generic keyboard. Suggestions for model names, platform words, kinds and purchase sources come from what you typed before; nothing is looked up online.
 
 ### Pictures
 
