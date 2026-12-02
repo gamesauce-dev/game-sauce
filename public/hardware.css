@@ -83,3 +83,6 @@
 #view-hardware .hw-grid::-webkit-scrollbar-thumb, #view-hardware .hw-plats::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 0.3571rem; }
 #view-hardware .hw-plats { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
 #view-hardware .hw-plats 
+/* The Add hardware window (and the window behind it, on a short screen) scrolls with the same scrollbar as the Library. */
+.hw-box::-webkit-scrollbar, .hw-modal::-webkit-scrollbar { width: 0.7143rem; }
+.hw-box::-webkit-scrollbar-thumb, .hw-modal::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 0.3571rem; }
