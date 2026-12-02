@@ -1,4 +1,5 @@
 // What a collector records about one copy on the Physical shelf: the fixed lists, the spellings a CSV may use for them, and the checks.
+import db from '../db.js';
 import { titleIdentity } from './titleid.js';
 import { isBlank, cleanText, refuse, parsePurchase, parseAmount } from './purchase.js';
 import { squash } from './csvimport.js';
@@ -86,6 +87,16 @@ export function parseDetails(body = {}, userId = null, current = {}) {
   if (body.completeness !== undefined) out.completeness = fromList(body.completeness, knownCompleteness, 'Choose a completeness from the list.');
   if (body.condition !== undefined) out.condition = conditionList(body.condition).join('; ') || null;
   for (const [f, max] of Object.entries(TEXT_FIELDS)) if (body[f] !== undefined) out[f] = cleanText(body[f], max) || null;
+  // Required Hardware may point at an item on the person's own Hardware list. Typing different words, or none, lets the link go.
+  if (body.required_hardware_id !== undefined) {
+    if (isBlank(body.required_hardware_id)) out.required_hardware_id = null;
+    else {
+      const id = Number(body.required_hardware_id);
+      if (!Number.isInteger(id) || userId == null || !db.prepare('SELECT 1 FROM hardware WHERE id = ? AND user_id = ?').get(id, userId)) throw refuse('That hardware is not on your Hardware list.');
+      out.required_hardware_id = id;
+    }
+  } else if (current.required_hardware_id && body.required_hardware !== undefined && (out.required_hardware === null || out.required_hardware !== (current.required_hardware ?? null))) out.required_hardware_id = null;
+  if (out.required_hardware === null) out.required_hardware_id = null;
   if (body.missing_parts !== undefined) out.missing_parts = readParts(body.missing_parts).parts.join('; ');
   // A grade belongs to a graded copy: choosing another completeness clears it.
   const completeness = out.completeness !== undefined ? out.completeness : current.completeness ?? null;

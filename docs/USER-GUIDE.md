@@ -326,7 +326,7 @@ game-sauce can be read in **English, French (Français), Chinese (中文), Spani
   the machine itself.
 - **What is inside:** a consistent copy of the database (taken safely while the app runs), the
   encryption key (`secret.key`), every user's saves and a manifest. **Not included:** imported
-  ROMs, covers, media and Hardware receipts. Back up `storage/` separately if you rely on Add ROMs imports or keep receipts in Hardware.
+  ROMs, covers, media and Hardware receipts and pictures. Back up `storage/` separately if you rely on Add ROMs imports or keep receipts and pictures in Hardware.
 - **Keep backups safe.** They contain password hashes and the key that protects your provider
   credentials. If you set `GAMESAUCE_SECRET_KEY`, the key is *not* in the backup; store it separately.
 
@@ -616,15 +616,39 @@ A game with no cover, or the wrong one, is fixed in its details window under **I
 
 **Hardware** (in the sidebar, under Physical Library) is your own list of consoles, PCs, controllers, racing wheels, cameras, docks, keyboards, mice, light guns, storage and anything else. Nobody else sees it, administrators included, and play-only accounts do not have it.
 
+### Platforms first, then the hardware
+
+The page opens on a tile for each platform you have hardware for (Xbox 360, PS5, Switch…), with the number of items. Click a platform to see what is in it: the console, the controllers, the racing wheel and so on. **← Hardware** takes you back. Inside a platform you can filter by type, search, sort and use **Select**; **＋ Add hardware** there starts with that platform already filled in. An item that works with several platforms appears under each of them (it is one item: change it anywhere and it changes everywhere). Items that are **Not platform specific**, such as a generic keyboard, have a tile of their own, and so do platforms you typed in your own words (dashed edge). A search at the top level looks across everything.
+
+### Adding hardware
+
 **＋ Add hardware** opens one form. Only two things are required:
 
 - **Type** (Console, PC, Controller, Racing Wheel, Camera, Dock, Keyboard, Mouse, Light Gun, Storage or Other). Choose Other and a second box asks what it is, in your own words.
 - **Model Name**.
 
-Everything else is optional: **Model Number**, **Serial Number**, **Works With**, **Purchase Price** (with its currency), **Purchase Date**, **Purchase Source**, **Condition** (Mint, Good, Fair, Damaged or Needs Repair) and **Notes**.
+Everything else is optional: **Model Number**, **Serial Number**, **Works With**, **Purchase Price** (with its currency), **Purchase Date**, **Purchase Source**, **Estimated Value** (with its currency; the day you recorded it is kept), **Condition** (Mint, Good, Fair, Damaged or Needs Repair), **Notes**, pictures and a receipt.
 
 **Works With** takes one platform, several, or none. Type a name and press Enter: a platform from your Library list is matched for you, and anything else is kept as your own words (shown with a dashed edge). Tick **Not platform specific** for things such as a generic keyboard. Suggestions for model names, platform words, kinds and purchase sources come from what you typed before; nothing is looked up online.
 
-**Receipt.** Each item can keep one receipt, a PDF or a picture (PNG, JPEG or WebP) up to 20 MB. In the details window you can **View**, **Download**, **Replace…** or **Remove** it. Replacing or removing asks first, because the old file is deleted. Receipts are private to you and live in `storage/receipts/` on the server. **Backups do not include receipts**, so keep your own copy of that folder. After restoring a backup, an item whose receipt file is not there says so and lets you add the file again.
+### Pictures
 
-In the details window **Add another like this** copies an item without its serial number and receipt, for the second controller you bought. The list has filters by type and by what it works with, a search box (name, model number, serial number, source, notes and platforms) and several sorting orders. **Select** lets you pick several items and delete them together; their receipt files are deleted too. Deleting your account deletes your Hardware list and its receipts.
+Each item can have two pictures, **My photo** (your own) and **Official picture** (one you uploaded, such as the maker's). **Show on the tile** chooses which one the tile and the details window show; by default your own photo comes first. A picture is a PNG, JPEG or WebP file up to 10 MB. You can add, view, replace or remove each in the details window; replacing or removing asks first, because the old file is deleted. Without a picture the tile shows a small drawing of the type.
+
+### Receipt
+
+Each item can keep one receipt, a PDF or a picture (PNG, JPEG or WebP) up to 20 MB. In the details window you can **View**, **Download**, **Replace…** or **Remove** it. Replacing or removing asks first, because the old file is deleted.
+
+Receipts and pictures are private to you and live in `storage/receipts/` and `storage/hardware-photos/` on the server. **Backups do not include them**, so keep your own copy of those folders. After restoring a backup, an item whose file is not there says so and lets you add the file again.
+
+### Add another like this, select, delete
+
+In the details window **Add another like this** copies an item without its serial number, receipt and pictures, for the second controller you bought. **Select** lets you pick several items and delete them together; their receipt and picture files are deleted too. Deleting your account deletes your Hardware list and its files.
+
+### Spreadsheets (CSV)
+
+**Export CSV** downloads your whole list. **Import CSV** adds items from a CSV file, and it **only adds**: nothing already on your list is changed or deleted. A row counts as *already there* when its type, model name, model number and serial number all match, so importing the same file twice, or one you exported, adds nothing. You see what would happen first (how many are new, how many are already there, and any row or cell that was left out and why) and nothing is saved until you press **Add to my list**. Tick *Also fill in details of items already on my list* to fill in blank details from the file; an empty cell never clears anything. If a file's dates could be read either way round (03/04/2024) you are asked which way they are written. **Download a blank Hardware CSV** gives you the column names: Type, What Is It (for Other), Model Name, Model Number, Serial Number, Works With (separate platforms with `;`, or write Not platform specific), Purchase Price, Currency, Purchase Date, Purchase Source, Estimated Value, Value Currency, Condition and Notes. Receipts and pictures are files and cannot be in a CSV.
+
+### Reports and the Physical shelf
+
+**Tools → Collection Reports → Hardware** lists your items with what you paid and the estimated value, with totals per currency (nothing is converted between currencies). On a Physical game, **Required Hardware** offers the names on your Hardware list as you type; picking one links the game to that item, and the game's details then show it as a link that opens the item. You can still type anything you like, and if you delete the item the game keeps the words.

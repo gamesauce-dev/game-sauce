@@ -876,6 +876,19 @@ db.exec(`
 `);
 db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '79') ON CONFLICT(key) DO UPDATE SET value = '79'").run();
 
+/* ── v80: Hardware: an estimated value (with its currency and the day it was recorded), and up to two pictures of a thing: the person's own photo and an official picture
+   they uploaded, with a choice of which one is shown. Pictures are files in storage/hardware-photos/<person>/. Nothing that exists is changed. ── */
+for (const [col, type] of [['value_estimate', 'REAL'], ['value_currency', 'TEXT'], ['value_dated', 'TEXT'], ['photo_mine_path', 'TEXT'], ['photo_mine_name', 'TEXT'],
+  ['photo_official_path', 'TEXT'], ['photo_official_name', 'TEXT'], ['photo_show', 'TEXT']]) {
+  if (!db.prepare('PRAGMA table_info(hardware)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE hardware ADD COLUMN ${col} ${type}`);
+}
+db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '80') ON CONFLICT(key) DO UPDATE SET value = '80'").run();
+
+/* ── v81: a Physical copy's Required Hardware can point at an item on the person's Hardware list (the words stay as they are; the link is only added when one is picked,
+   and is let go, with the words kept, when that item is deleted). ── */
+if (!db.prepare('PRAGMA table_info(physical_games)').all().some((c) => c.name === 'required_hardware_id')) db.exec('ALTER TABLE physical_games ADD COLUMN required_hardware_id INTEGER');
+db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '81') ON CONFLICT(key) DO UPDATE SET value = '81'").run();
+
 /* ── The Nintendo Switch was listed as generation 9; it is generation 8. Done once, and only to the old built-in value, so a number an admin
    chooses afterwards stays. No new table or column, so the schema version stays as it is. ── */
 if (!db.prepare("SELECT 1 FROM meta WHERE key = 'switch_generation_8'").get()) {

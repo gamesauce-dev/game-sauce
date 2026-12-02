@@ -6,7 +6,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
-- **Hardware:** a private list of the consoles, PCs, controllers, racing wheels, cameras, docks, keyboards, mice, light guns, storage and other equipment you own, under Physical Library in the sidebar. Each item has a type, model name and number, serial number, what it works with (Library platforms, your own words, or not platform specific), purchase price, date and source, condition and notes, and can keep one receipt (PDF or picture, up to 20 MB). Suggestions come from your own earlier entries. Backups do not include receipts; keep your own copy of `storage/receipts`.
+- **Hardware:** a private list of the consoles, PCs, controllers, racing wheels, cameras, docks, keyboards, mice, light guns, storage and other equipment you own, under Physical Library in the sidebar. It opens on a tile for each platform and then shows the hardware inside it (an item that works with several platforms appears under each). Each item has a type, model name and number, serial number, what it works with (Library platforms, your own words, or not platform specific), purchase price, date and source, estimated value, condition and notes, up to two pictures (your own photo and an official one, with a choice of which the tile shows) and one receipt (PDF or picture, up to 20 MB). Suggestions come from your own earlier entries. Backups do not include receipts or pictures; keep your own copy of `storage/receipts` and `storage/hardware-photos`.
+- **Hardware as a spreadsheet:** export your whole list as a CSV, or import one. Importing only adds: items already on your list are left as they are and reported, a preview comes first, and nothing is deleted.
+- **Collection Reports has a Hardware report** with what each item cost, its estimated value and the totals per currency (nothing is converted).
+- **Required Hardware on a Physical game can link to an item on your Hardware list.** The words always stay as you typed them; the details window shows the link when one is picked, and deleting the item only lets the link go.
 
 ## [0.28.0] - 2026-12-01
 

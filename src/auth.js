@@ -4,6 +4,7 @@ import { userColour, nextUserColour } from './lib/colours.js';
 import { purgeSaveFiles } from './lib/saves.js';
 import { purgeManualFiles } from './lib/manuals.js';
 import { purgeReceiptFiles } from './lib/receipts.js';
+import { purgePhotoFiles } from './lib/hwphotos.js';
 import { purgeCustomCovers } from './lib/storage.js';
 import { forgetSubject, setUserGroups } from './lib/restrictions.js';
 import { hashPassword, hashToken, randomToken, verifyPassword } from './lib/auth.js';
@@ -287,6 +288,7 @@ export function deleteUser(userId) {
   purgeCustomCovers(userId);  // and the covers
   db.prepare('DELETE FROM physical_games WHERE user_id = ?').run(userId);
   purgeReceiptFiles(userId);   // the receipts they uploaded
+  purgePhotoFiles(userId);   // and the pictures of their hardware
   db.prepare('DELETE FROM hardware WHERE user_id = ?').run(userId);
   db.prepare('DELETE FROM digital_user_meta WHERE user_id = ?').run(userId);
   purgeMessages(userId);   // every message they sent or received goes, on both sides

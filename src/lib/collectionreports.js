@@ -7,6 +7,7 @@ import { defaultCurrency, CURRENCIES } from './purchase.js';
 import { missingParts, PARTLY, today } from './physicalfields.js';
 import { sortTitle } from './metadata.js';
 import { titleIdentity } from './titleid.js';
+import { listHardware } from './hardware.js';
 
 const round = (n) => Math.round(n * 100) / 100;
 const has = (v) => v !== null && v !== undefined && v !== '';
@@ -146,7 +147,21 @@ export function duplicatesReport(userId) {
   return { report: 'duplicates', generated: today(), groups: out, extra_copies: out.reduce((n, g) => n + g.count - 1, 0) };
 }
 
-export const REPORTS = { insurance: insuranceReport, completeness: completenessReport, storage: storageReport, duplicates: duplicatesReport };
+/* ───────── 5. hardware: what the equipment cost and what it is worth ───────── */
+
+/** The person's own Hardware list with its totals. Nothing is converted between currencies; what has no value or price is counted, not treated as nothing. */
+export function hardwareReport(userId) {
+  const items = listHardware(userId, { sort: 'name' }).items.map((g) => ({
+    id: g.id, name: g.name, type: g.type_other && g.type === 'Other' ? g.type_other : g.type, model_number: g.model_number, serial_number: g.serial_number,
+    works_with: g.any_platform ? 'Not platform specific' : g.platforms.map((p) => p.label).join('; '),
+    condition: g.condition, price_paid: g.price_paid, price_currency: g.price_currency, bought_on: g.bought_on, bought_from: g.bought_from,
+    value_estimate: g.value_estimate, value_currency: g.value_currency, value_dated: g.value_dated, notes: g.notes
+  })).map((g) => ({ ...g, difference: gain(g) }));
+  const byValue = [...items].sort((a, b) => (has(b.value_estimate) ? b.value_estimate : -1) - (has(a.value_estimate) ? a.value_estimate : -1) || a.name.localeCompare(b.name));
+  return { report: 'hardware', generated: today(), items: byValue, listed: totals(items) };
+}
+
+export const REPORTS = { insurance: insuranceReport, completeness: completenessReport, storage: storageReport, duplicates: duplicatesReport, hardware: hardwareReport };
 
 /* ───────── as a spreadsheet ───────── */
 
@@ -159,12 +174,14 @@ const COLUMNS = {
   insurance: [...BASE, ...WORTH, ...PAID, ['Value less cost (same currency)', 'difference'], ...END],
   completeness: [...BASE, ['You own a complete copy', 'have_complete'], ['Listed as', 'listed'], ...PAID, ...WORTH, ...END],
   storage: [['Place', 'place'], ...BASE, ...END],
+  hardware: [['Model Name', 'name'], ['Type', 'type'], ['Model Number', 'model_number'], ['Serial Number', 'serial_number'], ['Works With', 'works_with'], ['Condition', 'condition'], ...PAID, ...WORTH,
+    ['Value less cost (same currency)', 'difference'], ['Notes', 'notes']],
   duplicates: [['Copies of this game', 'count'], ['Differ in', 'differs'], ...BASE, ['Most complete', 'most_complete'], ...PAID, ['Break-even (what you paid)', 'break_even'], ...WORTH, ['Value less cost (same currency)', 'difference'], ...END]
 };
 
 /** The rows of a report as a flat list, one per copy. */
 function rowsOf(r) {
-  if (r.report === 'insurance') return r.items;
+  if (r.report === 'insurance' || r.report === 'hardware') return r.items;
   if (r.report === 'completeness') return [...r.items.map((g) => ({ ...g, listed: 'Loose or incomplete' })), ...r.not_recorded.map((g) => ({ ...g, listed: 'Completeness not recorded' }))];
   if (r.report === 'storage') return [...r.places.flatMap((p) => p.items.map((g) => ({ ...g, place: p.path }))), ...r.not_recorded.items.map((g) => ({ ...g, place: 'Not recorded' }))];
   return r.groups.flatMap((g) => g.copies.map((c) => ({ ...c, count: g.count, differs: g.differs.join('; ') })));

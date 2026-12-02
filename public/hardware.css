@@ -43,3 +43,35 @@
 .hw-chip button:hover { color: var(--bad); }
 
 @media (max-width: 600px) { .hw-row { grid-template-columns: 1fr; gap: 0.1rem; } .hw-grid { grid-template-columns: 1fr; } }
+
+/* the first level: a tile for each platform you have hardware for */
+.hw-plats { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.9rem; padding: 0.6rem 0 2rem; }
+.hw-plat {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 9.5rem; padding: 1rem 0.8rem; text-align: center;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; color: var(--text); cursor: pointer; font: inherit;
+}
+.hw-plat:hover, .hw-plat:focus-visible { border-color: var(--accent); background: var(--panel-2); outline: none; }
+.hw-plat.own { border-style: dashed; }
+.hw-plat.any { background: var(--bg-2); }
+.hw-plat-logo { display: grid; place-items: center; height: 3.6rem; max-width: 100%; }
+.hw-plat-logo img { max-height: 3.6rem; max-width: 9rem; object-fit: contain; }
+.hw-plat-logo.on-plate { background: #f3f4f6; border-radius: 0.5rem; padding: 0.2rem 0.5rem; }
+.hw-plat-name { font-size: 1.15rem; font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+.hw-plat-label { font-size: 0.95rem; }
+.hw-plat-label:only-child { display: none; }
+.hw-plat-count { color: var(--muted); font-size: 0.85rem; }
+.hw-crumb { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.hw-crumb h2 { margin: 0; overflow-wrap: anywhere; }
+.hw-back { background: none; border: 1px solid var(--line-2); border-radius: 99px; color: var(--text); padding: 0.2rem 0.8rem; cursor: pointer; font: inherit; }
+.hw-back:hover { border-color: var(--accent); }
+
+/* pictures: the tile and the title show the chosen one; the details window lists both */
+.hw-pic { overflow: hidden; background: var(--bg-2); padding: 0; }
+.hw-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hw-picrow { display: grid; grid-template-columns: 9rem 1fr; gap: 0.8rem; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+.hw-piclabel { color: var(--muted); }
+.hw-picbody { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.hw-thumb { width: 4.5rem; height: 4.5rem; padding: 0; border: 1px solid var(--line-2); border-radius: 0.6rem; overflow: hidden; background: var(--bg-2); cursor: pointer; }
+.hw-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hw-show { margin-top: 0.6rem; max-width: 18rem; }
+@media (max-width: 600px) { .hw-picrow { grid-template-columns: 1fr; } }

@@ -177,6 +177,165 @@ test('a receipt file that has gone is reported as missing, not as an error', asy
   assert.equal((await call(`/api/hardware/${g.id}/receipt`, { method: 'DELETE' })).body.receipt, null, 'the person can clear the record of it');
 });
 
+const pform = (buf, name = 'pic.png', extra = {}) => { const f = new FormData(); for (const [k, v] of Object.entries(extra)) f.append(k, v); f.append('photo', new Blob([buf]), name); return f; };
+const photoFiles = (user) => { const d = path.join(TMP, 'storage', 'hardware-photos', String(ids[user])); return fs.existsSync(d) ? fs.readdirSync(d) : []; };
+
+test('two pictures: the person own photo and an official one, each kept privately, a choice of which is shown, never replaced without saying so', async () => {
+  const g = await add({ type: 'Console', name: 'Pictured' });
+  assert.equal(g.photo, null); assert.deepEqual(g.photos, { mine: null, official: null });
+  const mine = await call(`/api/hardware/${g.id}/photo/mine`, { method: 'POST', raw: pform(PNG) });
+  assert.equal(mine.status, 200); assert.ok(mine.body.photos.mine && !mine.body.photos.official);
+  assert.equal(mine.body.photo, mine.body.photos.mine.url, 'the first picture is shown until a choice is made');
+  const off = await call(`/api/hardware/${g.id}/photo/official`, { method: 'POST', raw: pform(PNG, 'official.png') });
+  assert.ok(off.body.photos.official); assert.equal(off.body.photo, off.body.photos.mine.url, 'own photo still wins until the other is chosen');
+  const chosen = await call(`/api/hardware/${g.id}`, { method: 'PATCH', body: { photo_show: 'official' } });
+  assert.equal(chosen.body.photo_show, 'official'); assert.equal(chosen.body.photo, chosen.body.photos.official.url);
+  assert.equal((await call(`/api/hardware/${g.id}`, { method: 'PATCH', body: { photo_show: 'nonsense' } })).status, 400);
+  assert.equal((await call(`/api/hardware/${g.id}/photo/mine`, { method: 'POST', raw: pform(PNG, 'again.png') })).status, 409, 'not replaced without saying so');
+  const before = photoFiles('admin').length;
+  assert.equal((await call(`/api/hardware/${g.id}/photo/mine`, { method: 'POST', raw: pform(Buffer.concat([PNG, Buffer.from('x')]), 'again.png', { replace: '1' }) })).status, 200);
+  assert.equal(photoFiles('admin').length, before, 'the old file went when it was replaced');
+  assert.equal((await call(`/api/hardware/${g.id}/photo/mine`, { method: 'POST', raw: pform(PDF, 'x.pdf', { replace: '1' }) })).status, 400, 'a PDF is not a picture');
+  assert.equal((await call(`/api/hardware/${g.id}/photo/side`, { method: 'POST', raw: pform(PNG) })).status, 400);
+  // private: nobody else can read, replace or remove it
+  for (const who of ['ann']) {
+    assert.equal((await call(`/api/hardware/${g.id}/photo/mine`, { as: who })).status, 404);
+    assert.equal((await call(`/api/hardware/${g.id}/photo/mine`, { as: who, method: 'DELETE' })).status, 404);
+  }
+  const res = await fetch(base + chosen.body.photos.official.url, { headers: { Authorization: `Bearer ${tok.admin}` } });
+  assert.equal(res.status, 200); assert.equal(res.headers.get('content-type'), 'image/png');
+  // removing the chosen one clears the choice; a duplicate carries no pictures; deleting the thing deletes the files
+  const gone = await call(`/api/hardware/${g.id}/photo/official`, { method: 'DELETE' });
+  assert.equal(gone.body.photos.official, null); assert.equal(gone.body.photo_show, null);
+  const dup = await call(`/api/hardware/${g.id}/duplicate`, { method: 'POST' });
+  assert.equal(dup.body.photo, null);
+  await call(`/api/hardware/${g.id}`, { method: 'DELETE' });
+  assert.equal(photoFiles('admin').filter((f) => f.startsWith(`${g.id}-`)).length, 0);
+});
+
+test('an estimated value keeps its currency and the day it was recorded, and a change of it moves the day', async () => {
+  const g = await add({ type: 'Console', name: 'Valued', value_estimate: '120.5', value_currency: 'EUR' });
+  assert.equal(g.value_estimate, 120.5); assert.equal(g.value_currency, 'EUR'); assert.match(g.value_dated, /^\d{4}-\d{2}-\d{2}$/);
+  db.prepare("UPDATE hardware SET value_dated = '2020-01-01' WHERE id = ?").run(g.id);
+  const same = await call(`/api/hardware/${g.id}`, { method: 'PATCH', body: { notes: 'x' } });
+  assert.equal(same.body.value_dated, '2020-01-01', 'untouched');
+  const changed = await call(`/api/hardware/${g.id}`, { method: 'PATCH', body: { value_estimate: '99' } });
+  assert.notEqual(changed.body.value_dated, '2020-01-01');
+  assert.equal((await call(`/api/hardware/${g.id}`, { method: 'PATCH', body: { value_estimate: '-5' } })).status, 400);
+  const cleared = await call(`/api/hardware/${g.id}`, { method: 'PATCH', body: { value_estimate: '' } });
+  assert.equal(cleared.body.value_estimate, null); assert.equal(cleared.body.value_currency, null); assert.equal(cleared.body.value_dated, null);
+});
+
+test('inside a platform the type counts are of what that platform holds', async () => {
+  await add({ type: 'Controller', name: 'Pad A', platforms: ['xboxseries'] });
+  await add({ type: 'Controller', name: 'Pad B', platforms: ['xboxseries'] });
+  await add({ type: 'Racing Wheel', name: 'Wheel', platforms: ['ps5'] });
+  const x = (await call('/api/hardware?platform=xboxseries')).body;
+  assert.deepEqual(x.types.map((t) => [t.type, t.n]), [['Controller', 2]]);
+  const w = (await call('/api/hardware?platform=ps5&type=Controller')).body;
+  assert.equal(w.items.length, 0); assert.ok(w.types.some((t) => t.type === 'Racing Wheel' && t.n === 1), 'the types of the platform stay visible');
+});
+
+test('the Hardware collection report: the person own items with totals per currency, nothing converted, what has no value counted, private, and as a spreadsheet', async () => {
+  await call('/api/auth/users', { method: 'POST', body: { username: 'rep', password: 'rep-password-12', role: 'user' } });
+  tok.rep = (await (await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'rep', password: 'rep-password-12' }) })).json()).token;
+  await add({ type: 'Console', name: 'Report Box', price_paid: '200', price_currency: 'USD', value_estimate: '300', value_currency: 'USD' }, 'rep');
+  await add({ type: 'Controller', name: 'Report Pad', price_paid: '50', price_currency: 'EUR', value_estimate: '40', value_currency: 'USD' }, 'rep');
+  await add({ type: 'Dock', name: 'Report Dock' }, 'rep');
+  const r = (await call('/api/physical/reports/hardware', { as: 'rep' })).body;
+  assert.equal(r.report, 'hardware'); assert.equal(r.items.length, 3);
+  assert.equal(r.items[0].name, 'Report Box', 'most valuable first');
+  const usd = r.listed.currencies.find((c) => c.currency === 'USD');
+  assert.equal(usd.value, 340); assert.equal(usd.cost, 200); assert.equal(usd.compared, 1); assert.equal(usd.difference, 100);
+  assert.equal(r.listed.no_value, 1); assert.equal(r.listed.mixed_currency, 1, 'a price and a value in different currencies are not compared');
+  const other = (await call('/api/physical/reports/hardware', { as: 'admin' })).body;
+  assert.ok(!other.items.some((g) => g.name.startsWith('Report ')), 'nobody else sees it');
+  const csv = await fetch(`${base}/api/physical/reports/hardware/csv`, { headers: { Authorization: `Bearer ${tok.rep}` } });
+  const text = await csv.text();
+  assert.equal(csv.status, 200); assert.match(text, /Model Name,Type,Model Number/); assert.match(text, /Report Box/);
+});
+
+test('CSV: the list goes out whole and comes back in without adding anything twice; the file only adds, never deletes, and says what it left out', async () => {
+  await call('/api/auth/users', { method: 'POST', body: { username: 'csv', password: 'csv-password-12', role: 'user' } });
+  tok.csv = (await (await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'csv', password: 'csv-password-12' }) })).json()).token;
+  const imp = (csv, extra = {}) => call('/api/hardware/import', { method: 'POST', as: 'csv', body: { csv, ...extra } });
+  const file = [
+    'Type,Model Name,Model Number,Serial Number,Works With,Purchase Price,Currency,Purchase Date,Purchase Source,Condition,Notes',
+    'Controller,DualSense,CFI-ZCT1W,SN1,Sony PlayStation 5; my old TV,69.99,USD,2024-03-01,Amazon,Good,first',
+    'controller,DualSense,CFI-ZCT1W,SN2,Sony PlayStation 5,69.99,USD,2024-03-01,Amazon,Mint,second',
+    'Mouse,Pointer,,,Not platform specific,,,,,,',
+    'Toaster,Nope,,,,,,,,,',
+    'Console,,,,,,,,,,',
+    'Dock,Bad Date Dock,,,,10,USD,31/02/2024,,,'
+  ].join('\r\n');
+  const preview = (await imp(file)).body;
+  assert.equal(preview.applied, false); assert.equal(preview.added, 4); assert.equal(preview.skipped, 2);
+  assert.equal((await call('/api/hardware', { as: 'csv' })).body.total, 0, 'a preview saves nothing');
+  assert.ok(preview.problems.some((p) => /Unknown type/.test(p.reason)) && preview.problems.some((p) => /No Model Name/.test(p.reason)));
+  const applied = (await imp(file, { apply: true })).body;
+  assert.equal(applied.added, 4);
+  const list = (await call('/api/hardware', { as: 'csv' })).body;
+  assert.equal(list.total, 4);
+  const pad = list.items.find((g) => g.serial_number === 'SN1');
+  assert.equal(pad.price_paid, 69.99); assert.equal(pad.bought_on, '2024-03-01'); assert.equal(pad.condition, 'Good');
+  assert.deepEqual(pad.platforms.map((p) => p.label), ['Sony PlayStation 5', 'my old TV']);
+  assert.equal(list.items.find((g) => g.name === 'Pointer').any_platform, true);
+  assert.equal(list.items.find((g) => g.name === 'Bad Date Dock').bought_on, null, 'a date that cannot be read is left out, the row is kept');
+  // the same file again, and the file we exported: nothing is added
+  const again = (await imp(file, { apply: true })).body;
+  assert.equal(again.added, 0); assert.equal(again.already_there, 4);
+  const exported = await (await fetch(`${base}/api/hardware/export.csv`, { headers: { Authorization: `Bearer ${tok.csv}` } })).text();
+  assert.match(exported, /^.?Type,What Is It,Model Name/); assert.match(exported, /DualSense/);
+  const back = (await imp(exported.replace(/^﻿/, ''), { apply: true })).body;
+  assert.equal(back.added, 0, 'an exported file adds nothing');
+  assert.equal((await call('/api/hardware', { as: 'csv' })).body.total, 4);
+  // an existing row is left alone unless "update" is ticked, and then only filled from non-empty cells
+  const changed = file.replace('first', 'changed note').replace('SN2,Sony PlayStation 5,69.99', 'SN2,Sony PlayStation 5,');
+  const left = (await imp(changed, { apply: true })).body;
+  assert.equal(left.updated, 0); assert.equal((await call(`/api/hardware/${pad.id}`, { as: 'csv' })).body.notes, 'first');
+  const upd = (await imp(changed, { update: true })).body;
+  assert.equal(upd.updated, 1); assert.ok(upd.changes.some((c) => c.field === 'Notes'));
+  assert.equal((await call(`/api/hardware/${pad.id}`, { as: 'csv' })).body.notes, 'first', 'still a preview');
+  await imp(changed, { update: true, apply: true });
+  assert.equal((await call(`/api/hardware/${pad.id}`, { as: 'csv' })).body.notes, 'changed note');
+  const second = (await call('/api/hardware', { as: 'csv' })).body.items.find((g) => g.serial_number === 'SN2');
+  assert.equal(second.price_paid, 69.99, 'an empty cell clears nothing');
+  // two identical new rows are both added; a file without the needed columns is refused; the template has only the names
+  assert.equal((await imp('Type,Model Name\r\nMouse,Twin\r\nMouse,Twin', { apply: true })).body.added, 2);
+  const vc = (await imp('Type,Model Name,Purchase Price,Currency,Estimated Value\r\nMouse,VC,10,EUR,15', { apply: true })).body;
+  assert.equal(vc.problems_total, 0, 'a value with no currency of its own takes the price currency');
+  assert.equal((await call('/api/hardware?q=VC', { as: 'csv' })).body.items[0].value_currency, 'EUR');
+  assert.equal((await imp('Name,Colour\r\nx,y')).status, 400);
+  assert.equal((await imp('')).status, 400);
+  const blank = await (await fetch(`${base}/api/hardware/template.csv`, { headers: { Authorization: `Bearer ${tok.csv}` } })).text();
+  assert.equal(blank.trim().split(/\r?\n/).length, 1);
+  // ambiguous dates must be chosen before anything is saved
+  const dates = 'Type,Model Name,Purchase Date\r\nMouse,D1,03/04/2024';
+  assert.equal((await imp(dates, { apply: true })).status, 409);
+  assert.equal((await imp(dates, { apply: true, date_order: 'dmy' })).body.added, 1);
+  assert.equal((await call('/api/hardware', { as: 'csv' })).body.items.find((g) => g.name === 'D1').bought_on, '2024-04-03');
+  // nobody else's list is touched, and a play-only account has none
+  assert.equal((await call('/api/hardware/import', { method: 'POST', as: 'pat', body: { csv: dates } })).status, 403);
+});
+
+test('Required Hardware on a Physical game can point at an item on the Hardware list; the words always stay, and the link only ever goes to the person own items', async () => {
+  const hw = await add({ type: 'Racing Wheel', name: 'G29 Wheel' }, 'ann');
+  const other = await add({ type: 'Dock', name: 'Pat Dock' }, 'admin');
+  const game = (await call('/api/physical/games', { method: 'POST', as: 'ann', body: { platform: 'ps5', title: 'Racer', medium: 'Disc', required_hardware: 'G29 Wheel', required_hardware_id: hw.id } })).body;
+  assert.equal(game.required_hardware, 'G29 Wheel'); assert.deepEqual(game.required_hardware_link, { id: hw.id, name: 'G29 Wheel' });
+  const bad = await call(`/api/physical/games/${game.id}`, { method: 'PATCH', as: 'ann', body: { required_hardware_id: other.id } });
+  assert.equal(bad.status, 400, 'somebody else\'s hardware can not be linked');
+  assert.equal((await call(`/api/physical/games/${game.id}`, { as: 'ann' })).body.required_hardware_link.id, hw.id, 'and nothing changed');
+  const same = await call(`/api/physical/games/${game.id}`, { method: 'PATCH', as: 'ann', body: { storage_location: 'Shelf 1' } });
+  assert.equal(same.body.required_hardware_link.id, hw.id, 'other edits keep the link');
+  const typed = await call(`/api/physical/games/${game.id}`, { method: 'PATCH', as: 'ann', body: { required_hardware: 'A steering wheel' } });
+  assert.equal(typed.body.required_hardware, 'A steering wheel'); assert.equal(typed.body.required_hardware_link, null, 'different words let the link go');
+  await call(`/api/physical/games/${game.id}`, { method: 'PATCH', as: 'ann', body: { required_hardware: 'G29 Wheel', required_hardware_id: hw.id } });
+  await call(`/api/hardware/${hw.id}`, { method: 'DELETE', as: 'ann' });
+  const after = (await call(`/api/physical/games/${game.id}`, { as: 'ann' })).body;
+  assert.equal(after.required_hardware, 'G29 Wheel', 'deleting the item keeps the words'); assert.equal(after.required_hardware_link, null);
+});
+
 test('deleting a thing deletes its receipt file; so does a delete of several, and only the person\'s own are deleted', async () => {
   const a = await add({ type: 'Mouse', name: 'A' }), b = await add({ type: 'Mouse', name: 'B' }), c = await add({ type: 'Mouse', name: 'C' }), theirs = await add({ type: 'Mouse', name: 'Theirs' }, 'ann');
   for (const g of [a, b, c]) await call(`/api/hardware/${g.id}/receipt`, { method: 'POST', raw: form(PDF) });
@@ -266,4 +425,9 @@ test('the screen: a Hardware entry beside Physical in both looks, hidden from pl
   assert.match(css, /body\.play-only \.nav-item\[data-view="hardware"\]/);
   assert.match(ui, /Backups do not include receipts/, 'the form says plainly that backups do not include receipts');
   assert.match(ui, /Not platform specific/); assert.match(ui, /Add another like this/); assert.match(ui, /deletes the old file/);
+  // the platform tiles, the pictures, the spreadsheet and the link from a Physical game
+  assert.match(ui, /Back to all platforms/); assert.match(ui, /class="hw-plat/); assert.match(ui, /Backups do not include pictures/); assert.match(ui, /Show on the tile/);
+  assert.match(ui, /Import hardware from a spreadsheet/); assert.match(ui, /export\.csv/);
+  assert.match(read('public/index.html'), /data-hw-act="import"/); assert.match(read('public/index.html'), /data-hw-act="export"/);
+  assert.match(read('public/physical.js'), /data-open-hw/); assert.match(read('public/collect.js'), /required_hardware_id/);
 });

@@ -1,4 +1,4 @@
-// Tools > Collection Reports: four views of the signed-in person's own Physical shelf (src/lib/collectionreports.js), on screen, as a CSV, or printed.
+// Tools > Collection Reports: five views of the signed-in person's own Physical shelf and Hardware list (src/lib/collectionreports.js), on screen, as a CSV, or printed.
 import { t } from './i18n.js';
 import { loadLocale, showDate, money, conditionText } from './collect.js';
 
@@ -12,7 +12,8 @@ const LIST = [
   ['insurance', 'Insurance and high-value items', 'Copies valued at or above an amount you choose, with the totals.'],
   ['completeness', 'Completeness and upgrades', 'Loose and incomplete copies, and what each is missing.'],
   ['storage', 'Storage and platforms', 'How many games are in each place, on which platforms.'],
-  ['duplicates', 'Duplicates', 'Games you own more than once on a platform, side by side.']
+  ['duplicates', 'Duplicates', 'Games you own more than once on a platform, side by side.'],
+  ['hardware', 'Hardware', 'What your consoles, controllers and other equipment cost and are worth.']
 ];
 const state = { report: 'insurance', threshold: '100', currency: '', platform: '', token: 0 };
 let ctx = null;
@@ -67,7 +68,7 @@ async function draw() {
     controls.innerHTML = `<div class="cr-form"><label class="field"><span>Platform</span><select id="cr-platform" class="select"><option value="">All platforms</option>${r.platforms.map((p) => `<option value="${esc(p.slug)}"${p.slug === state.platform ? ' selected' : ''} translate="no">${esc(p.name)}</option>`).join('')}</select></label></div>${buttons}`;
     $('#cr-platform').addEventListener('change', (e) => { state.platform = e.target.value; draw(); });
   } else controls.innerHTML = buttons;
-  out.innerHTML = { insurance, completeness, storage, duplicates }[r.report](r);
+  out.innerHTML = { insurance, completeness, storage, duplicates, hardware }[r.report](r);
 }
 
 /* ───────── pieces ───────── */
@@ -94,17 +95,17 @@ const empty = (text) => `<p class="hint">${esc(text)}</p>`;
 const plats = (list) => list.map((p) => `${esc(p.name)} ${n(p.count)}`).join(', ');
 
 /** Totals of a set of copies: one line per currency, then what could not be counted. */
-function totalsBlock(title, x) {
+function totalsBlock(title, x, { unit = 'Copies: {count}', compared = 'Copies compared: {count}' } = {}) {
   // a currency nothing was valued (or paid) in shows a dash: nothing recorded is not the same as nothing
-  const sum = (amount, count, currency) => (count ? `${esc(money(amount, currency))}<small>${esc(t('Copies: {count}', { count: n(count) }))}</small>` : '—');
+  const sum = (amount, count, currency) => (count ? `${esc(money(amount, currency))}<small>${esc(t(unit, { count: n(count) }))}</small>` : '—');
   const rows = x.currencies.map((c) => [esc(c.currency || ''), sum(c.value, c.valued, c.currency), sum(c.cost, c.priced, c.currency),
-    c.difference == null ? '—' : `<span class="${c.difference < 0 ? 'cr-down' : 'cr-up'}">${c.difference > 0 ? '+' : ''}${esc(money(c.difference, c.currency))}</span><small>${esc(t('Copies compared: {count}', { count: n(c.compared) }))}</small>`]);
+    c.difference == null ? '—' : `<span class="${c.difference < 0 ? 'cr-down' : 'cr-up'}">${c.difference > 0 ? '+' : ''}${esc(money(c.difference, c.currency))}</span><small>${esc(t(compared, { count: n(c.compared) }))}</small>`]);
   const left = [
     x.no_value ? t('No estimated value: {count}.', { count: n(x.no_value) }) : '',
     x.no_price ? t('No purchase price: {count}.', { count: n(x.no_price) }) : '',
     x.mixed_currency ? t('Value and price in different currencies, so not compared: {count}.', { count: n(x.mixed_currency) }) : ''
   ].filter(Boolean);
-  return `<div class="cr-totals"><h4>${esc(title)} <small>${esc(t('Copies: {count}', { count: n(x.copies) }))}</small></h4>
+  return `<div class="cr-totals"><h4>${esc(title)} <small>${esc(t(unit, { count: n(x.copies) }))}</small></h4>
     ${rows.length ? table(['Currency', 'Estimated value', 'Purchase cost', 'Value less cost'], rows) : empty(t('No values or prices recorded.'))}
     ${left.length ? `<p class="hint">${left.map(esc).join(' ')}</p>` : ''}</div>`;
 }
@@ -138,6 +139,14 @@ function storage(r) {
     ${r.places.map(place).join('')}
     ${r.not_recorded.count ? `<div class="cr-place" style="--depth:0"><div class="cr-place-head"><b>No storage place recorded</b> <span>${esc(t('Games: {count}', { count: n(r.not_recorded.count) }))}</span> <small translate="no">${plats(r.not_recorded.platforms)}</small></div>
       <details class="cr-more"><summary>${esc(t('Show the games here: {count}', { count: n(r.not_recorded.count) }))}</summary>${games(r.not_recorded.items)}</details></div>` : ''}`;
+}
+
+function hardware(r) {
+  if (!r.items.length) return empty(t('Your Hardware list is empty.'));
+  const cell = (g) => `<b translate="no">${esc(g.name)}</b><small>${own(g.type)}${g.model_number ? ` · ${own(g.model_number)}` : ''}</small>${g.works_with ? `<small>${own(g.works_with)}</small>` : ''}`;
+  return `<p class="hint">Estimated values and prices are the ones you entered. "Value less cost" compares only items whose value and price are in the same currency. No currency is converted.</p>
+    <div class="cr-sums">${totalsBlock(t('Your Hardware list'), r.listed, { unit: 'Items: {count}', compared: 'Items compared: {count}' })}</div>
+    ${table(['Item', 'Condition', 'Estimated value', 'Paid', 'Value less cost'], r.items.map((g) => [cell(g), g.condition ? esc(t(g.condition)) : '—', valueCell(g), paidCell(g), gainCell(g)]))}`;
 }
 
 function duplicates(r) {

@@ -1021,7 +1021,7 @@ function copyRows(g) {
   add('Completeness', g.completeness ? t(g.completeness) : '');
   if (g.completeness === 'Loose' || g.completeness === 'Incomplete') add("What's missing?", g.missing_parts ? g.missing_parts.split('; ').map((x) => t(x)).join(', ') : t('Not recorded')); add('Grading Company', g.grading_company); add('Score', g.grading_score);
   if (g.activation_code) rows.push(['Activation Code', activationCell(g.activation_code)]);
-  add('Condition', g.condition ? conditionText(g.condition) : ''); add('Required Hardware', g.required_hardware); add('Storage Location', g.storage_location);
+  add('Condition', g.condition ? conditionText(g.condition) : ''); if (g.required_hardware_link) rows.push(['Required Hardware', `<a href="#" data-open-hw="${g.required_hardware_link.id}" title="${esc(t('Open this on your Hardware list'))}">${esc(g.required_hardware_link.name)}</a>${g.required_hardware && g.required_hardware !== g.required_hardware_link.name ? ` <small>${esc(g.required_hardware)}</small>` : ''}`]); else add('Required Hardware', g.required_hardware); add('Storage Location', g.storage_location);
   // The "comes with" ticks an earlier version recorded: kept, and shown as they were.
   if (g.complete != null) {
     const has = [g.inc_box === 1 && 'Box', g.inc_manual === 1 && 'Manual', g.inc_media === 1 && (isCart(g.platform) ? 'Cartridge' : 'Disc'), g.inc_inserts === 1 && 'Inserts'].filter(Boolean);

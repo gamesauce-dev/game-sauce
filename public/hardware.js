@@ -1,7 +1,7 @@
 // Hardware: the consoles, controllers and other equipment a person owns. Their own list (nobody else sees it): a tile for each thing, the details and the form in
 // a window of their own, and an optional receipt kept as a file on the server. The server side is src/lib/hardware.js.
 import { t } from './i18n.js';
-import { loadLocale, label, listField, purchaseFields, wireCollect, formBody, purchaseRows, rememberCurrency } from './collect.js';
+import { loadLocale, label, listField, purchaseFields, amountField, wireCollect, formBody, purchaseRows, rememberCurrency, money, showDate } from './collect.js';
 import { platformOptions } from './identify.js';
 import { attachBulk } from './bulk.js';
 import { openManual } from './physical.js';
@@ -14,6 +14,8 @@ const n = (v) => Number(v || 0).toLocaleString();
 export const TYPES = ['Console', 'PC', 'Controller', 'Racing Wheel', 'Camera', 'Dock', 'Keyboard', 'Mouse', 'Light Gun', 'Storage', 'Other'];
 export const CONDITIONS = ['Mint', 'Good', 'Fair', 'Damaged', 'Needs Repair'];
 const MAX_RECEIPT = 20 * 1024 * 1024;
+const MAX_PHOTO = 10 * 1024 * 1024;
+const SLOTS = [['mine', 'My photo'], ['official', 'Official picture']];
 const NOT_SPECIFIC = '__any';
 
 // A small line drawing for each type (24 × 24, drawn in the text colour).
@@ -46,6 +48,13 @@ export function initHardware(c) {
   const view = $('#view-hardware'); if (!view || view.dataset.ready) return;
   view.dataset.ready = '1';
   view.addEventListener('click', onClick);
+  // A game's Required Hardware that links to an item here: go to it.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-open-hw]'); if (!a) return;
+    e.preventDefault();
+    ctx.setView?.('hardware');
+    openDetail(Number(a.dataset.openHw));
+  });
   let timer; $('#hw-q')?.addEventListener('input', (e) => { clearTimeout(timer); timer = setTimeout(() => { S.q = e.target.value.trim(); load(true); }, 200); });
   $('#hw-sort')?.addEventListener('change', (e) => { S.sort = e.target.value; load(true); });
   // Select mode: pick tiles, or Select all under the filters, and delete them together (their receipt files go with them).
@@ -79,42 +88,61 @@ export async function load(keep = false) {
   paint();
 }
 
+/** Which platform a tile or the breadcrumb is about: its words, and the Library logo when it is one of the Library's platforms. */
+const platLabel = (key) => (key === NOT_SPECIFIC ? t('Not platform specific') : S.platforms.find((p) => p.key === key)?.label || key.replace(/^~/, ''));
+const platLogo = (key) => {
+  const p = (window.__platformsCache || []).find((x) => x.slug === key);
+  return p?.logo_v ? `<span class="hw-plat-logo${p.logo_plate ? ' on-plate' : ''}"><img src="/api/platforms/${encodeURIComponent(p.slug)}/logo?v=${p.logo_v}" alt="" loading="lazy" onerror="this.remove()" /></span>` : '';
+};
+const atPlatforms = () => !S.platform && !S.q;
+
 function paint() {
   const none = !S.total;
   $('#hw-bar').classList.toggle('hidden', none);
-  const empty = $('#hw-empty'), grid = $('#hw-grid');
-  $('#hw-reset').classList.toggle('hidden', !(S.q || S.type || S.platform));
+  const empty = $('#hw-empty'), grid = $('#hw-grid'), tiles = atPlatforms();
+  // The list of platforms has nothing to sort or select: those belong to the hardware inside one.
+  $('#hw-sort').classList.toggle('hidden', tiles); $('[data-bulk-toggle]', $('#hw-bar')).classList.toggle('hidden', tiles);
+  $('#hw-reset').classList.toggle('hidden', tiles);
+  grid.classList.toggle('hw-grid', !tiles); grid.classList.toggle('hw-plats', tiles);
   if (none) {
     $('#hw-chips').innerHTML = ''; $('#hw-heading').classList.add('hidden'); grid.innerHTML = '';
     empty.classList.remove('hidden');
     empty.innerHTML = `<div class="empty"><h2>Your Hardware list is empty</h2><p>Keep track of the consoles, controllers and other equipment you own: what it is, what it works with, what you paid and where, and a copy of the receipt. Only you can see this list.</p>
-      <div class="dg-actions"><button class="btn btn-primary" data-hw-act="add">Add hardware</button></div></div>`;
+      <div class="dg-actions"><button class="btn btn-primary" data-hw-act="add">Add hardware</button><button class="btn" data-hw-act="import" title="Add items from a spreadsheet (CSV)">Import CSV</button></div></div>`;
     return;
   }
-  chips();
   const head = $('#hw-heading');
   head.classList.remove('hidden');
-  head.innerHTML = `<h2>Hardware</h2><span class="lib-sub">${esc(S.items.length === S.total ? t('Items: {count}', { count: n(S.total) }) : t('Items: {shown} of {count}', { shown: n(S.items.length), count: n(S.total) }))}</span>`;
+  if (tiles) {
+    $('#hw-chips').innerHTML = '';
+    head.innerHTML = `<h2>Hardware</h2><span class="lib-sub">${esc(t('Items: {count}', { count: n(S.total) }))}</span>`;
+    empty.classList.add('hidden');
+    const plat = (key, label, count, own) => `<button type="button" class="hw-plat${own ? ' own' : ''}" data-hw-plat="${esc(key)}" title="${esc(label)}">${platLogo(key) ? `${platLogo(key)}<b class="hw-plat-label" translate="no">${esc(label)}</b>` : `<span class="hw-plat-name" translate="no">${esc(label)}</span>`}<span class="hw-plat-count">${esc(t('Items: {count}', { count: n(count) }))}</span></button>`;
+    grid.innerHTML = S.platforms.map((p) => plat(p.key, p.label, p.n, p.key.startsWith('~'))).join('')
+      + (S.notSpecific ? `<button type="button" class="hw-plat any" data-hw-plat="${NOT_SPECIFIC}"><span class="hw-plat-name">${esc(t('Not platform specific'))}</span><span class="hw-plat-count">${esc(t('Items: {count}', { count: n(S.notSpecific) }))}</span></button>` : '');
+    return;
+  }
+  // Inside one platform (or the results of a search over all of them): a way back, the types, and the tiles.
+  const where = S.platform ? platLabel(S.platform) : t('Search results');
+  head.innerHTML = `<nav class="hw-crumb" aria-label="${esc(t('Where you are'))}"><button type="button" class="hw-back" data-hw-plat="" title="${esc(t('Back to all platforms'))}">← ${esc(t('Hardware'))}</button><span aria-hidden="true">›</span><h2 translate="no">${esc(where)}</h2></nav>
+    <span class="lib-sub">${esc(S.type ? t('Items: {shown} of {count}', { shown: n(S.items.length), count: n(S.types.reduce((a, x) => a + x.n, 0)) }) : t('Items: {count}', { count: n(S.items.length) }))}</span>`;
+  chips();
   if (!S.items.length) { empty.classList.remove('hidden'); empty.innerHTML = '<div class="empty"><h2>Nothing matches</h2><p>Try clearing the search or a filter.</p></div>'; grid.innerHTML = ''; return; }
   empty.classList.add('hidden');
   grid.innerHTML = S.items.map(tile).join('');
 }
 
 function chips() {
-  const row = (title, list) => `<div class="hw-chiprow"><span class="hw-chiplabel">${title}</span>${list}</div>`;
   const chip = (attr, text, count, on) => `<button type="button" class="ph-chip${on ? ' on' : ''}" ${attr}>${esc(text)} <small>${n(count)}</small></button>`;
-  const types = chip('data-hw-type=""', t('All'), S.total, !S.type) + S.types.map((x) => chip(`data-hw-type="${esc(x.type)}"`, t(x.type), x.n, S.type === x.type)).join('');
-  const plats = S.platforms.length || S.notSpecific
-    ? chip('data-hw-plat=""', t('Any'), S.total, !S.platform)
-      + (S.notSpecific ? chip(`data-hw-plat="${NOT_SPECIFIC}"`, t('Not platform specific'), S.notSpecific, S.platform === NOT_SPECIFIC) : '')
-      + S.platforms.map((p) => chip(`data-hw-plat="${esc(p.key)}"`, p.label, p.n, S.platform === p.key)).join('') : '';
-  $('#hw-chips').innerHTML = row(t('Type'), types) + (plats ? row(t('Works with'), plats) : '');
+  const total = S.types.reduce((a, x) => a + x.n, 0);
+  $('#hw-chips').innerHTML = S.types.length > 1 || S.type
+    ? `<div class="hw-chiprow"><span class="hw-chiplabel">${t('Type')}</span>${chip('data-hw-type=""', t('All'), total, !S.type)}${S.types.map((x) => chip(`data-hw-type="${esc(x.type)}"`, t(x.type), x.n, S.type === x.type)).join('')}</div>` : '';
 }
 
 function tile(g) {
   const works = worksText(g), price = g.price_paid != null ? new Intl.NumberFormat(undefined, { style: 'currency', currency: g.price_currency || 'USD' }).format(g.price_paid) : '';
   return `<button type="button" class="hw-card" data-hw-id="${g.id}" title="${esc(g.name)}">
-    <span class="hw-ico">${icon(g.type)}</span>
+    ${g.photo ? `<span class="hw-ico hw-pic"><img src="${esc(g.photo)}" alt="" loading="lazy" /></span>` : `<span class="hw-ico">${icon(g.type)}</span>`}
     <span class="hw-body">
       <b class="hw-name" translate="no">${esc(g.name)}</b>
       <span class="hw-meta">${esc(kindOf(g))}${g.model_number ? ` · <span translate="no">${esc(g.model_number)}</span>` : ''}</span>
@@ -125,11 +153,13 @@ function tile(g) {
 
 function onClick(e) {
   const act = e.target.closest('[data-hw-act]');
-  if (act?.dataset.hwAct === 'add') return openForm(null);
+  if (act?.dataset.hwAct === 'add') return openForm(null, prefill());
+  if (act?.dataset.hwAct === 'import') return openImport();
+  if (act?.dataset.hwAct === 'export') { location.href = '/api/hardware/export.csv'; return; }
   const ty = e.target.closest('[data-hw-type]');
   if (ty) { S.type = ty.dataset.hwType; return load(true); }
   const pl = e.target.closest('[data-hw-plat]');
-  if (pl) { S.platform = pl.dataset.hwPlat; return load(true); }
+  if (pl) { S.platform = pl.dataset.hwPlat; S.type = ''; if (!S.platform) { S.q = ''; const q = $('#hw-q'); if (q) q.value = ''; } return load(true); }
   if (e.target.closest('#hw-reset')) { reset(); return load(true); }
   const card = e.target.closest('.hw-card');
   if (card) openDetail(Number(card.dataset.hwId));
@@ -171,6 +201,21 @@ function receiptHtml(g) {
       <button type="button" class="btn btn-sm" data-hw-rc="replace">Replace…</button><button type="button" class="btn btn-sm" data-hw-rc="remove">Remove</button></div>${pick}${note}`;
 }
 
+/** The two pictures of a thing, each with what can be done to it, and which one the tile shows. */
+function picturesHtml(g) {
+  const accept = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
+  const rows = SLOTS.map(([slot, name]) => {
+    const p = g.photos?.[slot];
+    const body = !p ? `<span class="hint">${t('None yet')}</span><button type="button" class="btn btn-sm" data-hw-pic="add" data-slot="${slot}">Add…</button>`
+      : p.missing ? `<span class="hint">${esc(t('The file is not on the server (a restored backup does not hold pictures).'))}</span><button type="button" class="btn btn-sm" data-hw-pic="replace" data-slot="${slot}">Add the file again…</button><button type="button" class="btn btn-sm" data-hw-pic="remove" data-slot="${slot}">Remove the record</button>`
+      : `<button type="button" class="hw-thumb" data-hw-pic="view" data-slot="${slot}" title="${esc(t('View'))}"><img src="${esc(p.url)}" alt="" loading="lazy" /></button><button type="button" class="btn btn-sm" data-hw-pic="replace" data-slot="${slot}">Replace…</button><button type="button" class="btn btn-sm" data-hw-pic="remove" data-slot="${slot}">Remove</button>`;
+    return `<div class="hw-picrow"><span class="hw-piclabel">${name}</span><span class="hw-picbody">${body}</span><input type="file" class="hidden" data-hw-picfile data-slot="${slot}" accept="${accept}" /></div>`;
+  }).join('');
+  const both = g.photos?.mine && g.photos?.official;
+  return `${rows}${both ? `<label class="field hw-show">${label('Show on the tile')}<select data-hw-show class="select"><option value=""${!g.photo_show ? ' selected' : ''}>My photo first</option><option value="mine"${g.photo_show === 'mine' ? ' selected' : ''}>My photo</option><option value="official"${g.photo_show === 'official' ? ' selected' : ''}>Official picture</option></select></label>` : ''}
+    <p class="hint">A picture is a PNG, JPEG or WebP file, up to 10 MB. It stays on this server and only you can see it. Backups do not include pictures, so keep your own copy of the pictures folder (storage/hardware-photos).</p>`;
+}
+
 function detailHtml(g) {
   const rows = [
     row('Type', esc(kindOf(g))),
@@ -179,17 +224,20 @@ function detailHtml(g) {
     row('Works With', esc(worksText(g)) || `<span class="hint">${t('Not recorded')}</span>`),
     row('Condition', g.condition ? esc(t(g.condition)) : `<span class="hint">${t('Not recorded')}</span>`),
     ...purchaseRows(g).map(([k, v]) => row(k, v)),
+    ...(g.value_estimate != null ? [row('Estimated Value', esc(money(g.value_estimate, g.value_currency))), row('Value Recorded', g.value_dated ? esc(showDate(g.value_dated)) : t('Date unknown'))] : []),
     g.notes ? row('Notes', esc(g.notes)) : ''
   ].join('');
-  return `<div class="hw-head"><span class="hw-ico hw-ico-big">${icon(g.type, 34)}</span>
+  return `<div class="hw-head">${g.photo ? `<span class="hw-ico hw-ico-big hw-pic"><img src="${esc(g.photo)}" alt="" /></span>` : `<span class="hw-ico hw-ico-big">${icon(g.type, 34)}</span>`}
       <div class="hw-title"><h2 class="detail-title" translate="no">${esc(g.name)}</h2><div class="hw-sub">${esc(kindOf(g))}${g.model_number ? ` · <span translate="no">${esc(g.model_number)}</span>` : ''}</div></div>
       <button type="button" class="btn btn-sm" data-hw-close title="Close this window">Close</button></div>
     <div class="hw-actions">
       <button type="button" class="btn btn-sm btn-primary" data-hw-edit>Edit</button>
-      <button type="button" class="btn btn-sm" data-hw-dup title="Add another one like this: the same details, without the serial number or the receipt">Add another like this</button>
+      <button type="button" class="btn btn-sm" data-hw-dup title="Add another one like this: the same details, without the serial number, the receipt or the pictures">Add another like this</button>
       <button type="button" class="btn btn-sm btn-danger" data-hw-del title="Take this off your Hardware list">Delete</button>
     </div>
     <dl class="hw-rows">${rows}</dl>
+    <div class="section-label">Pictures</div>
+    ${picturesHtml(g)}
     <div class="section-label">Receipt</div>
     ${receiptHtml(g)}`;
 }
@@ -212,6 +260,7 @@ export async function openDetail(id) {
     catch (err) { ctx.toast(err.message, true); }
   };
   wireReceipt(el, g);
+  wirePictures(el, g);
 }
 
 /** Add, replace, view or remove the receipt from the details window. */
@@ -238,11 +287,97 @@ function wireReceipt(el, g) {
   });
 }
 
+/** Add, replace, view or take away a picture, and choose which one the tile shows, from the details window. */
+function wirePictures(el, g) {
+  const again = async () => { await load(true); openDetail(g.id); };
+  el.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-hw-pic]'); if (!b) return;
+    const slot = b.dataset.slot, what = b.dataset.hwPic, name = SLOTS.find((x) => x[0] === slot)[1];
+    if (what === 'add' || what === 'replace') $(`[data-hw-picfile][data-slot="${slot}"]`, el).click();
+    else if (what === 'view') openManual({ title: `${g.name} · ${t(name)}`, what: 'picture', manual: { kind: 'file', url: g.photos[slot].url, name: g.photos[slot].name, type: 'image/png' } });
+    else if (what === 'remove') {
+      const ok = await ctx.confirmDialog({ title: t('Remove this picture?'), body: g.photos[slot].missing ? t('The record of the picture is removed.') : t('The picture file is deleted. This cannot be undone.'), okLabel: 'Remove', danger: true });
+      if (!ok) return;
+      try { await ctx.api(`/hardware/${g.id}/photo/${slot}`, { method: 'DELETE' }); ctx.toast(t('Picture removed')); await again(); } catch (err) { ctx.toast(err.message, true); }
+    }
+  });
+  for (const input of $$('[data-hw-picfile]', el)) input.addEventListener('change', async () => {
+    const f = input.files[0]; input.value = ''; if (!f) return;
+    const slot = input.dataset.slot;
+    if (f.size > MAX_PHOTO) { ctx.toast(t('That picture is over 10 MB.'), true); return; }
+    const had = Boolean(g.photos?.[slot]);
+    if (had && !g.photos[slot].missing && !(await ctx.confirmDialog({ title: t('Replace this picture?'), body: t('Replacing it deletes the old file. This cannot be undone.'), okLabel: 'Replace', danger: true }))) return;
+    try { await uploadPhoto(g.id, slot, f, had); ctx.toast(t('Picture kept')); await again(); } catch (err) { ctx.toast(err.message, true); }
+  });
+  $('[data-hw-show]', el)?.addEventListener('change', async (e) => {
+    try { await ctx.api(`/hardware/${g.id}`, { method: 'PATCH', body: JSON.stringify({ photo_show: e.target.value }) }); await again(); } catch (err) { ctx.toast(err.message, true); }
+  });
+}
+
+function uploadPhoto(id, slot, file, replace) {
+  const fd = new FormData();
+  if (replace) fd.append('replace', '1');
+  fd.append('photo', file, file.name);
+  return ctx.api(`/hardware/${id}/photo/${slot}`, { method: 'POST', body: fd });
+}
+
 function uploadReceipt(id, file, replace) {
   const fd = new FormData();
   if (replace) fd.append('replace', '1');
   fd.append('receipt', file, file.name);
   return ctx.api(`/hardware/${id}/receipt`, { method: 'POST', body: fd });
+}
+
+/* ───────────── importing a spreadsheet ───────────── */
+
+/** A CSV onto the list. The first step only shows what would happen; nothing is saved until Add is pressed. It only adds: nothing on the list is changed unless "fill in" is ticked, and nothing is deleted. */
+function openImport() {
+  const el = openModal(`<div class="hw-head"><div class="hw-title"><h2 class="detail-title">Import hardware from a spreadsheet</h2></div></div>
+    <p class="hint">Choose a CSV file. This only adds items: anything already on your list stays exactly as it is, and nothing is deleted. A row counts as already there when its type, model name, model number and serial number all match, so importing the same file twice adds nothing. Receipts and pictures can't be in a CSV: add them to each item afterwards.</p>
+    <p class="hint"><a href="/api/hardware/template.csv" download>Download a blank Hardware CSV</a> (the column names, ready to fill in). Type and Model Name are required.</p>
+    <label class="field">${label('CSV file')}<input type="file" id="hw-imp-file" accept=".csv,text/csv" /></label>
+    <div id="hw-imp-out" aria-live="polite"></div>
+    <div class="hw-actions"><button type="button" class="btn btn-primary" id="hw-imp-go" disabled>Add to my list</button><button type="button" class="btn" data-hw-close>Close</button></div>`, 'Import hardware from a spreadsheet', { backdrop: false });
+  const out = $('#hw-imp-out', el), go = $('#hw-imp-go', el);
+  let csv = '', order = '', update = false;
+  const ask = async (apply) => ctx.api('/hardware/import', { method: 'POST', body: JSON.stringify({ csv, apply, update, ...(order ? { date_order: order } : {}) }) });
+  const show = (r) => {
+    const lines = [t('Items in the file: {count}', { count: n(r.items) }), t('New, to be added: {count}', { count: n(r.added) }), t('Already on your list, left as they are: {count}', { count: n(r.already_there) })];
+    if (r.update) lines.push(t('Already on your list, to be filled in from the file: {count}', { count: n(r.updated) }));
+    if (r.skipped) lines.push(t('Rows skipped: {count}.', { count: n(r.skipped) }));
+    const d = r.dates;
+    const dateAsk = d && d.present && (d.unsure || d.mixed)
+      ? `<div class="field"><b>${t('How are the dates in this file written?')}</b>${d.examples[0] ? `<p class="hint">${esc(t('For example {text} could be {dmy} or {mdy}.', { text: d.examples[0].text, dmy: d.examples[0].dmy ? showDate(d.examples[0].dmy) : '?', mdy: d.examples[0].mdy ? showDate(d.examples[0].mdy) : '?' }))}</p>` : ''}
+        <label class="check"><input type="radio" name="hw-imp-order" value="dmy"${d.order === 'dmy' ? ' checked' : ''} /> <span>${t('Day first (31-12-2024)')}</span></label>
+        <label class="check"><input type="radio" name="hw-imp-order" value="mdy"${d.order === 'mdy' ? ' checked' : ''} /> <span>${t('Month first (12-31-2024)')}</span></label></div>` : '';
+    const probs = r.problems.slice(0, 10).map((p) => `<li>${esc(t('Line {line}: {reason}', { line: p.line, reason: p.reason }))}${p.why ? ` <small>${esc(p.why)}</small>` : ''}</li>`).join('');
+    const changes = r.update && r.changes.length ? `<details class="cr-more"><summary>${esc(t('Details that would be filled in: {count}', { count: n(r.changes_total) }))}</summary><ul>${r.changes.slice(0, 20).map((c) => `<li><span translate="no">${esc(c.name)}</span>: ${esc(t(c.field))} <small>${esc(String(c.from || t('Not recorded')))} → ${esc(String(c.to))}</small></li>`).join('')}</ul></details>` : '';
+    out.innerHTML = `<ul class="hw-imp-sum">${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <label class="check"><input type="checkbox" id="hw-imp-update"${update ? ' checked' : ''} /> <span>${t('Also fill in details of items already on my list from the file (empty cells change nothing)')}</span></label>
+      ${dateAsk}${probs ? `<details class="cr-more" open><summary>${esc(t('Rows and cells left out: {count}', { count: n(r.problems_total) }))}</summary><ul>${probs}</ul></details>` : ''}${changes}`;
+    const must = d && d.must_choose && !order;
+    const count = r.added + (r.update ? r.updated : 0);
+    go.disabled = Boolean(must) || !count;
+    go.textContent = count ? t('Add to my list: {count}', { count: n(count) }) : t('Nothing to add');
+  };
+  const preview = async () => { try { show(await ask(false)); } catch (err) { out.textContent = err.message; go.disabled = true; } };
+  out.addEventListener('change', (e) => {
+    if (e.target.id === 'hw-imp-update') { update = e.target.checked; preview(); }
+    else if (e.target.name === 'hw-imp-order') { order = e.target.value; preview(); }
+  });
+  $('#hw-imp-file', el).addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    if (f.size > 1.5 * 1024 * 1024) { out.textContent = t('That file is too big. A Hardware CSV can be up to about 1.5 MB.'); go.disabled = true; return; }
+    csv = await f.text(); order = ''; update = false; preview();
+  });
+  go.onclick = async () => {
+    go.disabled = true;
+    try {
+      const r = await ask(true);
+      ctx.toast(t('Added to your Hardware list: {count}', { count: n(r.added) }) + (r.updated ? ' · ' + t('Filled in: {count}', { count: n(r.updated) }) : ''));
+      closeModal(); await load(true);
+    } catch (err) { ctx.toast(err.message, true); go.disabled = false; }
+  };
 }
 
 /* ───────────── the form (adding, and editing) ───────────── */
@@ -275,8 +410,12 @@ function formHtml(g) {
         </div>
       </div>
       ${group('Purchase', purchaseFields(ctx, v, 'hardware'))}
+      ${group('Value', `<div class="field-row">${amountField(ctx, 'value_estimate', 'value_currency', 'Estimated Value', v.value_estimate, v.value_currency)}<span></span></div>`)}
       ${listField('condition', 'Condition', CONDITIONS, v.condition || '')}
       <label class="field"><span>Notes</span><textarea name="notes" maxlength="1000" rows="3">${esc(v.notes || '')}</textarea></label>
+      ${group('Pictures', `${SLOTS.map(([slot, name]) => `<label class="field">${label(name)}<input type="file" name="photo_${slot}_file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" />${v.photos?.[slot] ? `<small class="hint">${esc(t('Already has one. Choosing a file here replaces it, and the old file is deleted.'))}</small>` : ''}</label>`).join('')}
+        <label class="field">${label('Show on the tile')}<select name="photo_show" class="select"><option value=""${!v.photo_show ? ' selected' : ''}>My photo first</option><option value="mine"${v.photo_show === 'mine' ? ' selected' : ''}>My photo</option><option value="official"${v.photo_show === 'official' ? ' selected' : ''}>Official picture</option></select></label>
+        <p class="hint">A picture is a PNG, JPEG or WebP file, up to 10 MB. It stays on this server and only you can see it. Backups do not include pictures, so keep your own copy of the pictures folder (storage/hardware-photos).</p>`)}
       <div class="field">${label('Receipt')}
         <input type="file" name="receipt_file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" />
         <p class="hint">${v.receipt ? (v.receipt.missing ? 'Its file is missing from the server: choose it again to keep it.' : 'This already has a receipt. Choosing a file here replaces it, and the old file is deleted.') : 'A PDF or a picture, up to 20 MB.'} It stays on this server and only you can open it. Backups do not include receipts, so keep your own copy of the receipts folder (storage/receipts).</p>
@@ -320,10 +459,19 @@ function wireWorks(form, g, own) {
   return { read: () => { add(); return any.checked ? [] : chosen.map((p) => p.slug || p.text); }, anyPlatform: () => any.checked, set: (list2) => { chosen = list2.map((p) => ({ ...p })); draw(); } };
 }
 
-async function openForm(g) {
+/** Adding from inside a platform: that platform (and the type being looked at) are already filled in. */
+function prefill() {
+  const pre = {};
+  if (S.type) pre.type = S.type;
+  if (S.platform === NOT_SPECIFIC) pre.any_platform = true;
+  else if (S.platform) pre.platforms = [S.platform.startsWith('~') ? { text: platLabel(S.platform), label: platLabel(S.platform) } : { slug: S.platform, label: platLabel(S.platform) }];
+  return pre;
+}
+
+async function openForm(g, pre = {}) {
   await loadLocale(ctx);
   const adding = !g?.id;
-  const start = adding ? { ...lastAdd, ...(g || {}) } : g;
+  const start = adding ? { ...lastAdd, ...pre, ...(g || {}) } : g;
   const el = openModal(formHtml(start), adding ? 'Add hardware' : `Edit ${g.name}`, { backdrop: false });
   const form = $('#hw-form', el);
   let sug = { models: [], kinds: [], platforms: [], sources: [] };
@@ -338,19 +486,24 @@ async function openForm(g) {
 
   const submit = async (again) => {
     const body = formBody(form), file = form.elements.receipt_file.files[0];
-    delete body.receipt_file;
+    delete body.receipt_file; delete body.photo_mine_file; delete body.photo_official_file;
+    const pics = SLOTS.map(([slot]) => [slot, form.elements[`photo_${slot}_file`].files[0]]).filter(([, f]) => f);
+    for (const [, f] of pics) if (f.size > MAX_PHOTO) { ctx.toast(t('That picture is over 10 MB.'), true); return; }
     body.platforms = works.read(); body.any_platform = works.anyPlatform();
     if (body.type !== 'Other') delete body.type_other;
     if (file && file.size > MAX_RECEIPT) { ctx.toast(t('That file is over 20 MB.'), true); return; }
     const hadReceipt = Boolean(g?.receipt && !g.receipt.missing);
     if (file && hadReceipt && !(await ctx.confirmDialog({ title: t('Replace the receipt?'), body: t('Replacing it deletes the old file. This cannot be undone.'), okLabel: 'Replace', danger: true }))) return;
+    const replacing = pics.filter(([slot]) => g?.photos?.[slot] && !g.photos[slot].missing);
+    if (replacing.length && !(await ctx.confirmDialog({ title: t('Replace this picture?'), body: t('Replacing it deletes the old file. This cannot be undone.'), okLabel: 'Replace', danger: true }))) return;
     if (body.price_paid) rememberCurrency(ctx, body.price_currency);
     let saved;
     try { saved = adding ? await ctx.api('/hardware', { method: 'POST', body: JSON.stringify(body) }) : await ctx.api(`/hardware/${g.id}`, { method: 'PATCH', body: JSON.stringify(body) }); }
     catch (err) { ctx.toast(err.message, true); return; }
     let receiptFailed = '';
     if (file) { try { await uploadReceipt(saved.id, file, Boolean(g?.receipt)); } catch (err) { receiptFailed = err.message; } }
-    ctx.toast(receiptFailed ? t('Saved, but the receipt was not kept: {why}', { why: receiptFailed }) : adding ? t('Added “{name}”', { name: saved.name }) : t('Saved “{name}”', { name: saved.name }), Boolean(receiptFailed));
+    for (const [slot, f] of pics) { try { await uploadPhoto(saved.id, slot, f, Boolean(g?.photos?.[slot])); } catch (err) { receiptFailed = receiptFailed || err.message; } }
+    ctx.toast(receiptFailed ? t('Saved, but a file was not kept: {why}', { why: receiptFailed }) : adding ? t('Added “{name}”', { name: saved.name }) : t('Saved “{name}”', { name: saved.name }), Boolean(receiptFailed));
     await load(true);
     if (adding) {
       // The next one usually shares these.

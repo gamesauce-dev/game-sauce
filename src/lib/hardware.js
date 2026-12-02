@@ -2,9 +2,11 @@
 // A model name and a type are all that must be given. What a thing works with is any mix of platforms from the Library's list and the person's own words, or
 // "not platform specific". A receipt is one file kept apart from the database (src/lib/receipts.js).
 import db from '../db.js';
-import { isBlank, cleanText, refuse, parsePurchase, purchaseSources } from './purchase.js';
+import { isBlank, cleanText, refuse, parsePurchase, parseAmount, purchaseSources } from './purchase.js';
+import { valueDate } from './physicalfields.js';
 import { squash } from './csvimport.js';
 import { saveReceipt, checkReceipt, deleteReceiptFile, receiptFileExists } from './receipts.js';
+import { savePhoto, checkPhoto, deletePhotoFile, photoFileExists, SLOTS } from './hwphotos.js';
 
 export const TYPES = ['Console', 'PC', 'Controller', 'Racing Wheel', 'Camera', 'Dock', 'Keyboard', 'Mouse', 'Light Gun', 'Storage', 'Other'];
 export const CONDITIONS = ['Mint', 'Good', 'Fair', 'Damaged', 'Needs Repair'];
@@ -56,6 +58,12 @@ export function parseHardware(body = {}, userId = null, current = {}) {
     if (isBlank(body.condition)) out.condition = null;
     else { const v = knownCondition(body.condition); if (!v) throw refuse('Choose a condition from the list.'); out.condition = v; }
   }
+  Object.assign(out, parseAmount(body, userId, current, 'value_estimate', 'value_currency', 'value'));
+  if (body.photo_show !== undefined) {
+    const v = String(body.photo_show ?? '').trim().toLowerCase();
+    if (v && !SLOTS.includes(v)) throw refuse('Choose which picture to show: your own photo or the official one.');
+    out.photo_show = v || null;
+  }
   // "Other" is the only type that says what it is; any other type forgets those words.
   if ((out.hw_type ?? current.hw_type) !== 'Other') out.type_other = null;
   // Not platform specific and a list of platforms exclude each other: the first wins whatever order they arrive in.
@@ -74,13 +82,24 @@ const platformsOf = (r, names) => {
 };
 const platformKey = (p) => (p.slug ? p.slug : `~${p.text.toLowerCase()}`);
 
+/** The pictures of a row: each slot as { name, missing, url } or null, which one is chosen, and the url of the one to show (the chosen one, else the other). */
+function pictures(r) {
+  const slot = (s) => (r[`photo_${s}_path`] ? { name: r[`photo_${s}_name`] || 'picture', missing: !photoFileExists(r[`photo_${s}_path`]), url: `/api/hardware/${r.id}/photo/${s}?v=${encodeURIComponent((r[`photo_${s}_path`].split(/[\/]/).pop() || '').slice(0, 40))}` } : null);
+  const photos = { mine: slot('mine'), official: slot('official') };
+  const usable = (s) => photos[s] && !photos[s].missing;
+  const show = r.photo_show && photos[r.photo_show] ? r.photo_show : null;
+  const pick = show && usable(show) ? show : usable('mine') ? 'mine' : usable('official') ? 'official' : null;
+  return { photos, photo_show: show, photo: pick ? photos[pick].url : null };
+}
+
 function shape(r, names = new Map(db.prepare('SELECT slug, name FROM platforms').all().map((p) => [p.slug, p.name]))) {
   const receipt = r.receipt_path ? { name: r.receipt_name || 'receipt', type: r.receipt_type || null, bytes: r.receipt_bytes ?? null, missing: !receiptFileExists(r.receipt_path), url: `/api/hardware/${r.id}/receipt` } : null;
   return {
     id: r.id, type: r.hw_type, type_other: r.type_other || null, name: r.name, model_number: r.model_number || null, serial_number: r.serial_number || null,
     any_platform: Boolean(r.any_platform), platforms: r.any_platform ? [] : platformsOf(r, names),
     price_paid: r.price_paid ?? null, price_currency: r.price_currency || null, bought_on: r.bought_on || null, bought_from: r.bought_from || null,
-    condition: r.condition || null, notes: r.notes || null, receipt, created_at: r.created_at, updated_at: r.updated_at
+    value_estimate: r.value_estimate ?? null, value_currency: r.value_currency || null, value_dated: r.value_dated || null,
+    condition: r.condition || null, notes: r.notes || null, receipt, ...pictures(r), created_at: r.created_at, updated_at: r.updated_at
   };
 }
 
@@ -102,14 +121,15 @@ export function listHardware(userId, { type = '', platform = '', q = '', sort = 
   const types = {}, plats = new Map();
   let notSpecific = 0;
   for (const g of all) {
-    types[g.type] = (types[g.type] || 0) + 1;
     if (g.any_platform) notSpecific++;
     for (const p of g.platforms) { const k = platformKey(p), e = plats.get(k) || { key: k, label: p.label, n: 0 }; e.n++; plats.set(k, e); }
   }
   const needle = String(q || '').trim().toLocaleLowerCase();
-  let items = all.filter((g) => (!type || g.type === type)
-    && (!platform || (platform === NOT_SPECIFIC ? g.any_platform : g.platforms.some((p) => platformKey(p) === platform)))
+  // The type counts are of what the platform and the search leave, so inside a platform they say what is in it.
+  const scope = all.filter((g) => (!platform || (platform === NOT_SPECIFIC ? g.any_platform : g.platforms.some((p) => platformKey(p) === platform)))
     && (!needle || haystack(g).includes(needle)));
+  for (const g of scope) types[g.type] = (types[g.type] || 0) + 1;
+  let items = scope.filter((g) => !type || g.type === type);
   const by = SORTS.includes(sort) ? sort : 'name';
   const byName = (a, b) => collate(a.name, b.name) || collate(a.model_number || '', b.model_number || '') || a.id - b.id;
   const newest = (key) => (a, b) => (a[key] === b[key] ? byName(a, b) : !a[key] ? 1 : !b[key] ? -1 : a[key] < b[key] ? 1 : -1);   // newest first; the ones with none last
@@ -138,10 +158,11 @@ export function hardwareSuggestions(userId) {
   };
 }
 
-const COLUMNS = ['hw_type', 'type_other', 'name', 'model_number', 'serial_number', 'any_platform', 'platforms', 'price_paid', 'price_currency', 'bought_on', 'bought_from', 'condition', 'notes'];
+const COLUMNS = ['hw_type', 'type_other', 'name', 'model_number', 'serial_number', 'any_platform', 'platforms', 'price_paid', 'price_currency', 'bought_on', 'bought_from', 'value_estimate', 'value_currency', 'value_dated', 'condition', 'notes', 'photo_show'];
 
 export function addHardware(userId, body = {}) {
   const f = parseHardware(body, userId, {});
+  Object.assign(f, valueDate(f, {}));
   if (!f.hw_type) throw refuse('Choose a type.');
   if (!f.name) throw refuse('Model Name must be filled in.');
   const cols = COLUMNS.filter((c) => f[c] !== undefined);
@@ -154,35 +175,42 @@ export function updateHardware(userId, id, body = {}) {
   const cur = own(userId, id);
   if (!cur) throw gone();
   const f = parseHardware(body, userId, cur);
+  Object.assign(f, valueDate(f, cur));
   const cols = COLUMNS.filter((c) => f[c] !== undefined);
   if (cols.length) db.prepare(`UPDATE hardware SET ${cols.map((c) => `${c} = @${c}`).join(', ')}, updated_at = datetime('now') WHERE id = @id AND user_id = @user_id`).run({ id: cur.id, user_id: cur.user_id, ...Object.fromEntries(cols.map((c) => [c, f[c]])) });
   return getHardware(userId, id);
 }
 
-/** Another one like this (a second identical controller): everything but its serial number and its receipt, which belong to the one thing. */
+/** Another one like this (a second identical controller): everything but its serial number, its receipt and its pictures, which belong to the one thing. */
 export function duplicateHardware(userId, id) {
   const cur = own(userId, id);
   if (!cur) throw gone();
-  const f = Object.fromEntries(COLUMNS.filter((c) => c !== 'serial_number').map((c) => [c, cur[c] ?? null]));
+  const f = Object.fromEntries(COLUMNS.filter((c) => c !== 'serial_number' && c !== 'photo_show').map((c) => [c, cur[c] ?? null]));
   const cols = Object.keys(f);
   const nid = db.prepare(`INSERT INTO hardware (user_id, ${cols.join(', ')}) VALUES (@user_id, ${cols.map((c) => '@' + c).join(', ')})`).run({ user_id: cur.user_id, ...f }).lastInsertRowid;
   return getHardware(userId, nid);
 }
 
-/** Take one thing off the list, and its receipt file with it. */
+/** Every file that belongs to one row: its receipt and its pictures. */
+const deleteFiles = (r) => {
+  deleteReceiptFile(r.receipt_path); deletePhotoFile(r.photo_mine_path); deletePhotoFile(r.photo_official_path);
+  db.prepare('UPDATE physical_games SET required_hardware_id = NULL WHERE required_hardware_id = ? AND user_id = ?').run(r.id, r.user_id);   // a game that named it as Required Hardware keeps the words
+};
+
+/** Take one thing off the list, and its receipt and pictures with it. */
 export function removeHardware(userId, id) {
   const cur = own(userId, id);
   if (!cur) throw gone();
   db.prepare('DELETE FROM hardware WHERE id = ? AND user_id = ?').run(cur.id, cur.user_id);
-  deleteReceiptFile(cur.receipt_path);
+  deleteFiles(cur);
   return { removed: 1 };
 }
 
-/** Take several off the list (only ever the person's own), and their receipt files. */
+/** Take several off the list (only ever the person's own), and their receipt and picture files. */
 export function removeManyHardware(userId, ids) {
   const list = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 2000);
   let removed = 0;
-  for (const id of list) { const cur = own(userId, id); if (cur) { db.prepare('DELETE FROM hardware WHERE id = ? AND user_id = ?').run(cur.id, cur.user_id); deleteReceiptFile(cur.receipt_path); removed++; } }
+  for (const id of list) { const cur = own(userId, id); if (cur) { db.prepare('DELETE FROM hardware WHERE id = ? AND user_id = ?').run(cur.id, cur.user_id); deleteFiles(cur); removed++; } }
   return { removed };
 }
 
@@ -216,6 +244,43 @@ export function receiptOf(userId, id) {
   const r = own(userId, id);
   if (!r?.receipt_path || !receiptFileExists(r.receipt_path)) return null;
   return { file: r.receipt_path, name: r.receipt_name || 'receipt', type: r.receipt_type };
+}
+
+/**
+ * Keep a picture for a thing, in one of two places: "mine" (their own photo) or "official". As with receipts, one each: nothing is replaced unless replace is true
+ * (the old file is deleted), and the new file is saved before the old one goes. The first picture added is the one shown until a choice is made.
+ */
+export function setPhoto(userId, id, slot, buffer, originalName, { replace = false } = {}) {
+  const cur = own(userId, id);
+  if (!cur) throw gone();
+  if (!SLOTS.includes(slot)) throw refuse('Choose which picture this is: your own photo or the official one.');
+  checkPhoto(buffer);
+  const old = cur[`photo_${slot}_path`];
+  if (old && !replace) throw Object.assign(new Error('This already has that picture. Replacing it deletes the old file.'), { status: 409, code: 'photo_exists' });
+  const saved = savePhoto(userId, cur.id, slot, buffer, originalName);
+  db.prepare(`UPDATE hardware SET photo_${slot}_path = ?, photo_${slot}_name = ?, updated_at = datetime('now') WHERE id = ?`).run(saved.path, saved.name, cur.id);
+  if (old && old !== saved.path) deletePhotoFile(old);
+  return getHardware(userId, id);
+}
+
+export function removePhoto(userId, id, slot) {
+  const cur = own(userId, id);
+  if (!cur) throw gone();
+  if (!SLOTS.includes(slot)) throw refuse('Choose which picture to remove: your own photo or the official one.');
+  const old = cur[`photo_${slot}_path`];
+  if (old) {
+    db.prepare(`UPDATE hardware SET photo_${slot}_path = NULL, photo_${slot}_name = NULL, ${cur.photo_show === slot ? 'photo_show = NULL, ' : ''}updated_at = datetime('now') WHERE id = ?`).run(cur.id);
+    deletePhotoFile(old);
+  }
+  return getHardware(userId, id);
+}
+
+/** A picture to send back: { file, name } for the owner's own thing, or null. */
+export function photoOf(userId, id, slot) {
+  const r = SLOTS.includes(slot) ? own(userId, id) : null;
+  const file = r?.[`photo_${slot}_path`];
+  if (!file || !photoFileExists(file)) return null;
+  return { file, name: r[`photo_${slot}_name`] || 'picture' };
 }
 
 /** When a person's account is deleted, their list goes (their receipt files are removed by the caller, in one sweep). */

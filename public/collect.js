@@ -97,7 +97,7 @@ export function wireReveal(root) {
 }
 
 /** An amount with its currency beside it. */
-function amountField(ctx, name, currencyName, text, value, currency) {
+export function amountField(ctx, name, currencyName, text, value, currency) {
   const cur = value != null && currency ? currency : startCurrency(ctx);
   return `<label class="field">${label(text)}<span class="gs-amount"><input name="${name}" type="number" min="0" max="1000000" step="0.01" value="${value ?? ''}" />
     <select name="${currencyName}" class="select" aria-label="Currency" title="Currency">${cur ? '' : '<option value="">Currency…</option>'}${CURRENCIES.map((c) => `<option${c === cur ? ' selected' : ''}>${c}</option>`).join('')}</select></span></label>`;
@@ -146,10 +146,10 @@ export function copyFields(ctx, g = {}, { medium = '' } = {}) {
       <input data-condition-own maxlength="200" placeholder="Your own words (separate several with ;)" aria-label="Condition in your own words" value="${esc(own)}" autocomplete="off" />
     </div>
     <div class="field-row">
-      ${textField('required_hardware', 'Required Hardware', g.required_hardware, { maxlength: 200 })}
+      <label class="field">${label('Required Hardware')}<input name="required_hardware" maxlength="200" list="gs-hardware" value="${esc(g.required_hardware || '')}" placeholder="Type, or pick from your Hardware list" autocomplete="off" /><input type="hidden" name="required_hardware_id" value="${esc(g.required_hardware_id || '')}" /></label>
       <label class="field">${label('Storage Location')}<input name="storage_location" maxlength="120" list="gs-places" placeholder="Bookcase A > Shelf 1" value="${esc(g.storage_location || '')}" autocomplete="off" /></label>
     </div>
-    <datalist id="gs-places"></datalist>
+    <datalist id="gs-places"></datalist><datalist id="gs-hardware"></datalist>
     <p class="hint" style="margin:-0.3rem 0 0">Use &gt; between levels, such as Bookcase A &gt; Shelf 1, and the storage report adds the shelves up under the bookcase.</p>`)
     + group('Purchase and value', `${purchaseFields(ctx, g)}
     <div class="field-row">${amountField(ctx, 'value_estimate', 'value_currency', 'Estimated Value', g.value_estimate, g.value_currency)}<span></span></div>`);
@@ -196,6 +196,22 @@ export function wireCollect(ctx, form) {
   }
   wireReveal(form);
   fillSources(ctx, form);
+  fillHardware(ctx, form);
+}
+
+/** Required Hardware: the person's own Hardware list is offered while typing. Choosing one of its names also links the game to that item; any other words are kept as typed. */
+async function fillHardware(ctx, form) {
+  const input = form.elements.required_hardware, hidden = form.elements.required_hardware_id, list = $('#gs-hardware', form);
+  if (!input || !hidden || !list) return;
+  let items = [];
+  try { items = (await ctx.api('/hardware')).items || []; } catch { return; }   // a play-only account has no Hardware list: the words still work
+  list.innerHTML = items.map((g) => `<option value="${esc(g.name)}"></option>`).join('');
+  const link = () => {
+    const word = input.value.trim().toLowerCase();
+    const hits = word ? items.filter((g) => g.name.toLowerCase() === word) : [];
+    hidden.value = hits.length === 1 ? String(hits[0].id) : '';
+  };
+  input.addEventListener('input', link);
 }
 
 /** Suggest the storage places already used. */

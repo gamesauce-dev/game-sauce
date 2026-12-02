@@ -168,6 +168,9 @@ export function linkAllDigital(userId) {
   return { added, left_off: off };
 }
 
+/** The Hardware item a copy's Required Hardware points at, as { id, name }, or null (none picked, or it has since been deleted). */
+const hardwareLink = (r) => (r.required_hardware_id ? db.prepare('SELECT id, name FROM hardware WHERE id = ? AND user_id = ?').get(r.required_hardware_id, r.user_id) || null : null);
+
 const toGame = (r) => ({
   id: r.id, platform: r.platform, title: r.title, region: r.region, notes: r.notes, release_year: r.release_year, developer: r.developer, publisher: r.publisher,
   genre: r.genre, players: r.players, rating: r.rating, description: r.description, favourite: Boolean(r.favourite), hidden: Boolean(r.hidden), matched: Boolean(r.meta_source), meta_source: r.meta_source,
@@ -183,7 +186,7 @@ const toGame = (r) => ({
   // what a collector records about this copy (all optional; null = not recorded)
   serial_number: r.serial_number || null, missing_parts: missingParts(r), value_dated: r.value_dated || null,
   os: r.os || null, activation_code: r.activation_code || null, edition: r.edition || null, catalog_number: r.catalog_number || null, medium: r.medium || null, completeness: r.completeness || null, grading_company: r.grading_company || null, grading_score: r.grading_score || null,
-  condition: r.condition || null, required_hardware: r.required_hardware || null, storage_location: r.storage_location || null, value_estimate: r.value_estimate ?? null, value_currency: r.value_currency || null,
+  condition: r.condition || null, required_hardware: r.required_hardware || null, required_hardware_id: r.required_hardware_id || null, required_hardware_link: hardwareLink(r), storage_location: r.storage_location || null, value_estimate: r.value_estimate ?? null, value_currency: r.value_currency || null,
   price_paid: r.price_paid ?? null, price_currency: r.price_currency || null, bought_from: r.bought_from || null, bought_on: r.bought_on || null,
   inc_box: r.inc_box ?? null, inc_manual: r.inc_manual ?? null, inc_media: r.inc_media ?? null, inc_inserts: r.inc_inserts ?? null, complete: isComplete(r),
   digital_possible: Boolean(DIGITAL_TWIN[r.platform]), digital_linked: Boolean(r.digital_app_id), digital_made: Boolean(r.digital_app_id && r.digital_made)

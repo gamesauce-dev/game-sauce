@@ -1163,11 +1163,13 @@
         <button type="button" class="ph-pill hidden" id="hw-reset" title="Clear the search and every filter">↺ Reset</button>
         <select id="hw-sort" aria-label="Sort order" title="Sort order"><option value="name">Name A–Z</option><option value="type">Type</option><option value="added">Recently added</option><option value="bought">Purchase date</option><option value="price">Price, high to low</option></select>
         <button class="btn btn-sm" data-bulk-toggle title="Select several items to delete">☐ Select</button>
+        <button class="btn btn-sm" data-hw-act="import" title="Add items from a spreadsheet (CSV). It only adds: nothing on your list is changed or deleted">Import CSV</button>
+        <button class="btn btn-sm" data-hw-act="export" title="Download your whole Hardware list as a spreadsheet (CSV)">Export CSV</button>
         <button class="btn btn-sm btn-primary" data-hw-act="add" title="Add a console, controller or other equipment">＋ Add hardware</button>
       </div>
-      <div id="hw-chips" class="hw-chips-bar"></div>
       <div id="hw-msg" class="dg-msg"></div>
       <div id="hw-heading" class="lib-heading hidden"></div>
+      <div id="hw-chips" class="hw-chips-bar"></div>
       <div id="hw-empty" class="hidden"></div>
       <div id="hw-grid" class="hw-grid"></div>
     </section>
