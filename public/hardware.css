@@ -86,3 +86,11 @@
 /* The Add hardware window (and the window behind it, on a short screen) scrolls with the same scrollbar as the Library. */
 .hw-box::-webkit-scrollbar, .hw-modal::-webkit-scrollbar { width: 0.7143rem; }
 .hw-box::-webkit-scrollbar-thumb, .hw-modal::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 0.3571rem; }
+
+/* The form is wider and in two columns, so it needs far less scrolling. One column on a narrow screen. */
+.hw-box:has(.hw-cols) { width: min(56rem, 100%); }
+.hw-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.4rem; align-items: start; margin-bottom: 0.7143rem; }
+.hw-col { min-width: 0; display: grid; gap: 0.7143rem; }
+@media (max-width: 760px) { .hw-cols { grid-template-columns: 1fr; } }
+.hw-pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 1rem; align-items: start; }
+@media (max-width: 760px) { .hw-pics { grid-template-columns: 1fr; } }

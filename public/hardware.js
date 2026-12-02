@@ -406,6 +406,7 @@ function formHtml(g) {
   return `<div class="hw-head"><div class="hw-title"><h2 class="detail-title">${adding ? 'Add hardware' : t('Edit {name}', { name: v.name })}</h2></div></div>
     <p class="hint"><b class="req">*</b> <span>must be filled in. Everything else is optional and can be added later.</span></p>
     <form class="edit-form" id="hw-form">
+      <div class="hw-cols"><div class="hw-col">
       <div class="field-row">
         <label class="field">${label('Type', true)}<select name="type" class="select" required><option value="">Choose…</option>${TYPES.map((x) => `<option value="${esc(x)}"${x === v.type ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
         <label class="field hidden" data-hw-other>${label('What is it?')}<input name="type_other" maxlength="60" list="hw-kinds" placeholder="Capture card, arcade stick…" value="${esc(v.type_other || '')}" autocomplete="off" /></label>
@@ -424,16 +425,20 @@ function formHtml(g) {
           <p class="hint">Platforms from your Library list are filled in for you. Anything else you type is kept as your own words (a dashed edge). Add as many as you need.</p>
         </div>
       </div>
+      ${listField('condition', 'Condition', CONDITIONS, v.condition || '')}
+      </div><div class="hw-col">
       ${group('Purchase', purchaseFields(ctx, v, 'hardware'))}
       ${group('Value', `<div class="field-row">${amountField(ctx, 'value_estimate', 'value_currency', 'Estimated Value', v.value_estimate, v.value_currency)}<span></span></div>`)}
-      ${listField('condition', 'Condition', CONDITIONS, v.condition || '')}
       <label class="field"><span>Notes</span><textarea name="notes" maxlength="1000" rows="3">${esc(v.notes || '')}</textarea></label>
-      ${group('Pictures', `${SLOTS.map(([slot, name]) => `<label class="field">${label(name)}<input type="file" name="photo_${slot}_file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" />${v.photos?.[slot] ? `<small class="hint">${esc(t('Already has one. Choosing a file here replaces it, and the old file is deleted.'))}</small>` : ''}</label>`).join('')}
-        <label class="field">${label('Show on the tile')}<select name="photo_show" class="select"><option value=""${!v.photo_show ? ' selected' : ''}>My photo first</option><option value="mine"${v.photo_show === 'mine' ? ' selected' : ''}>My photo</option><option value="official"${v.photo_show === 'official' ? ' selected' : ''}>Official picture</option></select></label>
-        <p class="hint">A picture is a PNG, JPEG or WebP file, up to 10 MB. It stays on this server and only you can see it. Backups do not include pictures, so keep your own copy of the pictures folder (storage/hardware-photos).</p>`)}
       <div class="field">${label('Receipt')}
         <input type="file" name="receipt_file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" />
         <p class="hint">${v.receipt ? (v.receipt.missing ? 'Its file is missing from the server: choose it again to keep it.' : 'This already has a receipt. Choosing a file here replaces it, and the old file is deleted.') : 'A PDF or a picture, up to 20 MB.'} It stays on this server and only you can open it. Backups do not include receipts, so keep your own copy of the receipts folder (storage/receipts).</p>
+      </div>
+      </div></div>
+      <div>
+      ${group('Pictures', `<div class="hw-pics">${SLOTS.map(([slot, name]) => `<label class="field">${label(name)}<input type="file" name="photo_${slot}_file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" />${v.photos?.[slot] ? `<small class="hint">${esc(t('Already has one. Choosing a file here replaces it, and the old file is deleted.'))}</small>` : ''}</label>`).join('')}
+        <label class="field">${label('Show on the tile')}<select name="photo_show" class="select"><option value=""${!v.photo_show ? ' selected' : ''}>My photo first</option><option value="mine"${v.photo_show === 'mine' ? ' selected' : ''}>My photo</option><option value="official"${v.photo_show === 'official' ? ' selected' : ''}>Official picture</option></select></label></div>
+        <p class="hint">A picture is a PNG, JPEG or WebP file, up to 10 MB. It stays on this server and only you can see it. Backups do not include pictures, so keep your own copy of the pictures folder (storage/hardware-photos).</p>`)}
       </div>
       <datalist id="hw-models"></datalist><datalist id="hw-kinds"></datalist><datalist id="hw-plats"></datalist>
       <div class="hw-actions"><button class="btn btn-primary" type="submit">${adding ? 'Add to my list' : 'Save'}</button>${adding ? '<button class="btn" type="button" id="hw-add-more" title="Add this and keep the form open for the next one">Add another</button>' : ''}<button class="btn" type="button" data-hw-close>Cancel</button></div>
