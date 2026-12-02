@@ -76,7 +76,7 @@ export function importHardwareCsv(userId, csvText, { apply = false, update = fal
     const name = cleanText(cell('name'), 10000);
     if (!name) return skip('No Model Name');
     const type = canonType(cell('type'));
-    if (!type) return skip(cell('type') ? `Unknown type "${cell('type').slice(0, 40)}" (use Console, PC, Controller, Racing Wheel, Camera, Dock, Keyboard, Mouse, Light Gun, Storage or Other)` : 'No type');
+    if (!type) return skip(cell('type') ? `Unknown type "${cell('type').slice(0, 40)}" (use Console, Handheld, PC, Controller, Racing Wheel, Camera, Dock, Keyboard, Mouse, Light Gun, Storage or Other)` : 'No type');
     const f = { type, name };
     const leftOut = (label, value, err) => { bad++; problems.push({ line, reason: `${label} "${String(value).slice(0, 40)}" was left out.`, why: err.message }); };
     const attempt = (label, value, part) => { try { const ok = parseHardware({ type, ...part }, userId, {}); delete ok.hw_type; delete ok.platforms; delete ok.any_platform; Object.assign(f, ok); } catch (err) { leftOut(label, value, err); } };

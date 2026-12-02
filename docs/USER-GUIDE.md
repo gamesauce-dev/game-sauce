@@ -614,7 +614,7 @@ A game with no cover, or the wrong one, is fixed in its details window under **I
 
 ## Hardware: the equipment you own
 
-**Hardware** (in the sidebar, under Physical Library) is your own list of consoles, PCs, controllers, racing wheels, cameras, docks, keyboards, mice, light guns, storage and anything else. Nobody else sees it, administrators included, and play-only accounts do not have it.
+**Hardware** (in the sidebar, under Physical Library) is your own list of consoles, handhelds, PCs, controllers, racing wheels, cameras, docks, keyboards, mice, light guns, storage and anything else. Nobody else sees it, administrators included, and play-only accounts do not have it.
 
 ### Platforms first, then the hardware
 
@@ -624,7 +624,7 @@ The page opens on a tile for each platform you have hardware for (Xbox 360, PS5,
 
 **＋ Add hardware** opens one form. Only two things are required:
 
-- **Type** (Console, PC, Controller, Racing Wheel, Camera, Dock, Keyboard, Mouse, Light Gun, Storage or Other). Choose Other and a second box asks what it is, in your own words.
+- **Type** (Console, Handheld, PC, Controller, Racing Wheel, Camera, Dock, Keyboard, Mouse, Light Gun, Storage or Other). Choose Other and a second box asks what it is, in your own words.
 - **Model Name**.
 
 Everything else is optional: **Model Number**, **Serial Number**, **Works With**, **Purchase Price** (with its currency), **Purchase Date**, **Purchase Source**, **Estimated Value** (with its currency; the day you recorded it is kept), **Condition** (Mint, Good, Fair, Damaged or Needs Repair), **Notes**, pictures and a receipt.

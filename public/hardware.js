@@ -12,7 +12,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n = (v) => Number(v || 0).toLocaleString();
 
-export const TYPES = ['Console', 'PC', 'Controller', 'Racing Wheel', 'Camera', 'Dock', 'Keyboard', 'Mouse', 'Light Gun', 'Storage', 'Other'];
+export const TYPES = ['Console', 'Handheld', 'PC', 'Controller', 'Racing Wheel', 'Camera', 'Dock', 'Keyboard', 'Mouse', 'Light Gun', 'Storage', 'Other'];
 export const CONDITIONS = ['Mint', 'Good', 'Fair', 'Damaged', 'Needs Repair'];
 const MAX_RECEIPT = 20 * 1024 * 1024;
 const MAX_PHOTO = 10 * 1024 * 1024;
@@ -22,6 +22,7 @@ const NOT_SPECIFIC = '__any';
 // A small line drawing for each type (24 × 24, drawn in the text colour).
 const DRAW = {
   Console: '<rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 13h6"/>',
+  Handheld: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="8.5" y="5" width="7" height="6" rx="1"/><path d="M9 15h3M10.5 13.5v3M15 15h.01M16.5 16.5h.01"/>',
   PC: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   Controller: '<path d="M7 7h10a4.5 4.5 0 0 1 4.4 5.4l-.8 4a2.6 2.6 0 0 1-4.4 1.2L14 15.5h-4l-2.2 2.1a2.6 2.6 0 0 1-4.4-1.2l-.8-4A4.5 4.5 0 0 1 7 7z"/><path d="M8 10v3M6.5 11.5h3"/><circle cx="15.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="12.5" r=".7" fill="currentColor"/>',
   'Racing Wheel': '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M4.5 12h5.5M14 12h5.5M12 14v6"/>',

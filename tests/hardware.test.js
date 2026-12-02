@@ -56,7 +56,7 @@ test('adding hardware needs only a type and a model name; every other field is o
 
 test('every type in the list is accepted, in any case and spacing; the list is exactly the one asked for', async () => {
   const lib = await import('../src/lib/hardware.js');
-  assert.deepEqual(lib.TYPES, ['Console', 'PC', 'Controller', 'Racing Wheel', 'Camera', 'Dock', 'Keyboard', 'Mouse', 'Light Gun', 'Storage', 'Other']);
+  assert.deepEqual(lib.TYPES, ['Console', 'Handheld', 'PC', 'Controller', 'Racing Wheel', 'Camera', 'Dock', 'Keyboard', 'Mouse', 'Light Gun', 'Storage', 'Other']);
   assert.deepEqual(lib.CONDITIONS, ['Mint', 'Good', 'Fair', 'Damaged', 'Needs Repair']);
   for (const t of lib.TYPES) assert.equal((await add({ type: t.toLowerCase().replace(' ', '  '), name: `Test ${t}` })).type, t);
 });

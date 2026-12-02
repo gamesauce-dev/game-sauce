@@ -8,7 +8,7 @@ import { squash } from './csvimport.js';
 import { saveReceipt, checkReceipt, deleteReceiptFile, receiptFileExists } from './receipts.js';
 import { savePhoto, checkPhoto, deletePhotoFile, photoFileExists, SLOTS } from './hwphotos.js';
 
-export const TYPES = ['Console', 'PC', 'Controller', 'Racing Wheel', 'Camera', 'Dock', 'Keyboard', 'Mouse', 'Light Gun', 'Storage', 'Other'];
+export const TYPES = ['Console', 'Handheld', 'PC', 'Controller', 'Racing Wheel', 'Camera', 'Dock', 'Keyboard', 'Mouse', 'Light Gun', 'Storage', 'Other'];
 export const CONDITIONS = ['Mint', 'Good', 'Fair', 'Damaged', 'Needs Repair'];
 export const SORTS = ['name', 'type', 'added', 'bought', 'price'];
 export const NOT_SPECIFIC = '__any';

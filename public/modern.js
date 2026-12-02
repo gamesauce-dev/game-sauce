@@ -871,6 +871,7 @@ const TEXT_CANDIDATES = '.btn, button.link, #ph-man-open, #ph-man-upload';
 const TEXT_FORCE = '#view-settings .btn, #view-tools .btn, #view-sources .btn, #ph-man-open, #ph-man-upload, #ph-add .btn, #dg-add .btn, #modal-ok, #modal-cancel';
 // The first match wins. A button not listed here keeps the icon ICON_MAP gave it, else a tick (a bin when it destroys something).
 const TEXT_ICONS = [
+  ['[data-hw-act="import"]', 'plus'], ['[data-hw-act="export"]', 'export'],
   ['#ph-man-upload', 'add-roms'],
   ['#drawer form button.btn-primary[type="submit"]', 'save'], ['label.btn:has(#cover-input)', 'upload-cover'], ['.vid-find', 'search'], ['.vid-toggle', 'preview'], ['[data-rom-manual], [data-msg-act="open-rom"]', 'arrow-right'],
   ['[data-art]', 'image-upload'], ['[data-art-reset], [data-w-reset], [data-act="clear-own-dev"], #img-clear, #mh-res-clear, #emu-vault-clear', 'clear-reset-2'], ['[data-mv-close], #art-bcancel, [data-fam-cancel]', 'close'],
