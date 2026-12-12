@@ -754,7 +754,7 @@ async function loadLibrary() {
     };
     obs = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) loadMore();
-    }, { rootMargin: '600px' });
+    }, { root: grid, rootMargin: '0px 0px 600px 0px' }); // root = the scrolling grid, so the look-ahead applies (an implicit root is clipped by the grid and never pre-loads; the pad stalled at the last tile)
     obs.observe(sentinel);
     state.libObserver = obs;
     state.libLoadMore = loadMore;
