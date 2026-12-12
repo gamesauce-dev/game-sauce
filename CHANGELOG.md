@@ -4,6 +4,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Library:** with a controller, scrolling down the games stopped after a couple of hundred tiles. The next tiles now load before you reach the end, so the pad keeps going through the whole library.
+
 ## [0.29.0] - 2026-12-02
 
 ### Added
