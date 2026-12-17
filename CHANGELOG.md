@@ -6,6 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Fixed
 
+- **Play check:** a game caught on a dim screen (a logo fading in, a darkened playfield, a plain notice) was taken for RetroArch's menu and reported, or switched off, as not running. The menu is now only recognised with its white text.
 - **Play check window:** only the first 300 games that did not run could be seen. They are now split into pages, and can be narrowed by platform or title as well as by kind of problem.
 
 ## [0.29.1] - 2026-12-17

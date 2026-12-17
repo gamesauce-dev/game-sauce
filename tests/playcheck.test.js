@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { classifyFrame, verdict } from '../src/lib/playcheck.js';
 
 // Numbers measured from real screenshots of the player (640x480): RetroArch's menu, and a game that is running.
-const MENU = { colours: 9, top: [{ r: 64, g: 64, b: 64, share: 0.896 }, { r: 32, g: 32, b: 32, share: 0.034 }, { r: 0, g: 0, b: 0, share: 0.026 }] };
+const MENU = { colours: 9, white: 0.0123, top: [{ r: 64, g: 64, b: 64, share: 0.896 }, { r: 32, g: 32, b: 32, share: 0.034 }, { r: 0, g: 0, b: 0, share: 0.026 }] };
 const RED_GAME = { colours: 2, top: [{ r: 216, g: 40, b: 0, share: 0.98 }, { r: 0, g: 0, b: 0, share: 0.02 }] };
 const BUSY_GAME = { colours: 3000, top: [{ r: 20, g: 20, b: 60, share: 0.2 }, { r: 200, g: 180, b: 40, share: 0.1 }, { r: 90, g: 90, b: 90, share: 0.08 }] };
 // Measured from a real screenshot of Ms. Pac-Man's attract screen: a running game that is 97% black.
@@ -12,6 +12,19 @@ const MSPACMAN = { colours: 6, top: [{ r: 0, g: 0, b: 0, share: 0.9735 }, { r: 2
 const GHOULS_SELFTEST = { colours: 2, top: [{ r: 0, g: 0, b: 0, share: 0.9861 }, { r: 168, g: 168, b: 168, share: 0.0139 }] };
 const BLACK = { colours: 1, top: [{ r: 0, g: 0, b: 0, share: 1 }] };
 const GREY_SKY_GAME = { colours: 800, top: [{ r: 64, g: 64, b: 64, share: 0.6 }, { r: 200, g: 40, b: 40, share: 0.1 }] }; // grey, but many colours: a real game
+
+// Measured from real screenshots of running games that were once taken for the menu: flat, dark and nearly colourless.
+const DIM_SCENES = {
+  'Varth, logo fading in': { colours: 5, white: 0, top: [{ r: 40, g: 32, b: 32, share: 0.6 }] },
+  'Ring of Destruction, logo fading in': { colours: 8, white: 0, top: [{ r: 40, g: 40, b: 40, share: 0.825 }] },
+  'Exterminator, "initialising EEPROM"': { colours: 2, white: 0, top: [{ r: 80, g: 80, b: 80, share: 0.988 }] },
+  'Garyo Retsuden, dimmed playfield': { colours: 11, white: 0.0038, top: [{ r: 80, g: 80, b: 80, share: 0.75 }] },
+  'Legend of Silkroad, warning screen': { colours: 30, white: 0.092, top: [{ r: 32, g: 32, b: 32, share: 0.689 }] },
+};
+
+test('a dim scene in a game is not taken for the menu', () => {
+  for (const [name, frame] of Object.entries(DIM_SCENES)) assert.equal(classifyFrame(frame), 'runs', name);
+});
 
 test('the RetroArch menu is recognised, a running game is not mistaken for it', () => {
   assert.equal(classifyFrame(MENU), 'retroarch-menu');

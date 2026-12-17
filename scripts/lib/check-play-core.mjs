@@ -210,10 +210,10 @@ export async function runCheck(conn, rawOpts, { emit = () => {}, signal } = {}) 
       const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
       const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
       const x = c.getContext('2d'); x.drawImage(img, 0, 0);
-      const px = x.getImageData(0, 0, c.width, c.height).data, hist = new Map(); let n = 0;
-      for (let i = 0; i < px.length; i += 4) { const k = ((px[i] >> 3) << 10) | ((px[i + 1] >> 3) << 5) | (px[i + 2] >> 3); hist.set(k, (hist.get(k) || 0) + 1); n++; }
+      const px = x.getImageData(0, 0, c.width, c.height).data, hist = new Map(); let n = 0, white = 0;
+      for (let i = 0; i < px.length; i += 4) { const k = ((px[i] >> 3) << 10) | ((px[i + 1] >> 3) << 5) | (px[i + 2] >> 3); hist.set(k, (hist.get(k) || 0) + 1); n++; if (px[i] >= 232 && px[i + 1] >= 232 && px[i + 2] >= 232) white++; }
       const top = [...hist.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => ({ r: (k >> 10) * 8, g: ((k >> 5) & 31) * 8, b: (k & 31) * 8, share: v / n }));
-      return { colours: hist.size, top };
+      return { colours: hist.size, white: white / n, top };
     }, png.toString('base64'));
   }
 

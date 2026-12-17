@@ -2,7 +2,8 @@
 // The emulator itself never reports failure (a bad or unsupported game just drops into RetroArch's own menu), so the only
 // reliable test is to look at what is drawn. scripts/check-play.mjs takes the picture and measures it; this decides.
 //
-// stats = { colours, top: [{ r, g, b, share }, ...] }  (colours counted after rounding each channel to 5 bits)
+// stats = { colours, white, top: [{ r, g, b, share }, ...] }  (colours counted after rounding each channel to 5 bits;
+// white is the share of near-white pixels)
 
 const isGrey = (c) => Math.abs(c.r - c.g) <= 10 && Math.abs(c.g - c.b) <= 10;
 const lum = (c) => (c.r + c.g + c.b) / 3;
@@ -26,8 +27,10 @@ export function classifyFrame(stats) {
   const t = stats?.top?.[0];
   if (!t) return 'blank';
   if (isCoreError(stats)) return 'core-error';
-  // RetroArch's menu: one flat mid-dark grey over most of the screen, and almost no other colours (white text, a few icons).
-  if (isGrey(t) && lum(t) >= 28 && lum(t) <= 80 && t.share >= 0.55 && stats.colours <= 48) return 'retroarch-menu';
+  // RetroArch's menu: one flat mid-dark grey over most of the screen, almost no other colours, and white text. A game fading in
+  // or dimming its screen is also flat, dark and nearly colourless, but has no white text on it (or, on a warning screen, far more).
+  if (isGrey(t) && lum(t) >= 28 && lum(t) <= 80 && t.share >= 0.55 && stats.colours <= 48
+    && stats.white >= 0.006 && stats.white <= 0.05) return 'retroarch-menu';
   // Nothing drawn: black and (all but) nothing else. Arcade games are mostly black on their own: Ms. Pac-Man's attract screen is
   // 97% black, and Ghouls'n Ghosts' start-up self-test ("SCROLL 1 OK, WORK RAM OK") is 98.6% black with 2 colours. Text on black
   // is a game running, so only a screen with less than half a percent of anything else counts as blank.
