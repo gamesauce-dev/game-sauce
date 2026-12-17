@@ -96,3 +96,30 @@ test('deleting a source removes its extra folders too', async () => {
   assert.equal((await call(`/api/sources/${s.id}`, { method: 'DELETE' })).status, 200);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM source_paths').get().n, 0);
 });
+
+test('removing an additional folder: only its games go missing, no file is touched, locked games survive the clean-up, and adding it back restores them', async () => {
+  const dirMain = path.join(TMP, 'keepMain'), dirExtra = path.join(TMP, 'dropExtra');
+  mk(dirMain, 'Stays Put.sfc', 'stays put bytes'); mk(dirExtra, 'Goes Away.sfc', 'goes away bytes'); mk(dirExtra, 'Locked Away.sfc', 'locked away bytes!');
+  const s = (await call('/api/sources', { method: 'POST', body: { path: dirMain, name: 'Removal', platform_hint: 'snes' } })).body;
+  const extraId = (await call(`/api/sources/${s.id}/paths`, { method: 'POST', body: { path: dirExtra } })).body.extra_paths[0].id;
+  await call(`/api/sources/${s.id}/scan`, { method: 'POST', body: {} });
+  db.prepare("UPDATE roms SET keep_override = 1 WHERE title = 'Locked Away'").run();
+  const state = () => db.prepare('SELECT title, missing FROM roms WHERE source_id = ? ORDER BY title').all(s.id).map((r) => `${r.title}:${r.missing}`);
+
+  assert.equal((await call(`/api/sources/${s.id}/paths/${extraId}`, { method: 'DELETE' })).status, 200);
+  assert.deepEqual(state(), ['Goes Away:0', 'Locked Away:0', 'Stays Put:0'], 'nothing changes until a scan');
+  assert.equal((await call(`/api/sources/${s.id}/scan`, { method: 'POST', body: {} })).body.missing, 2);
+  assert.deepEqual(state(), ['Goes Away:1', 'Locked Away:1', 'Stays Put:0']);
+  assert.ok(fs.existsSync(path.join(dirExtra, 'Goes Away.sfc')) && fs.existsSync(path.join(dirExtra, 'Locked Away.sfc')), 'files are still on disk');
+
+  await call(`/api/sources/${s.id}/paths`, { method: 'POST', body: { path: dirExtra } });
+  await call(`/api/sources/${s.id}/scan`, { method: 'POST', body: {} });
+  assert.deepEqual(state(), ['Goes Away:0', 'Locked Away:0', 'Stays Put:0'], 'adding it back restores them');
+
+  const again = (await call('/api/sources')).body.items.find((x) => x.id === s.id).extra_paths[0].id;
+  await call(`/api/sources/${s.id}/paths/${again}`, { method: 'DELETE' });
+  await call(`/api/sources/${s.id}/scan`, { method: 'POST', body: {} });
+  assert.equal((await call('/api/roms/missing?dry_run=0', { method: 'DELETE' })).status, 200);
+  assert.deepEqual(state(), ['Locked Away:1', 'Stays Put:0'], 'clearing missing games keeps the locked one');
+  assert.ok(fs.existsSync(path.join(dirExtra, 'Goes Away.sfc')), 'and still leaves the file alone');
+});

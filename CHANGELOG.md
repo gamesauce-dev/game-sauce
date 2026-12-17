@@ -4,6 +4,12 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Changed
+
+- **Sources:** an additional folder of a source now has a "Remove folder" button in place of a small ✕, which was easy to miss. The confirmation also says what clearing missing games would do to the games found in that folder.
+- **Emulators:** the button for adding a file to the vault by hand now reads "Save to vault". In the Modern look it was only an icon, so the "Saved to vault." message from the last save looked like its label; that message now clears when you choose another file.
+- **"Delete missing" is translated:** the button, its hover text, its confirmation and its messages were in English in every language.
+
 ### Fixed
 
 - **Names no longer go back to the file name after a rescan.** A scan re-read the file name over names from a names CSV, the MAME list, a DAT or your own edits, so MAME games returned to their ROM names. Only names that came from the file name are now read again. Names from the MAME list that were lost this way are restored on update; for CSV names, import the CSV once more.

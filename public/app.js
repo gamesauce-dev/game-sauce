@@ -2262,7 +2262,7 @@ async function loadSourcesNow() {
         </div>
       </div>
       <div class="source-path">${esc(s.path)}</div>
-      ${(s.extra_paths || []).map((x) => `<div class="source-path source-extra${x.exists ? '' : ' is-gone'}" data-extra="${x.id}"><span>${esc(x.path)}${x.exists ? '' : ' <em>(not reachable)</em>'}</span><button class="btn btn-sm btn-ghost" data-act="drop-folder" title="Stop scanning this folder (its games stay in the library)" aria-label="Remove this folder">✕</button></div>`).join('')}
+      ${(s.extra_paths || []).map((x) => `<div class="source-path source-extra${x.exists ? '' : ' is-gone'}" data-extra="${x.id}"><span>${esc(x.path)}${x.exists ? '' : ' <em>(not reachable)</em>'}</span><button class="btn btn-sm btn-ghost" data-act="drop-folder" title="Stop scanning this folder (its games stay in the library)">Remove folder</button></div>`).join('')}
       <div class="source-addfolder"><button class="btn btn-sm btn-ghost" data-act="relocate" title="Folder renamed or moved? Point this source at its new place: every game keeps its details, covers and saves">Folder moved?</button> <button class="btn btn-sm btn-ghost" data-act="add-folder" title="Part of this collection lives on another drive or in another folder? Add it here: same name, same platform.">＋ Add another folder</button></div>
       <div class="scan-progress hidden" data-progress="${s.id}"></div>
       <div class="source-stats">
@@ -2331,7 +2331,7 @@ async function loadSourcesNow() {
     });
     $$('[data-act="drop-folder"]', card).forEach((b) => b.addEventListener('click', async () => {
       const row = b.closest('[data-extra]');
-      const ok = await confirmDialog({ title: 'Stop scanning this folder?', body: 'Its games stay in the library and nothing on disk is touched. They show as missing after the next scan unless you add the folder back.', okLabel: 'Stop scanning it' });
+      const ok = await confirmDialog({ title: 'Remove this folder?', body: 'Nothing on disk is touched. Games found only in this folder stay in the library and show as missing after the next scan; adding the folder back restores them. “Delete missing” under Database maintenance removes missing games, except locked ones.', okLabel: 'Remove folder' });
       if (!ok) return;
       try { await api(`/sources/${id}/paths/${row.dataset.extra}`, { method: 'DELETE' }); toast('Folder removed from this source'); loadSources(); }
       catch (err) { toast(err.message, true); }
@@ -3191,14 +3191,18 @@ $('#db-purge-missing')?.addEventListener('click', async () => {
   if (!info.missing) return toast('No missing games: nothing to remove');
   const sample = (info.sample || []).map((s) => s.title).join(', ');
   const ok = await confirmDialog({
-    title: `Remove ${info.missing} missing game${info.missing === 1 ? '' : 's'}?`,
-    body: `Their file is gone from its folder, so they cannot be played. This takes them (and their imported pictures and manuals) out of the library; nothing on disk is touched. A scan that finds a file again would add it back as a new game.${info.locked_kept ? `\n${info.locked_kept} locked game${info.locked_kept === 1 ? '' : 's'} stay.` : ''}\n\nFor example: ${sample}${info.missing > 10 ? '…' : ''}`,
+    title: info.missing === 1 ? t('Remove 1 missing game?') : t('Remove {count} missing games?', { count: info.missing.toLocaleString() }),
+    body: [
+      t('Their file is gone from its folder, so they cannot be played. This takes them (and their imported pictures and manuals) out of the library; nothing on disk is touched. A scan that finds a file again would add it back as a new game.'),
+      info.locked_kept ? t('Locked games that stay: {count}.', { count: info.locked_kept.toLocaleString() }) : '',
+      '\n' + t('For example: {list}', { list: sample + (info.missing > 10 ? '…' : '') })
+    ].filter(Boolean).join('\n'),
     okLabel: 'Remove', danger: true
   });
   if (!ok) return;
   try {
     const r = await api('/roms/missing?dry_run=0', { method: 'DELETE' });
-    toast(`Removed ${r.deleted} missing game${r.deleted === 1 ? '' : 's'}`);
+    toast(t('Missing games removed: {count}.', { count: r.deleted.toLocaleString() }));
     await Promise.all([loadPlatforms(), checkStorage?.()]).catch(() => {});
     const facets = await api('/roms/facets'); renderDbTools(facets); loadLibrary();
   } catch (err) { toast(err.message, true); }
@@ -5972,7 +5976,7 @@ function syncEmuUploadKind() {
   if (several) name.value = '';
 }
 $('#emu-upload-kind')?.addEventListener('change', () => { $('#emu-upload-form').elements.file.value = ''; syncEmuUploadKind(); });
-$('#emu-upload-form')?.elements.file.addEventListener('change', syncEmuUploadKind);
+$('#emu-upload-form')?.elements.file.addEventListener('change', () => { $('#emu-upload-msg').textContent = ''; syncEmuUploadKind(); });   // the last save's message is not about this file
 $('#emu-upload-form')?.addEventListener('reset', () => setTimeout(syncEmuUploadKind));
 
 $('#emu-upload-form')?.addEventListener('submit', async (e) => {
