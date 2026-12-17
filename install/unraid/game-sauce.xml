@@ -8,7 +8,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/gamesauce-dev/game-sauce/issues</Support>
   <Project>https://github.com/gamesauce-dev/game-sauce</Project>
-  <Overview>A self-hosted game library for your household: your ROMs, your digital games (PlayStation, Nintendo, Xbox, Steam) and the boxed games on your shelf, with covers and details found for you, play in the browser, and a small private chat between the people in your home. Each person has their own library, favourites and accounts. Your ROM folders are only read, never changed. The first time it starts, sign in with the account shown in the container's log (or the password you set below) and change it under Settings.</Overview>
+  <Overview>A self-hosted game library for your household: your ROMs, your digital games (PlayStation, Nintendo, Xbox, Steam) and the boxed games on your shelf, with covers and details found for you, play in the browser, and a small private chat between the people in your home. Each person has their own library, favourites and accounts. Your ROM folders are only read, never changed. The first time it starts, sign in with the account shown in the container's log and change it under Settings.</Overview>
   <Category>GameServers: Tools:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/gamesauce-dev/game-sauce/main/install/unraid/game-sauce.xml</TemplateURL>
