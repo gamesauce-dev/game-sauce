@@ -12,6 +12,10 @@ process.env.GAMESAUCE_ADMIN_USER = 'uladmin';
 process.env.GAMESAUCE_ADMIN_PASSWORD = 'ul-admin-password-1';
 process.env.GAMESAUCE_RATE_LIMIT = '0';
 process.env.GAMESAUCE_MAX_EMULATOR = String(200 * 1024);
+// A temporary folder of this test's own: other test files upload emulators at the same time, and theirs must not be counted as left behind.
+const UPLOAD_TMP = path.join(TMP, 'tmp');
+fs.mkdirSync(UPLOAD_TMP);
+for (const name of ['TMPDIR', 'TEMP', 'TMP']) process.env[name] = UPLOAD_TMP;
 
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c626001000000ffff03000006000557bfabd40000000049454e44ae426082', 'hex');
 let server, base, db, admin, play, rom;
