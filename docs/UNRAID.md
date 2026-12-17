@@ -5,13 +5,8 @@ A template fills in the ports, folders and settings; you only choose where your 
 
 ## Install
 
-1. Open the Unraid web page, then **Terminal** (the `>_` icon at the top right) and paste this one line:
-
-   ```bash
-   wget -O /boot/config/plugins/dockerMan/templates-user/game-sauce.xml https://raw.githubusercontent.com/gamesauce-dev/game-sauce/main/install/unraid/game-sauce.xml
-   ```
-
-2. Go to the **Docker** tab, click **Add Container**, and choose **game-sauce** from the **Template** list (under *User templates*).
+1. Open the **Apps** tab (Community Applications) and search for **game-sauce**.
+2. Click **Install**.
 3. Check the settings, then click **Apply**:
    - **Web UI port**: `8765` unless something else uses it.
    - **ROM folder (read-only)**: the Unraid share that holds your ROMs (for example `/mnt/user/roms`). Leave it as it is if you have none yet; you can add it later.
@@ -26,4 +21,13 @@ A template fills in the ports, folders and settings; you only choose where your 
 - **The container runs as Unraid's usual `nobody:users` (99:100)**, the same as most Unraid apps, so it can read your shares and write its own folders.
 - **Games are never changed:** the ROM folder is mounted read-only.
 - **Restoring a backup restarts game-sauce.** The template's `--restart=on-failure` setting lets Docker start it again. If you added game-sauce before the template had it, edit the container, switch to **Advanced View**, add `--restart=on-failure` to the end of **Extra Parameters** and click **Apply**. Without it the container stops after a restore: start it again from the **Docker** tab and the restore finishes.
-- It is **not yet in the Community Applications list**, which is why step 1 adds the template by hand.
+
+## Without the Apps tab
+
+If you do not have Community Applications, add the template by hand. Open **Terminal** (the `>_` icon at the top right) and paste this one line:
+
+```bash
+wget -O /boot/config/plugins/dockerMan/templates-user/game-sauce.xml https://raw.githubusercontent.com/gamesauce-dev/game-sauce/main/install/unraid/game-sauce.xml
+```
+
+Then go to the **Docker** tab, click **Add Container**, choose **game-sauce** from the **Template** list (under *User templates*) and carry on from step 3 above.

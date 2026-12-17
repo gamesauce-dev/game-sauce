@@ -15,7 +15,7 @@ Works on Windows 11, Linux, and macOS. One service, one SQLite file, no build st
 - **Desktop app:** an installer that opens game-sauce in its own window, with the server built in or pointed at another one. See [DESKTOP.md](DESKTOP.md).
 - **Package managers** (winget, Scoop, Homebrew, Unraid's store): see [PACKAGES.md](PACKAGES.md).
 - **Docker, no build:** `install/docker-compose.ghcr.yml` uses the published image.
-- **Unraid:** see [UNRAID.md](UNRAID.md): one command adds a template, then it is a click to install.
+- **Unraid:** see [UNRAID.md](UNRAID.md): install it from the **Apps** tab.
 - **Proxmox:** `install/proxmox-lxc.sh`.
 
 ---

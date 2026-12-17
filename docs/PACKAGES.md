@@ -48,19 +48,15 @@ The cask clears the "downloaded from the internet" mark after installing, becaus
 
 ## Unraid Community Applications
 
-The template is `install/unraid/game-sauce.xml` and can be added by hand (see [UNRAID.md](UNRAID.md)). `ca_profile.xml` at the root of the repository describes its publisher, and `install/unraid/icon.png` is the icon for both (made from `public/logo.svg`: make it again if the logo changes). Neither the template nor the app is listed in Community Applications yet.
+game-sauce is listed in Community Applications (see [UNRAID.md](UNRAID.md)). Community Applications reads these files from `main`, so a change pushed there reaches the listing:
 
-Unraid's pages were read on 28 November 2026; check them again before submitting. Their starter project keeps templates in a `templates/` folder. The pages read do not say whether a template may sit elsewhere inside an app's own repository, as ours does, so the form's **Validate** and **Scan** steps are the test.
+- `install/unraid/game-sauce.xml`: the template. Its `<Overview>` is the description people see.
+- `ca_profile.xml`: describes the publisher.
+- `install/unraid/icon.png`: the icon for both (made from `public/logo.svg`: make it again if the logo changes).
 
-Before submitting:
+The template installs the `latest` image, which is the newest release. Pushes to `main` publish the `main` image instead.
 
-1. Merge these files into `main`: the template and profile point at the files there.
-2. Know what the template installs: the `latest` image, which is the newest release. Pushes to `main` publish the `main` image instead. (`latest` moves with the next version tag; until the first one after this change it stays on the last build of `main` made before it.)
-3. Try a fresh install and an update on a real Unraid server.
-4. Make a support thread on the Unraid forum, then put its address in the template's `<Support>` and in `ca_profile.xml` as `<Forum>`.
-5. Turn on two-factor sign-in on GitHub. Unraid's policy asks for it, and for you to tell them it is on.
-
-Then submit the repository at <https://ca.unraid.net/submit>. After it is listed, do not rename or move the GitHub account or the repository: Unraid's policy says that can get the app removed. Once it is listed, update the line in [UNRAID.md](UNRAID.md) that says it is not.
+Do not rename or move the GitHub account or the repository: Unraid's policy says that can get the app removed.
 
 ## Linux
 
