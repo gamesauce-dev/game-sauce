@@ -235,7 +235,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          note="**Fixed in 0.29.1:** a rescan no longer puts file names back over names from the MAME list, a names CSV, a DAT or your own edits. Names from the MAME list that were lost this way are restored on update; for names from a CSV, import the CSV once more.
+          note="**New in 0.30.0:** **Play on this PC** can start a single game in a different emulator (an older version, say): add a **Game exception** under its platform on the launcher setup page, and download the launcher again. The **play check** now has its own Windows download, game-sauce-play-check-v0.30.0-windows.zip: unzip and double-click, with nothing to install. It no longer mistakes a dim scene for a game that did not start, and its window shows every failure.
 
           **Before updating, back up the database (Settings > Backups).** If you go back to an older version, restore that backup: versions before 0.28.0 do not know about DLC or the new purchase details and will not protect them. The first start also brings games with titles in other scripts up to date: if different titles shared a video, add the right video again under **Tools > Game Videos**. The changelog has the details.
 

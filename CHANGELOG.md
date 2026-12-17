@@ -4,6 +4,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-17
+
 ### Added
 
 - **One game on a different emulator:** Play on this PC can start a single game in another emulator (an older version, say) while the rest of its platform keeps the usual one. Add it under the platform on the launcher's setup page, and download the launcher again.
