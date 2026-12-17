@@ -9,7 +9,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { connect, runCheck, loadResults, pendingChanges, applyResults, normaliseOptions, offeredGames } from '../scripts/lib/check-play-core.mjs';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'playcheck-'));
@@ -128,6 +128,31 @@ test('a run judges each game from the picture, applies as it goes, and a stopped
     assert.equal(r3.all.length, 1);
     assert.ok(fs.readdirSync(dir).some((f) => f.endsWith('.jsonl.bak')), 'the earlier results are backed up, not lost');
   } finally { srv.close(); }
+});
+
+test('the play check download: the folder has all it needs to run a check with its own Node.js', async (t) => {
+  if (!(await haveBrowser())) return t.skip('test browser not installed');
+  const out = path.join(tmp, 'download');
+  const built = spawnSync(process.execPath, ['scripts/build-play-check.mjs', '--node', process.execPath, '--stage-only', '--version', '9.9.9', '--out', out], { encoding: 'utf8' });
+  assert.equal(built.status, 0, built.stderr);
+  const stage = path.join(out, 'game-sauce-play-check-v9.9.9-windows');
+  assert.match(fs.readFileSync(path.join(stage, 'Start play check.bat'), 'utf8'), /runtime\\node\.exe app\\scripts\\check-play-gui\.mjs/);
+  const { srv, url } = await fakeServer([G(1, 'Alpha Good')]);
+  const port = await freePort();
+  const child = spawn(path.join(stage, 'runtime', 'node.exe'), ['app/scripts/check-play-gui.mjs', '--port', String(port), '--no-open'], { cwd: stage, stdio: ['ignore', 'pipe', 'pipe'] });
+  let said = ''; child.stdout.on('data', (c) => { said += c; }); child.stderr.on('data', (c) => { said += c; });
+  try {
+    for (let i = 0; i < 160 && !/\?k=[0-9a-f]{32}/.test(said); i++) await new Promise((r) => setTimeout(r, 50));
+    const key = said.match(/\?k=([0-9a-f]{32})/)?.[1];
+    assert.ok(key, said);
+    const call = async (p, body) => (await fetch(`http://127.0.0.1:${port}/api/${p}`, { method: body ? 'POST' : 'GET', headers: { 'x-check-key': key, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })).json();
+    await call('connect', { server: url, user: 'admin', password: 'secret' });
+    await call('start', { options: { platforms: ['mame'], all: true, seconds: 4 }, resume: false });
+    let items = [];
+    for (let i = 0; i < 80 && !items.length; i++) { await new Promise((r) => setTimeout(r, 500)); items = (await call('results')).items; }
+    assert.equal(items[0]?.verdict, 'runs', said);
+    assert.ok(fs.existsSync(path.join(stage, 'play-check', 'results.jsonl')), 'results are kept in the folder');
+  } finally { child.kill(); srv.close(); }
 });
 
 test('the window: every failed game can be reached, by page, platform or title', async (t) => {

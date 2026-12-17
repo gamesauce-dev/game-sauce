@@ -4,6 +4,12 @@ Games flagged **play in browser** use the EmulatorJS cores. A game a core cannot
 **RetroArch's own menu** ("Main Menu / Load Content / Quit RetroArch"). The emulator reports it as started either way, so the
 only reliable test is to look at the picture. `scripts/check-play.mjs` does that for you, from your own computer.
 
+## Windows: the download (nothing to install)
+
+Take `game-sauce-play-check-vX.Y.Z-windows.zip` from the [latest release](https://github.com/gamesauce-dev/game-sauce/releases/latest),
+unzip it and double-click **`Start play check.bat`**. It brings its own Node.js; the first start downloads the test browser. Results
+are kept in the `play-check` folder beside it. Releases up to 0.29.1 do not have this download.
+
 ## Prefer a window? Use the GUI
 
 ```

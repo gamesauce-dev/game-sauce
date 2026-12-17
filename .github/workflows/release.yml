@@ -3,7 +3,7 @@ name: Release
 # Pushing a version tag (git tag v0.3.0 && git push origin v0.3.0) builds the downloads and publishes a GitHub Release:
 #   game-sauce-vX.Y.Z-windows-x64.zip     game-sauce-vX.Y.Z-macos-arm64.tar.gz (Apple Silicon)
 #   game-sauce-vX.Y.Z-linux-x64.tar.gz    game-sauce-vX.Y.Z-linux-arm64.tar.gz (Raspberry Pi 4/5, ARM servers)
-# plus SHA256SUMS. Each of those is a portable bundle (the program, its modules and its own Node.js): unpack and start, nothing to install.
+# plus game-sauce-play-check-vX.Y.Z-windows.zip (the play check window with its own Node.js) and SHA256SUMS. Each of those is a portable bundle (the program, its modules and its own Node.js): unpack and start, nothing to install.
 # The desktop app installers (game-sauce in its own window: Windows .exe, Apple Silicon .dmg, Linux .deb / .rpm / .AppImage) are attached to the same release.
 # The Docker image is published by docker.yml on the same tag.
 # "Run workflow" (manual) builds the bundles and keeps them as workflow artifacts without publishing a release: a safe dry run.
@@ -39,6 +39,12 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
       - name: Build the bundle and start it once to prove it works
         run: node scripts/build-bundle.mjs --smoke --version "${{ steps.ver.outputs.version }}" --out dist
+      - name: Build the play check download (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          npm ci --ignore-scripts      # only for the test tools the zip carries
+          node scripts/build-play-check.mjs --smoke --version "${{ steps.ver.outputs.version }}" --out dist
       - uses: actions/upload-artifact@v4
         with:
           name: bundle-${{ matrix.label }}

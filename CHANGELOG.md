@@ -4,6 +4,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Added
+
+- **Play check download for Windows:** releases now include a zip with the play check window and its own Node.js. Unzip and double-click; there is nothing to install.
+
 ### Fixed
 
 - **Play check:** a game caught on a dim screen (a logo fading in, a darkened playfield, a plain notice) was taken for RetroArch's menu and reported, or switched off, as not running. The menu is now only recognised with its white text.
