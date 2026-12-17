@@ -4,6 +4,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-17
+
 ### Changed
 
 - **Sources:** an additional folder of a source now has a "Remove folder" button in place of a small ✕, which was easy to miss. The confirmation also says what clearing missing games would do to the games found in that folder.
