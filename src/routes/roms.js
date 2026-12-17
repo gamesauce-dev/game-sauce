@@ -341,7 +341,7 @@ function clearMatchFor(ids) {
   const get = db.prepare('SELECT r.id, r.filename, r.cover_path, r.cover_locked, p.slug AS platform_slug FROM roms r JOIN platforms p ON p.id = r.platform_id WHERE r.id = ?');
   const listed = db.prepare('SELECT title, year FROM mame_names WHERE name = ?');
   const upd = db.prepare(`UPDATE roms SET title = ?, sort_title = ?, release_year = ?, developer = NULL, publisher = NULL, genre = NULL,
-    players = NULL, rating = NULL, description = NULL, cover_url = NULL, provider_media = NULL, meta_source = ?, meta_synced_at = NULL,
+    players = NULL, rating = NULL, description = NULL, cover_url = NULL, provider_media = NULL, meta_source = ?, meta_synced_at = NULL, title_locked = 0,
     cover_path = CASE WHEN cover_locked = 1 THEN cover_path ELSE NULL END, updated_at = datetime('now') WHERE id = ?`);
   let cleared = 0;
   db.transaction(() => {

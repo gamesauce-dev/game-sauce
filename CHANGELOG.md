@@ -6,6 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Fixed
 
+- **Names no longer go back to the file name after a rescan.** A scan re-read the file name over names from a names CSV, the MAME list, a DAT or your own edits, so MAME games returned to their ROM names. Only names that came from the file name are now read again. Names from the MAME list that were lost this way are restored on update; for CSV names, import the CSV once more.
 - **Library:** with a controller, scrolling down the games stopped after a couple of hundred tiles. The next tiles now load before you reach the end, so the pad keeps going through the whole library.
 
 ## [0.29.0] - 2026-12-02

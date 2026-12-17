@@ -280,7 +280,9 @@ function refreshFromFilename(existing, filename, source, romId, relativePath = '
   const platformRow = db.prepare('SELECT id FROM platforms WHERE slug = ?').get(platform.slug)
     || db.prepare("SELECT id FROM platforms WHERE slug = 'other'").get();
 
-  const renameTitle = existing.title_source !== 'provider';
+  // Only a title the app read from the file name itself is read again. A name from a CSV (title_locked), the MAME list, a DAT, a provider
+  // or the person stays: this runs on every scan, including the unattended ones.
+  const renameTitle = !existing.title_locked && [null, '', 'filename', 'seed'].includes(existing.title_source);
   db.prepare(`
     UPDATE roms SET
       title = CASE WHEN ? THEN ? ELSE title END,
@@ -399,7 +401,7 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
   const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
 
   const known = new Map(
-    db.prepare('SELECT id, source_path, scanned_size, scanned_mtime, sha1, title, meta_source AS title_source FROM roms WHERE source_id = ?')
+    db.prepare('SELECT id, source_path, scanned_size, scanned_mtime, sha1, title, meta_source AS title_source, title_locked FROM roms WHERE source_id = ?')
       .all(sourceId)
       .map((r) => [r.source_path, r])
   );

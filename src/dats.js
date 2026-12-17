@@ -340,9 +340,9 @@ export function applyDatMatch(rom, { force = false } = {}) {
   db.prepare(`
     UPDATE roms SET
       dat_status = ?, dat_entry_id = ?, dat_set_id = ?, dat_title = ?, dat_checked_at = datetime('now'),
-      title = CASE WHEN ? THEN ? ELSE title END,
-      sort_title = CASE WHEN ? THEN ? ELSE sort_title END,
-      meta_source = CASE WHEN ? THEN 'dat' ELSE meta_source END,
+      title = CASE WHEN ? AND title_locked = 0 THEN ? ELSE title END,
+      sort_title = CASE WHEN ? AND title_locked = 0 THEN ? ELSE sort_title END,
+      meta_source = CASE WHEN ? AND title_locked = 0 THEN 'dat' ELSE meta_source END,
       region = COALESCE(region, ?),
       revision = COALESCE(revision, ?),
       release_year = COALESCE(release_year, ?),

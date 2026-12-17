@@ -121,7 +121,7 @@ export function importNames({ csvText, platform, romCol = 'rom_name', nameCol = 
       db.transaction(() => { for (const h of hits) if (h.longTitle && h.longTitle !== h.title) setLong.run(h.longTitle, h.id); })();
     }
     const upd = db.prepare(`UPDATE roms SET title = ?, sort_title = ?, release_year = COALESCE(?, release_year),
-      developer = COALESCE(developer, ?), updated_at = datetime('now') WHERE id = ?`);
+      developer = COALESCE(developer, ?), title_locked = 1, updated_at = datetime('now') WHERE id = ?`);
     db.transaction(() => { for (const h of hits) upd.run(h.title, sortTitle(h.title), h.year, h.maker, h.id); })();
     // The details window's fields, from the same rows. The CSV is the edited truth, so a filled cell replaces what the game has;
     // an empty cell leaves it alone. Tags are replaced as a set only when the row has any.

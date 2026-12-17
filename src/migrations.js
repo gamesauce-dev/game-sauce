@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import db from './db.js';
-import { decodeEntities } from './lib/metadata.js';
+import { decodeEntities, parseFilename, sortTitle } from './lib/metadata.js';
 import { scrubStoredSsLinks } from './lib/ssscrub.js';
 
 // Bump when the schema changes in a way that needs an explicit migration step.
@@ -888,6 +888,25 @@ db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '80') ON CON
    and is let go, with the words kept, when that item is deleted). ── */
 if (!db.prepare('PRAGMA table_info(physical_games)').all().some((c) => c.name === 'required_hardware_id')) db.exec('ALTER TABLE physical_games ADD COLUMN required_hardware_id INTEGER');
 db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '81') ON CONFLICT(key) DO UPDATE SET value = '81'").run();
+
+/* ── v82: a name imported from a names CSV is kept (title_locked). Once only, too: rescans used to put the file name back over MAME list names, so
+   those games get their list name again. CSV names that were already lost come back by importing the CSV once more. ── */
+if (!db.prepare('PRAGMA table_info(roms)').all().some((c) => c.name === 'title_locked')) {
+  db.exec('ALTER TABLE roms ADD COLUMN title_locked INTEGER NOT NULL DEFAULT 0');
+  const lost = db.prepare(`SELECT r.id, r.title, r.filename, m.title AS listed FROM roms r
+    JOIN mame_names m ON m.name = lower(substr(r.filename, 1, length(r.filename) - CASE WHEN lower(r.filename) LIKE '%.7z' THEN 3 ELSE 4 END))
+    WHERE r.meta_source = 'mame-list' AND (lower(r.filename) LIKE '%.zip' OR lower(r.filename) LIKE '%.7z')`).all();
+  const restore = db.prepare('UPDATE roms SET title = ?, sort_title = ? WHERE id = ?');
+  db.transaction(() => {
+    for (const r of lost) {
+      if (r.title.toLowerCase() !== parseFilename(r.filename).title.toLowerCase()) continue;
+      const i = r.listed.indexOf('(');
+      const short = (i > 0 ? r.listed.slice(0, i) : r.listed).trim() || r.listed;
+      restore.run(short, sortTitle(short), r.id);
+    }
+  })();
+}
+db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '82') ON CONFLICT(key) DO UPDATE SET value = '82'").run();
 
 /* ── The Nintendo Switch was listed as generation 9; it is generation 8. Done once, and only to the old built-in value, so a number an admin
    chooses afterwards stays. No new table or column, so the schema version stays as it is. ── */
