@@ -562,6 +562,11 @@ router.get('/', (req, res) => {
   if (req.query.skip_on === '1' && req.user?.role === 'admin') where.push('(r.play_override IS NULL OR r.play_override <> 1)');
   if (year_min) { where.push('r.release_year >= @year_min'); params.year_min = Number(year_min); }
   if (year_max) { where.push('r.release_year <= @year_max'); params.year_max = Number(year_max); }
+  // ids=1,2,3: which of these games belong in this list (the grid updating a few tiles in place). It only ever narrows the list.
+  if (req.query.ids !== undefined) {
+    const ids = String(req.query.ids).split(',').map(Number).filter((n) => Number.isSafeInteger(n) && n > 0).slice(0, 500);
+    where.push(ids.length ? `r.id IN (${ids.join(',')})` : '0');
+  }
   if (tag) {
     where.push(`EXISTS (
       SELECT 1 FROM rom_tags rt JOIN tags t ON t.id = rt.tag_id

@@ -688,7 +688,6 @@ async function loadLibrary() {
   const libKey = state.libQuery.toString() + '|' + azBase;
   const keepPlace = grid.dataset.primed && state.libKey === libKey && (state.libLoadedCount?.() || 0) > 0;
   const wantLoaded = keepPlace ? state.libLoadedCount() : 0;
-  if (keepPlace) params.set('limit', String(Math.min(500, Math.max(PAGE, wantLoaded))));
   state.libKey = libKey;
 
   // Several loads can be on their way at once (opening the Library starts one, a filter another), and a big list can answer after a small
@@ -696,7 +695,18 @@ async function loadLibrary() {
   const request = (state.libRequest = (state.libRequest || 0) + 1);
   let data;
   try {
-    data = await api(`/roms?${params}`);
+    if (keepPlace) {
+      // Every block that was showing is fetched before the grid is touched (the server gives 500 at most per request), so the view never passes
+      // through a shorter list on its way back to where the reader was.
+      const wanted = Math.max(PAGE, wantLoaded);
+      const pages = await Promise.all(Array.from({ length: Math.ceil(wanted / 500) }, (_, i) => {
+        const page = new URLSearchParams(params);
+        page.set('limit', String(Math.min(500, wanted - i * 500)));
+        page.set('offset', String(azBase + i * 500));
+        return api(`/roms?${page}`);
+      }));
+      data = { total: pages[0].total, items: pages.flatMap((p) => p.items) };
+    } else data = await api(`/roms?${params}`);
     if (request !== state.libRequest) return;
   } catch (err) {
     if (request !== state.libRequest) return;
@@ -709,11 +719,18 @@ async function loadLibrary() {
   if (!keepPlace) grid.scrollTop = 0;
   grid.dataset.primed = '1';
   grid.className = `grid ${state.density === 'compact' ? 'compact' : ''}${state.selectMode ? ' selecting' : ''}`;
-  grid.innerHTML = data.items.map(cardHtml).join('');
-
-  // Grid interactions are wired per id, so factor the binding out: both the
-  // main grid and the recent row reuse it for identical tile behaviour.
-  bindCards(grid);
+  if (keepPlace) {
+    reconcileTiles(grid, data.items);
+    grid.scrollTop = keepTop;
+  } else {
+    const htmls = data.items.map(cardHtml);
+    grid.innerHTML = htmls.join('');
+    $$('.card', grid).forEach((card, i) => { card.tileHtml = htmls[i]; });
+    // Grid interactions are wired per id, so factor the binding out: both the
+    // main grid and the recent row reuse it for identical tile behaviour.
+    bindCards(grid);
+  }
+  state.libDrawn = request;
 
   // Infinite scroll: the old fixed 400-tile request silently hid everything past it.
   // A full-width sentinel at the end loads the next page when it scrolls into view.
@@ -721,9 +738,11 @@ async function loadLibrary() {
   state.libObserver?.disconnect();
   state.libObserver = null;
   state.libLoadMore = null;
+  state.libRecheck = null;
   let loaded = data.items.length;
   state.libTotal = data.total;
   state.libLoadedCount = () => loaded;
+  state.libDrop = (n) => { loaded -= n; state.libTotal -= n; };   // tiles taken out in place: the next block starts that much earlier
   if (azBase + loaded < data.total) {
     const sentinel = document.createElement('div');
     sentinel.style.cssText = 'grid-column:1/-1;height:1px';
@@ -735,13 +754,16 @@ async function loadLibrary() {
       if (busy || token !== state.libToken) return false;
       busy = true;
       try {
-        params.set('offset', String(azBase + loaded));
-        const more = await api(`/roms?${params}`);
-        if (token !== state.libToken) return false; // a newer load replaced this grid
-        const tmp = document.createElement('div');
-        tmp.innerHTML = more.items.map(cardHtml).join('');
-        bindCards(tmp);
-        sentinel.before(...tmp.children);
+        let more;
+        for (;;) {
+          await state.gridGate;   // a hide or unhide in progress moves the offset
+          const seq = state.gridSeq;
+          params.set('offset', String(azBase + loaded));
+          more = await api(`/roms?${params}`);
+          if (token !== state.libToken) return false; // a newer load replaced this grid
+          if (seq === state.gridSeq) break;           // otherwise a tile was hidden while this block was on its way: ask again
+        }
+        sentinel.before(...more.items.map((rom) => makeTile(cardHtml(rom))));
         loaded += more.items.length;
         syncSelectUI();
         if (!more.items.length || azBase + loaded >= more.total) {
@@ -758,26 +780,114 @@ async function loadLibrary() {
     obs.observe(sentinel);
     state.libObserver = obs;
     state.libLoadMore = loadMore;
-  }
-  // Past the server's 500-per-request cap: fetch the remaining pages so the old scroll position exists again.
-  if (keepPlace) {
-    while (state.libLoadMore && loaded < wantLoaded && token === state.libToken) { if (!(await state.libLoadMore())) break; }
-    grid.scrollTop = keepTop;
-    requestAnimationFrame(() => { grid.scrollTop = keepTop; });
+    // The observer only speaks when the sentinel comes into view, so after tiles are removed it is asked again.
+    state.libRecheck = () => { if (sentinel.isConnected) { obs.unobserve(sentinel); obs.observe(sentinel); } };
   }
 
-  $('#result-count').textContent = lockedOnly
-    ? `${data.total} locked game${data.total === 1 ? '' : 's'}${state.q ? ` matching “${state.q}”` : ''}`
-    : state.orphan
-    ? `${data.total} orphaned ROM${data.total === 1 ? '' : 's'} (no valid source)`
-    : state.unmatched
-      ? `${data.total} unmatched ROM${data.total === 1 ? '' : 's'} (no provider hit yet)`
-      : `${data.total} ${data.total === 1 ? 'ROM' : 'ROMs'}${state.q ? ` matching “${state.q}”` : ''}`;
+  paintResultCount(data.total);
   $('#empty').classList.toggle('hidden', data.items.length > 0);
 
   activeFilterChips();
   syncFilterToggles();
   syncSelectUI();
+}
+
+function paintResultCount(total) {
+  $('#result-count').textContent = state.locked === true && authState.user?.role === 'admin'
+    ? `${total} locked game${total === 1 ? '' : 's'}${state.q ? ` matching “${state.q}”` : ''}`
+    : state.orphan
+    ? `${total} orphaned ROM${total === 1 ? '' : 's'} (no valid source)`
+    : state.unmatched
+      ? `${total} unmatched ROM${total === 1 ? '' : 's'} (no provider hit yet)`
+      : `${total} ${total === 1 ? 'ROM' : 'ROMs'}${state.q ? ` matching “${state.q}”` : ''}`;
+}
+
+/* Changing the grid without redrawing it. Each tile remembers the markup it was made from (tileHtml), so an unchanged game keeps its element
+   (and its loaded picture), and the reader's place and focus stay put. */
+function makeTile(html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  const card = tmp.firstElementChild;
+  card.tileHtml = html;
+  bindCards(tmp);
+  return card;
+}
+
+const gridCard = (id) => $(`#grid .card[data-rom="${Number(id)}"]`);
+
+/** Where focus goes when these tiles leave: the next one that stays, else the one before. */
+function neighbourTile(ids) {
+  const cards = $$('#grid .card'), gone = new Set(ids.map(Number)), stays = (c) => !gone.has(Number(c.dataset.rom));
+  const at = cards.findIndex((c) => !stays(c));
+  return at < 0 ? null : cards.slice(at + 1).find(stays) || cards.slice(0, at).reverse().find(stays) || null;
+}
+
+/** Make the grid show exactly `items`, touching only the tiles that differ. */
+function reconcileTiles(grid, items) {
+  const focused = document.activeElement?.closest?.('#grid .card');
+  const focusAt = focused ? $$('.card', grid).indexOf(focused) : -1;
+  const old = new Map($$('.card', grid).map((c) => [Number(c.dataset.rom), c]));
+  const wanted = new Set(items.map((r) => r.id));
+  const skipGone = (el) => { while (el && !wanted.has(Number(el.dataset.rom))) { const next = el.nextElementSibling; el.remove(); el = next; } return el; };
+  let at = skipGone(grid.firstElementChild);
+  for (const rom of items) {
+    const html = cardHtml(rom), had = old.get(rom.id);
+    const card = had?.tileHtml === html ? had : makeTile(html);
+    if (had && had !== card) { if (had === at) { had.replaceWith(card); at = card; } else had.remove(); }
+    if (card === at) at = skipGone(at.nextElementSibling); else grid.insertBefore(card, at);
+  }
+  while (at) { const next = at.nextElementSibling; at.remove(); at = next; }
+  if (focused && !focused.isConnected) {
+    const cards = $$('.card', grid);
+    (gridCard(focused.dataset.rom) || cards[Math.min(focusAt, cards.length - 1)])?.focus({ preventScroll: true });
+  }
+}
+
+/** Run a change to some games with the next block of tiles held back until the grid matches again. */
+async function gridEdit(change) {
+  let done;
+  state.gridGate = Promise.all([state.gridGate, new Promise((resolve) => { done = resolve; })]);
+  state.gridSeq = (state.gridSeq || 0) + 1;
+  try { return await change(); } finally { done(); }
+}
+
+/**
+ * After a hide or unhide: ask which of these games still belong in the list on screen, take out the ones that do not and redraw the ones that do.
+ * Anything this cannot be sure of (a game that is not among the loaded tiles, a list still on its way) reloads the list instead.
+ */
+async function updateTiles(ids) {
+  ids = [...new Set(ids.map(Number))];
+  const request = state.libRequest;
+  const sure = () => request === state.libRequest && state.libDrawn === request && ids.every(gridCard);
+  if (!ids.length || ids.length > 500 || !sure()) return loadLibrary();
+  const params = new URLSearchParams(state.libQuery);
+  params.set('ids', ids.join(','));
+  params.set('limit', '500');
+  let data;
+  try { data = await api(`/roms?${params}`); } catch { return loadLibrary(); }
+  if (!sure()) return loadLibrary();
+
+  const still = new Map(data.items.map((r) => [r.id, r]));
+  const gone = ids.filter((id) => !still.has(id));
+  const active = document.activeElement;
+  const moveFocus = gone.length && (!active || active === document.body || $('#drawer')?.contains(active) || gone.some((id) => gridCard(id).contains(active)));
+  const next = moveFocus ? neighbourTile(gone) : null;
+  const top = $('#grid').scrollTop;
+  for (const [id, rom] of still) {
+    const card = gridCard(id), html = cardHtml(rom);
+    if (card.tileHtml === html) continue;
+    const fresh = makeTile(html), had = card.contains(document.activeElement);
+    card.replaceWith(fresh);
+    if (had) fresh.focus({ preventScroll: true });
+  }
+  for (const id of gone) { gridCard(id).remove(); state.selected.delete(id); }
+  if (gone.length === 1) $('#grid').scrollTop = top;   // for more, the browser's own scroll anchoring holds the tiles being read
+  next?.focus({ preventScroll: true });
+  state.libDrop(gone.length);
+  paintResultCount(state.libTotal);
+  $('#empty').classList.toggle('hidden', Boolean($('#grid .card')) || state.libTotal > 0);
+  syncSelectUI();
+  state.libRecheck?.();
 }
 
 /**
@@ -1309,10 +1419,12 @@ async function bulkHideSelected() {
   if (!ids.length) return toast('Select some tiles first', true);
   const unhide = !!state.hidden;
   try {
-    await api('/roms/bulk/hide', { method: 'POST', body: JSON.stringify({ ids, hidden: !unhide }) });
-    toast(unhide ? `${ids.length} game${ids.length === 1 ? '' : 's'} back in the library` : `Hid ${ids.length} game${ids.length === 1 ? '' : 's'}`);
-    state.selected.clear();
-    await Promise.all([loadLibrary(), loadPlatforms()]);
+    await gridEdit(async () => {
+      await api('/roms/bulk/hide', { method: 'POST', body: JSON.stringify({ ids, hidden: !unhide }) });
+      toast(unhide ? `${ids.length} game${ids.length === 1 ? '' : 's'} back in the library` : `Hid ${ids.length} game${ids.length === 1 ? '' : 's'}`);
+      state.selected.clear();
+      await Promise.all([updateTiles(ids), loadPlatforms()]);
+    });
     syncSelectUI();
   } catch (err) { toast(err.message, true); }
 }
@@ -1392,10 +1504,12 @@ function dropFromHomeRows(id) {
 
 async function toggleHidden(id) {
   try {
-    const { hidden } = await api(`/roms/${id}/hide`, { method: 'POST' });
-    if (hidden) dropFromHomeRows(id);
-    toast(hidden ? (authState.user?.role === 'admin' ? 'Hidden (members will not see it either)' : 'Hidden from your view (others still see it)') : 'Back in your library');
-    await loadLibrary();
+    await gridEdit(async () => {
+      const { hidden } = await api(`/roms/${id}/hide`, { method: 'POST' });
+      if (hidden) dropFromHomeRows(id);
+      toast(hidden ? (authState.user?.role === 'admin' ? 'Hidden (members will not see it either)' : 'Hidden from your view (others still see it)') : 'Back in your library');
+      await updateTiles([id]);
+    });
     loadPlatforms();
   } catch (err) {
     toast(err.message, true);
@@ -1469,6 +1583,7 @@ $$('[data-toggle]').forEach((btn) => btn.addEventListener('click', () => {
 async function toggleFavorite(id, el) {
   try {
     const { favorite } = await api(`/roms/${id}/favorite`, { method: 'POST' });
+    const card = el.closest('.card'); if (card) card.tileHtml = null;   // changed by hand: the next reload draws it afresh
     el.classList.toggle('on', Boolean(favorite));
     el.innerHTML = favorite ? ICON.starFill : ICON.star;
     el.title = favorite ? 'Remove from favourites' : 'Add to favourites';
@@ -1853,10 +1968,12 @@ async function openDetail(id) {
   });
 
   $('[data-act="hide"]', drawer).addEventListener('click', async () => {
-    const { hidden } = await api(`/roms/${id}/hide`, { method: 'POST' });
-    if (hidden) dropFromHomeRows(id);   // opened from Recently added or Continue playing: the tile goes at once
-    closeDrawer();
-    await loadLibrary();
+    await gridEdit(async () => {
+      const { hidden } = await api(`/roms/${id}/hide`, { method: 'POST' });
+      if (hidden) dropFromHomeRows(id);   // opened from Recently added or Continue playing: the tile goes at once
+      closeDrawer();
+      await updateTiles([id]);
+    });
     loadPlatforms();
   });
 
@@ -1927,8 +2044,10 @@ async function openDetail(id) {
           await api(`/roms/${id}?confirm_favorites=1`, { method: 'DELETE' });
         } else throw err;
       }
+      const next = neighbourTile([id]);
       closeDrawer();
       toast('ROM deleted');
+      next?.focus({ preventScroll: true });
       await loadLibrary();
       await loadPlatforms();
     } catch (err) {
@@ -2082,6 +2201,18 @@ async function openDetail(id) {
 
 $('#drawer-close').addEventListener('click', closeDrawer);
 $('#scrim').addEventListener('click', closeDrawer);
+// The layer that closes an unpinned details window on a click also takes the mouse wheel, so the list behind it could not be scrolled. Hand the
+// wheel on to whatever scrolls under the pointer. (A page that scrolls as a whole needs no help: the browser does that itself.)
+$('#scrim').addEventListener('wheel', (e) => {
+  if (e.ctrlKey) return;   // pinch or Ctrl+wheel zooms the page
+  let el = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.id !== 'scrim' && !x.closest('#drawer'));
+  while (el && el !== document.body && el !== document.documentElement
+    && !(el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+  if (!el || el === document.body || el === document.documentElement) return;
+  e.preventDefault();
+  const step = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? el.clientHeight : 1;   // some browsers count in lines or pages, not pixels
+  el.scrollBy(e.deltaX * step, e.deltaY * step);
+}, { passive: false });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDrawer();
   if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
