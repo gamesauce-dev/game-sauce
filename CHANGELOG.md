@@ -4,6 +4,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Play check window:** only the first 300 games that did not run could be seen. They are now split into pages, and can be narrowed by platform or title as well as by kind of problem.
+
 ## [0.29.1] - 2026-12-17
 
 ### Changed

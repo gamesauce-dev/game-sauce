@@ -16,7 +16,7 @@
   .dim { color:var(--dim); } .small { font-size:13px; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
   label.f { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--dim); flex:1; min-width:180px; }
-  input[type=text], input[type=password], input[type=number], select { background:#101217; border:1px solid var(--line); color:var(--text); border-radius:6px; padding:8px 10px; font:inherit; }
+  input[type=text], input[type=password], input[type=number], input[type=search], select { background:#101217; border:1px solid var(--line); color:var(--text); border-radius:6px; padding:8px 10px; font:inherit; }
   button { background:var(--accent); color:#fff; border:0; border-radius:7px; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer; }
   button.sec { background:#2a2f3a; font-weight:500; }
   button.danger { background:#7c2d2d; }
@@ -124,9 +124,12 @@
 
   <section id="failCard" class="card hidden">
     <div class="row"><h2 style="flex:1;margin:0" id="failTitle">Games that did not run</h2>
-      <select id="failFilter"><option value="">All problems</option><option value="retroarch-menu">RetroArch menu</option><option value="core-error">Core error</option><option value="blank">Blank</option><option value="other">Other</option></select></div>
+      <input id="failText" type="search" placeholder="Title or file name" aria-label="Find a game"><select id="failPlat" aria-label="Platform"></select>
+      <select id="failFilter" aria-label="Kind of problem"><option value="">All problems</option><option value="retroarch-menu">RetroArch menu</option><option value="core-error">Core error</option><option value="blank">Blank</option><option value="other">Other</option></select></div>
     <p class="dim small">What the player showed for each game at the end of the wait. A picture of a menu or error screen means the core cannot run that game.</p>
+    <div class="row pager" style="margin-bottom:12px"></div>
     <div id="fails" class="grid"></div>
+    <div class="row pager" style="margin-top:12px"></div>
   </section>
 
   <section id="offCard" class="card hidden">
@@ -304,18 +307,38 @@ function drawRun() {
 }
 
 // ---------- pictures of the games that did not run
+const PAGE = 300;             // pictures on one page
+let failPage = 0;
 async function drawFails() {
   try { results = (await api('results')).items; } catch { results = []; }
+  showFails();
+}
+function showFails() {
   const bad = results.filter((r) => r.verdict !== 'runs');
   const card = $('failCard'); card.classList.toggle('hidden', !bad.length);
   if (!bad.length) return;
-  const f = $('failFilter').value;
-  const list = bad.filter((r) => !f || (f === 'other' ? !['retroarch-menu', 'core-error', 'blank'].includes(r.verdict) : r.verdict === f)).sort((a, b) => a.title.localeCompare(b.title));
+  const plat = $('failPlat'); const was = plat.value;
+  const slugs = [...new Set(bad.map((r) => r.platform))].sort();
+  plat.replaceChildren(el('option', { value: '', textContent: 'All platforms' }), ...slugs.map((s) => el('option', { value: s, textContent: `${s} (${bad.filter((r) => r.platform === s).length})` })));
+  plat.value = slugs.includes(was) ? was : '';
+  const f = $('failFilter').value; const text = $('failText').value.trim().toLowerCase();
+  const list = bad.filter((r) => (!f || (f === 'other' ? !['retroarch-menu', 'core-error', 'blank'].includes(r.verdict) : r.verdict === f))
+    && (!plat.value || r.platform === plat.value)
+    && (!text || `${r.title} ${r.file || ''}`.toLowerCase().includes(text))).sort((a, b) => a.title.localeCompare(b.title));
   $('failTitle').textContent = `Games that did not run (${bad.length})`;
-  $('fails').replaceChildren(...list.slice(0, 300).map((r) => el('div', { className: 'shot' }, r.shot ? el('img', { src: `/api/shot/${r.id}?k=${encodeURIComponent(KEY)}`, loading: 'lazy', alt: '' }) : el('div', { textContent: 'no picture', className: 'dim' }), el('div', {}, el('b', { textContent: r.title }), el('br'), `${r.platform}${r.year ? ' · ' + r.year : ''} · `, el('span', { className: vclass(r.verdict), textContent: vlabel(r.verdict) })))));
-  if (list.length > 300) $('fails').append(el('p', { className: 'dim small', textContent: `Showing the first 300 of ${list.length}. Use the filter to narrow it.` }));
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  failPage = Math.min(failPage, pages - 1);
+  const from = failPage * PAGE; const shown = list.slice(from, from + PAGE);
+  $('fails').replaceChildren(...shown.map((r) => el('div', { className: 'shot' }, r.shot ? el('img', { src: `/api/shot/${r.id}?k=${encodeURIComponent(KEY)}`, loading: 'lazy', alt: '' }) : el('div', { textContent: 'no picture', className: 'dim' }), el('div', {}, el('b', { textContent: r.title }), el('br'), `${r.platform}${r.year ? ' · ' + r.year : ''} · `, el('span', { className: vclass(r.verdict), textContent: vlabel(r.verdict) })))));
+  const range = list.length ? `Showing ${from + 1} to ${from + shown.length} of ${list.length}` : 'No games match.';
+  document.querySelectorAll('.pager').forEach((bar, i) => {
+    const turn = (step) => { failPage += step; showFails(); if (i) card.scrollIntoView(); };
+    const prev = el('button', { className: 'sec', textContent: 'Previous', disabled: failPage === 0, onclick: () => turn(-1) });
+    const next = el('button', { className: 'sec', textContent: 'Next', disabled: failPage >= pages - 1, onclick: () => turn(1) });
+    bar.replaceChildren(...(pages > 1 ? [prev, next] : []), el('span', { className: 'dim small', textContent: range + (pages > 1 ? ` (page ${failPage + 1} of ${pages})` : '') }));
+  });
 }
-$('failFilter').onchange = drawFails;
+$('failFilter').onchange = $('failPlat').onchange = $('failText').oninput = () => { failPage = 0; showFails(); };
 
 // ---------- putting it together
 function render() {

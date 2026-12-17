@@ -130,6 +130,44 @@ test('a run judges each game from the picture, applies as it goes, and a stopped
   } finally { srv.close(); }
 });
 
+test('the window: every failed game can be reached, by page, platform or title', async (t) => {
+  if (!(await haveBrowser())) return t.skip('test browser not installed');
+  const { srv, url } = await fakeServer([G(1, 'A')]);
+  const dir = path.join(tmp, 'pages');
+  fs.mkdirSync(dir, { recursive: true });
+  const rec = (id, platform, verdict) => JSON.stringify({ id, verdict, platform, title: `Game ${String(id).padStart(4, '0')}`, file: `f${id}.zip` });
+  fs.writeFileSync(path.join(dir, 'results.jsonl'), Array.from({ length: 700 }, (_, i) => rec(i + 1, i < 650 ? 'mame' : 'fba', 'retroarch-menu')).join('\n') + '\n');
+  const port = await freePort();
+  const child = spawn(process.execPath, ['scripts/check-play-gui.mjs', '--port', String(port), '--out', dir, '--no-open'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = ''; child.stdout.on('data', (c) => { out += c; });
+  let browser;
+  try {
+    for (let i = 0; i < 160 && !/\?k=[0-9a-f]{32}/.test(out); i++) await new Promise((r) => setTimeout(r, 50));
+    const key = out.match(/\?k=([0-9a-f]{32})/)[1];
+    await fetch(`http://127.0.0.1:${port}/api/connect`, { method: 'POST', headers: { 'x-check-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ server: url, user: 'admin', password: 'secret' }) });
+    const { chromium } = await import('playwright');
+    browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${port}/?k=${key}`);
+    const range = () => page.locator('.pager span').first().textContent();
+    const names = () => page.locator('#fails .shot b').allTextContents();
+    await page.locator('#fails .shot').first().waitFor();
+    assert.equal(await range(), 'Showing 1 to 300 of 700 (page 1 of 3)');
+    const next = page.locator('.pager').first().getByRole('button', { name: 'Next' });
+    await next.click(); await next.click();
+    assert.equal(await range(), 'Showing 601 to 700 of 700 (page 3 of 3)');
+    assert.equal((await names()).at(-1), 'Game 0700', 'the last one is reachable');
+    assert.equal(await next.isDisabled(), true);
+    await page.selectOption('#failPlat', 'fba');
+    assert.equal(await range(), 'Showing 1 to 50 of 50', 'a filter starts from the first page');
+    await page.selectOption('#failPlat', '');
+    await page.fill('#failText', 'f123.zip');
+    assert.deepEqual(await names(), ['Game 0123']);
+    await page.fill('#failText', 'no such game');
+    assert.equal(await range(), 'No games match.');
+  } finally { await browser?.close(); child.kill(); srv.close(); }
+});
+
 test('the window: private key required, sign-in, switching from saved results, whole-platform off', async (t) => {
   const games = [G(1, 'Alpha Good'), G(2, 'Beta Menu'), G(3, 'Gamma Good', { play_override: 1 })];
   const { srv, flips, url } = await fakeServer(games);
