@@ -90,6 +90,8 @@ export function cleanSettings(body) {
     if (e.quickLaunch === true) entry.quickLaunch = true;   // keep the game on this PC after the emulator closes
     const own = cleanDir(e.cacheDir, `the quick launch folder for ${slug}`);
     if (own) entry.cacheDir = own;
+    const games = cleanGames(e.games, slug);
+    if (games) entry.games = games;
     emulators[slug] = entry;
   }
   const cacheDir = cleanDir(body?.cacheDir, 'the quick launch folder');
@@ -99,6 +101,26 @@ export function cleanSettings(body) {
     if (!Number.isFinite(cacheLimitGb) || cacheLimitGb < 0 || cacheLimitGb > 100000) throw new Error('The quick launch size limit is a number of GB (0 for no limit).');
   }
   return { servers, emulators, cacheDir, cacheLimitGb };
+}
+
+/** One-game exceptions as the page sends them ([{ name, command, args }]), as launcher.json keeps them ({ name: { command, args } }). */
+function cleanGames(list, slug) {
+  const games = {}, seen = new Set();
+  for (const g of Array.isArray(list) ? list : []) {
+    const name = String(g?.name || '').trim(), command = String(g?.command || '').trim();
+    if (!name && !command) continue;
+    if (!name || name.length > 200) throw new Error(`Write the game's title for each game exception on ${slug}.`);
+    if (!command) throw new Error(`Choose the emulator program for ${name}.`);
+    if (seen.has(name.toLowerCase())) throw new Error(`${name} appears twice on ${slug}: keep one line for it.`);
+    seen.add(name.toLowerCase());
+    const own = { command };
+    if (Array.isArray(g.args)) {
+      if (g.args.length > 40 || g.args.some((a) => typeof a !== 'string' || a.length > 500)) throw new Error(`The arguments for ${name} are too long.`);
+      own.args = g.args;
+    }
+    Object.defineProperty(games, name, { value: own, enumerable: true, writable: true, configurable: true });   // a title such as "__proto__" is only a title
+  }
+  return seen.size ? games : undefined;
 }
 
 /** A folder the person typed or chose: empty (nothing), or a full path. */
@@ -192,7 +214,7 @@ export async function startConfigServer({ configFile = configPath(), addServer =
         try { body = text ? JSON.parse(text) : {}; } catch { send(400, { error: 'Not JSON' }); return; }
       }
       const describe = (emulators) => Object.entries(emulators || {}).filter(([, e]) => e && typeof e.command === 'string')
-        .map(([slug, e]) => ({ slug, command: e.command, args: Array.isArray(e.args) ? e.args : undefined, deleteOnExit: e.deleteOnExit === false ? false : undefined, unpack: typeof e.unpack === 'boolean' ? e.unpack : undefined, quickLaunch: e.quickLaunch === true ? true : undefined, cacheDir: typeof e.cacheDir === 'string' && e.cacheDir.trim() ? e.cacheDir : undefined, found: programExists(e.command) }));
+        .map(([slug, e]) => ({ slug, command: e.command, args: Array.isArray(e.args) ? e.args : undefined, deleteOnExit: e.deleteOnExit === false ? false : undefined, unpack: typeof e.unpack === 'boolean' ? e.unpack : undefined, quickLaunch: e.quickLaunch === true ? true : undefined, cacheDir: typeof e.cacheDir === 'string' && e.cacheDir.trim() ? e.cacheDir : undefined, games: Object.entries(e.games || {}).filter(([, g]) => g && typeof g.command === 'string').map(([name, g]) => ({ name, command: g.command, args: Array.isArray(g.args) ? g.args : undefined, found: programExists(g.command) })), found: programExists(e.command) }));
       const rescueDir = () => process.env.GAMESAUCE_LAUNCHER_RESCUE || path.join(os.homedir(), '.gamesauce', 'rescued');
       // The cache folders in use: the shared (or default) one, and any platform's own. Only these may be listed or emptied from this page.
       const cacheFolders = (cfg) => {
@@ -229,7 +251,12 @@ export async function startConfigServer({ configFile = configPath(), addServer =
         if (fs.existsSync(configFile)) { try { fs.copyFileSync(configFile, `${configFile}.bak`); } catch { /* not fatal */ } }
         fs.mkdirSync(path.dirname(configFile), { recursive: true });
         // A "launchFile" written into the file by hand is not on this page: keep it.
-        for (const [slug, e] of Object.entries(clean.emulators)) { const was = old?.emulators?.[slug]?.launchFile; if (was !== undefined) e.launchFile = was; }
+        for (const [slug, e] of Object.entries(clean.emulators)) {
+          const was = old?.emulators?.[slug];
+          if (was?.launchFile !== undefined) e.launchFile = was.launchFile;
+          // The same for anything written by hand on a game exception.
+          for (const [name, own] of Object.entries(e.games || {})) if (was?.games && Object.hasOwn(was.games, name)) { const { command, args, ...byHand } = was.games[name] || {}; Object.assign(own, byHand); }
+        }
         const out = { ...(old && typeof old === 'object' && !Array.isArray(old) ? old : {}), servers: clean.servers, emulators: clean.emulators };
         for (const [k, v] of [['cacheDir', clean.cacheDir], ['cacheLimitGb', clean.cacheLimitGb]]) { if (v === undefined) delete out[k]; else out[k] = v; }
         delete out._help;

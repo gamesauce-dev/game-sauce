@@ -6,6 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
+- **One game on a different emulator:** Play on this PC can start a single game in another emulator (an older version, say) while the rest of its platform keeps the usual one. Add it under the platform on the launcher's setup page, and download the launcher again.
 - **Play check download for Windows:** releases now include a zip with the play check window and its own Node.js. Unzip and double-click; there is nothing to install.
 
 ### Fixed

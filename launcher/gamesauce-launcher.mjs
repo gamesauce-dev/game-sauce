@@ -144,7 +144,7 @@ export function safeFileName(title, ext) {
 /* ───────────────────────────── config ───────────────────────────── */
 
 const TEMPLATE = {
-  _help: 'servers: the game-sauce addresses this launcher may download from. emulators: one entry per platform slug (e.g. nes, snes, gba, genesis, ps1). command = full path to the emulator program; args = its arguments, where {rom} is replaced by the ROM path (added at the end if you leave it out). Set "deleteOnExit": false for an emulator that hands over to another process and returns straight away. A zipped game (.zip, .7z, .rar) is unpacked first for Xbox 360 and PS3 (Xenia and RPCS3 cannot open archives); set "unpack": true for another platform, or false to hand the archive over as it is. "launchFile" (optional, for example "**/default.xex") says which unpacked file starts the game; "sevenZip" (top level) is the full path of 7z if it is not found. "quickLaunch": true keeps a game on this PC after the emulator closes (no download or unpacking next time); "cacheDir" (top level, or on a platform) is where, and "cacheLimitGb" (top level, default 100, 0 = no limit) how much to keep.',
+  _help: 'servers: the game-sauce addresses this launcher may download from. emulators: one entry per platform slug (e.g. nes, snes, gba, genesis, ps1). command = full path to the emulator program; args = its arguments, where {rom} is replaced by the ROM path (added at the end if you leave it out). Set "deleteOnExit": false for an emulator that hands over to another process and returns straight away. A zipped game (.zip, .7z, .rar) is unpacked first for Xbox 360 and PS3 (Xenia and RPCS3 cannot open archives); set "unpack": true for another platform, or false to hand the archive over as it is. "launchFile" (optional, for example "**/default.xex") says which unpacked file starts the game; "sevenZip" (top level) is the full path of 7z if it is not found. "games" (on a platform, by title or file name) gives one game its own "command" and "args". "quickLaunch": true keeps a game on this PC after the emulator closes (no download or unpacking next time); "cacheDir" (top level, or on a platform) is where, and "cacheLimitGb" (top level, default 100, 0 = no limit) how much to keep.',
   servers: [],
   emulators: {
     snes: { command: 'C:\\Emulators\\Snes9x\\snes9x-x64.exe', args: ['{rom}'] },
@@ -175,6 +175,17 @@ export function loadConfig(file) {
     cacheDir: typeof cfg.cacheDir === 'string' && cfg.cacheDir.trim() ? cfg.cacheDir.trim() : undefined,   // quick launch: the folder games are kept in (each platform may have its own)
     cacheLimitGb: typeof cfg.cacheLimitGb === 'number' ? cfg.cacheLimitGb : undefined
   };
+}
+
+const gameName = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** The settings for one launch: the platform's, or, for a game listed under its "games" (by title, or by file name without the extension),
+ *  the platform's with that game's own on top: one game on another emulator, the rest of the platform unchanged. */
+export function entryFor(entry, link) {
+  if (!entry || !entry.games || typeof entry.games !== 'object') return entry;
+  const names = [link.title, link.file].map(gameName).filter(Boolean);
+  const hit = Object.entries(entry.games).find(([name, own]) => own && typeof own === 'object' && names.includes(gameName(name)));
+  return hit ? { ...entry, ...hit[1] } : entry;
 }
 
 /** The platforms this PC can start: every emulator in the config with a command. A command written as a full path must exist; one written as just
@@ -348,7 +359,8 @@ async function doLaunch(link, rep, configFile) {
     throw new LaunchError(`${link.server} is not listed under "servers" in ${configFile}. Add it there if you trust it.`);
   }
   rep.enable();   // from here on the server is one the person listed, so it may be told how the launch is going
-  const entry = cfg.emulators[link.platform] || (link.platform === 'xbla' ? cfg.emulators.xbox360 : undefined);   // an Xbox Live Arcade game starts in the Xbox 360 emulator unless xbla has its own
+  const forPlatform = cfg.emulators[link.platform] || (link.platform === 'xbla' ? cfg.emulators.xbox360 : undefined);   // an Xbox Live Arcade game starts in the Xbox 360 emulator unless xbla has its own
+  const entry = entryFor(forPlatform, link);
   if (!entry) throw new LaunchError(`No emulator is set for "${link.platform}" in ${configFile}.`);
 
   sweepStale();

@@ -193,6 +193,13 @@ fs.mkdirSync(process.argv[2] + '-states', { recursive: true });
 fs.writeFileSync(process.argv[2] + '-states/slot1.state', 'my save state');
 `);
 
+test('a game with its own emulator starts that one, not the platform\'s', async () => {
+  fs.rmSync(OUT, { force: true });
+  const cfg = writeConfig({ snes: { command: 'the-platform-emulator-that-is-not-there', args: ['{rom}', '--fullscreen'], games: { 'Test Game': { command: process.execPath, args: [FAKE, '{rom}', '--fullscreen'] } } } });
+  assert.equal((await launcher.launch(linkFor((await mint()).body), { configFile: cfg })).code, 0);
+  assert.ok(fs.existsSync(OUT), 'the game\'s own emulator ran');
+});
+
 test('files an emulator wrote next to the ROM are rescued before the copy is deleted', async () => {
   const cfg = writeConfig({ snes: { command: process.execPath, args: [SAVER, '{rom}'] } });
   await launcher.launch(linkFor((await mint()).body), { configFile: cfg });
@@ -706,4 +713,20 @@ test('arcade romsets keep their own file name (MAME finds a game by it); other p
   assert.equal(link({ file: '../../evil' }).file, '', 'a file name with a path in it is dropped');
   const app = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), bs = fs.readFileSync(new URL('../public/bigscreen.js', import.meta.url), 'utf8'), cv = fs.readFileSync(new URL('../public/carousel.js', import.meta.url), 'utf8');
   for (const src of [app, bs, cv]) assert.ok(src.includes("file: j.file ?? ''"), 'every page that starts a game sends the file name');
+});
+
+test('one game can have its own emulator: matched by title or file name, saved by the setup page, the rest of the platform unchanged', async () => {
+  const { entryFor, buildCommand } = launcher;
+  const { cleanSettings } = await import('../launcher/configure.mjs');
+  const saved = cleanSettings({ emulators: [{ slug: 'wiiu', command: 'new-cemu', args: ['-f', '-g', '{rom}'], quickLaunch: true, games: [{ name: 'Odd  Game', command: 'old-cemu' }, { name: 'other-file', command: 'third', args: ['-g', '{rom}'] }, { name: '', command: '' }] }] }).emulators.wiiu;
+  const pick = (title, file = '') => entryFor(saved, { title, file });
+  assert.equal(pick('odd game').command, 'old-cemu', 'the title, whatever the capitals and spaces');
+  assert.deepEqual(buildCommand(pick('Odd Game'), 'g.wua').args, ['-f', '-g', 'g.wua'], 'no arguments of its own: the platform\'s');
+  assert.equal(pick('Odd Game').quickLaunch, true, 'the platform\'s other settings still apply');
+  assert.equal(pick('Renamed', 'other-file').command, 'third', 'the file name still finds it after a rename');
+  assert.equal(pick('Another Game').command, 'new-cemu');
+  assert.equal(pick('Odd Game 2').command, 'new-cemu', 'only the whole name');
+  assert.equal(entryFor(undefined, { title: 'x' }), undefined);
+  assert.throws(() => cleanSettings({ emulators: [{ slug: 'wiiu', command: 'c', games: [{ name: 'A', command: '' }] }] }), /emulator program for A/);
+  assert.throws(() => cleanSettings({ emulators: [{ slug: 'wiiu', command: 'c', games: [{ name: 'A', command: 'x' }, { name: 'a', command: 'y' }] }] }), /twice/);
 });

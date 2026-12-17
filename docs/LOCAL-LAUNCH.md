@@ -133,6 +133,22 @@ Things to know:
 - **macOS apps** are folders ending in `.app`; point `command` at the program inside, for example
   `/Applications/mGBA.app/Contents/MacOS/mGBA`.
 
+## One game on a different emulator
+
+Sometimes one game only works in another emulator, or in an older version of the same one, while the rest of its platform
+should stay as it is. On the setup page press **+ Game exception** under the platform, write the game's title as game-sauce
+shows it (or its file name without the extension, which still matches after the game is renamed), and choose the program. In
+`launcher.json` it looks like this:
+
+```json
+"wiiu": { "command": "C:/Emulators/Cemu/Cemu.exe", "args": ["-f", "-g", "{rom}"],
+          "games": { "Name Of The Game": { "command": "C:/Emulators/Cemu-old/Cemu.exe" } } }
+```
+
+Without `args` of its own the game uses the platform's. An older emulator keeps its own settings, keys and updates, so set
+those up in it, and check it accepts the same start options. Download the launcher again after a game-sauce update for this
+to apply.
+
 ## Example configs
 
 Use these as a starting point. The paths are examples: use your own, with `/` or doubled `\\` backslashes. The platform names
