@@ -119,6 +119,9 @@ export function kbMove(r, c, dir) {
   return [r2, from <= 1 ? 0 : Math.max(0, Math.min(to - 1, Math.round(c * (to - 1) / (from - 1))))];
 }
 
+/** Tell public/music.js which game is highlighted ('' for one with no music), and when a game is started on this PC. */
+const musicRest = (g) => document.dispatchEvent(new CustomEvent('gs-music-rest', { detail: { key: g?.has_music && !g.steam && g.id != null ? `rom:${g.id}` : '' } }));
+const musicStop = () => document.dispatchEvent(new CustomEvent('gs-music-stop'));
 let root = null, off = null;
 
 /** Open Big Screen. host: { api, toast, platforms(), user(), openPlayer(rom), platformIcon?(p, size), kiosk?: boolean, start?: { platform } }. */
@@ -424,7 +427,7 @@ export function openBigScreen(host) {
     root.style.setProperty('--ac', gameAccent(g));
     clearTimeout(st.bgT); st.bgT = setTimeout(() => { const art = gameBackdrop(g); if (root && st.screen === 'games' && game() === g) setBackdrop(art || g.cover_url, gameAccent(g), Boolean(art)); }, 140);
     // a game with a video plays it in the picture's place once the highlight has rested a moment (without sound: the list is for browsing); it fades in over the screenshot
-    clearTimeout(st.vidT);
+    clearTimeout(st.vidT); musicRest(g);   // the game the highlight rests on may have music (every look says so)
     if (g.has_video || g.has_theme) st.vidT = setTimeout(() => {
       const box = $('#bs-bl-prev .bs-bl-shot'); if (!box || !root || st.screen !== 'games' || game() !== g) return;
       const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.src = `/api/videos/file?kind=rom&id=${encodeURIComponent(g.id)}${g.has_theme ? '&variant=theme' : ''}`;
@@ -512,7 +515,7 @@ export function openBigScreen(host) {
     $('#xm-info').innerHTML = `<b>${esc(g.title)}${g.broken ? ' <em class="xm-flag">Issues</em>' : ''}</b><small>${esc(sub)}</small><small>${(st.gi + 1).toLocaleString()} of ${n.toLocaleString()}</small><i class="xm-badge">${esc(plat?.short_name || g.platform_name || '')}</i>`;
     root.style.setProperty('--ac', gameAccent(g));
     // a game with a video plays it beside the picture once the highlight has rested a moment (without sound: the list is for browsing)
-    const box = $('#xm-vid'); clearTimeout(st.vidT); box.classList.remove('on'); box.textContent = '';
+    const box = $('#xm-vid'); clearTimeout(st.vidT); musicRest(g); box.classList.remove('on'); box.textContent = '';
     if (g.has_video || g.has_theme) st.vidT = setTimeout(() => {
       if (!root || !xmb() || st.screen !== 'games' || game() !== g) return;
       const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.src = `/api/videos/file?kind=rom&id=${encodeURIComponent(g.id)}${g.has_theme ? '&variant=theme' : ''}`;
@@ -569,7 +572,7 @@ export function openBigScreen(host) {
     root.style.setProperty('--ac', gameAccent(game()));
     // a game with a video plays it in its tile once the highlight has rested a moment (without sound)
     clearTimeout(st.vidT); $('.wi-tile .wi-vid')?.remove();
-    const g = game();
+    const g = game(); musicRest(g);
     if (g?.has_video || g?.has_theme) st.vidT = setTimeout(() => {
       const t = st.els.get(st.gi); if (!t || !root || !wii() || st.screen !== 'games' || game() !== g) return;
       const v = document.createElement('video'); v.className = 'wi-vid'; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; v.src = `/api/videos/file?kind=rom&id=${encodeURIComponent(g.id)}${g.has_theme ? '&variant=theme' : ''}`;
@@ -612,7 +615,7 @@ export function openBigScreen(host) {
       el.style.transform = `translateY(calc(-50% + ${s.y}em)) scale(${s.scale})`; el.style.opacity = s.opacity; el.style.zIndex = 10 - Math.abs(i - st.gi); el.classList.toggle('on', i === st.gi);
     }
     const here = letter(st.games[st.gi]); for (const b of $('#bs-az')?.children || []) b.classList.toggle('on', b.dataset.l === here);
-    const g = game(); $('#bs-pos').textContent = `${(st.gi + 1).toLocaleString()} of ${n.toLocaleString()}`;
+    const g = game(); $('#bs-pos').textContent = `${(st.gi + 1).toLocaleString()} of ${n.toLocaleString()}`; musicRest(g);
     root.style.setProperty('--ac', gameAccent(g));
     clearTimeout(st.bgT); st.bgT = setTimeout(() => { const art = gameBackdrop(g); if (root && st.screen === 'games' && game() === g) setBackdrop(art || g.cover_url, gameAccent(g), Boolean(art)); }, 140);   // the picture follows when the wheel settles
   };
@@ -702,11 +705,11 @@ export function openBigScreen(host) {
   const canBrowser = (g) => Boolean(g && g.playable && !g.missing);
   const canLocalPlay = (g) => Boolean(g && host.user()?.can_download !== false && launchable(g.platform));
   const openBrowser = (g) => { if (g?.steam) return say('A Steam game starts in Steam on this PC: press Y.', true); if (!canBrowser(g)) return say('This game cannot be played in the browser.', true); pauseVideo(); host.api(`/roms/${g.id}`).then(host.openPlayer).catch((err) => say(err.message, true)); };
-  const playSteam = (g) => { if (!g.launch_url) return say('Switch the play button on for this game in the Digital Library first.', true); pauseVideo(); say('Starting in Steam…'); location.href = g.launch_url; };   // steam://rungameid/...: Steam on this PC takes it from here
+  const playSteam = (g) => { if (!g.launch_url) return say('Switch the play button on for this game in the Digital Library first.', true); pauseVideo(); musicStop(); say('Starting in Steam…'); location.href = g.launch_url; };   // steam://rungameid/...: Steam on this PC takes it from here
   const playLocal = async (g) => {
     if (g.steam) return playSteam(g);
     if (!canLocalPlay(g)) return say('No emulator is set up on this PC for this platform.', true);
-    pauseVideo();
+    pauseVideo(); musicStop();
     try {
       const j = await host.api(`/roms/${g.id}/launch`, { method: 'POST' });
       const q = new URLSearchParams({ server: location.origin, token: j.token, platform: j.platform, ext: j.ext, title: j.title, file: j.file ?? '', rom: j.id ?? '', fp: j.fp ?? '', lid: j.lid ?? '', size: j.size ?? '' });

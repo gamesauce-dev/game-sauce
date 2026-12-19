@@ -1,6 +1,6 @@
 // Game music on the tiles (kept by src/lib/gamemusic.js, brought in under Tools, Game Music).
 //  * A tile of a game that has music carries data-mus="rom:12" / "physical:7" / "digital:xbox:<app id>". Resting on a tile (the pointer, or the keyboard or gamepad focus) for two seconds
-//    starts its music, fading in. Moving to another game's tile for two seconds fades to that game's music, or to silence when it has none. Leaving the list stops it.
+//    starts its music, fading in. The Carousel and Big Screen ask for the same thing with gs-music-rest for the game they highlight. Moving to another game's tile for two seconds fades to that game's music, or to silence when it has none. Leaving the list stops it.
 //  * Clicking a tile opens the game's details window and its video. While that video is playing WITH sound the music fades out; a muted video leaves it playing. When the video's sound
 //    stops (muted, paused, window closed) the music fades back in. The same goes while a game is being played in the browser.
 //  * A speaker button with a volume slider sits along the top (in the Modern bar, or at the top of Classic's sidebar). Volume and mute are remembered on this device.
@@ -91,6 +91,14 @@ document.addEventListener('mouseover', (e) => {
 document.addEventListener('focusin', (e) => { const tile = tileOf(e.target); if (tile && !e.target.closest?.('.selecting, .bulk-mode')) rest(tile.dataset.mus || '', true); });
 document.addEventListener('click', (e) => { const tile = tileOf(e.target); if (tile && restKey === (tile.dataset.mus || '')) committed = true; });   // a click opens the window: the rest carries on
 
+/* The Carousel and Big Screen have no tiles to rest on: they say which game is highlighted (gs-music-rest, '' for one with no music) and when a game is started on this PC (gs-music-stop). */
+document.addEventListener('gs-music-rest', (e) => rest(String(e.detail?.key || ''), true));
+document.addEventListener('gs-music-stop', () => {
+  clearTimeout(restTimer); restKey = null; committed = false; wanted = '';
+  if (current) { release(current.voice); current = null; }
+});
+const fullView = () => document.body.classList.contains('cv-open') || document.body.classList.contains('bs-open');
+
 /* Every so often: duck for a video with sound, and stop when the list the music belongs to has gone. */
 setInterval(() => {
   const loud = playerOpen() || videoAudible();
@@ -99,7 +107,7 @@ setInterval(() => {
     if (current) { current.voice.target = ducked ? 0 : 1; runTicker(); }
     else if (!ducked && wanted && tileFor(wanted)) play(wanted);   // the video's sound has stopped: this game's music comes back
   }
-  if (current && !drawerOpen() && !tileFor(current.key)) { release(current.voice); current = null; wanted = ''; }
+  if (current && !drawerOpen() && !fullView() && !tileFor(current.key)) { release(current.voice); current = null; wanted = ''; }
 }, WATCH_MS);
 
 /* ───────── the control along the top ───────── */
@@ -135,8 +143,12 @@ const visible = (el) => Boolean(el && el.offsetParent !== null);
 /** The Modern bar's right-hand side, the play-only bar, the top of Classic's sidebar, or else a floating spot at the top right. */
 function place() {
   if (!box) build();
+  const whole = fullView();   // the Carousel and Big Screen cover the page, bars and all
   const modern = document.querySelector('#modern-bar .mb-right'), play = document.getElementById('play-topbar'), brand = document.querySelector('.sidebar .brand');
-  if (visible(modern)) {
+  if (whole) {
+    if (box.parentElement !== document.body) document.body.append(box);
+    box.dataset.where = 'top'; btn.classList.remove('mb-btn');   // top centre: the corners hold those views' own buttons
+  } else if (visible(modern)) {
     if (box.parentElement !== modern) modern.prepend(box);
     box.dataset.where = 'bar'; btn.classList.add('mb-btn');
   } else if (visible(play)) {
@@ -155,12 +167,13 @@ function place() {
 let seen = false, queued = 0;
 function check() {
   queued = 0;
-  if (!seen && document.querySelector('[data-mus]')) seen = true;
+  if (!seen && (document.querySelector('[data-mus]') || fullView())) seen = true;
   if (!seen) return;
   place();
   box.hidden = false;
 }
 const schedule = () => { if (!queued) queued = setTimeout(check, 400); };
 new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // the Carousel or Big Screen opened or closed
 document.addEventListener('gs-music-changed', schedule);
 schedule();

@@ -12,21 +12,37 @@ export async function renderGameVideos(ctx, body, { onDone = () => {}, select = 
   body.innerHTML = `
     <h2 class="detail-title">${music ? 'Game music' : 'Game videos'}</h2>
     ${music
-      ? hint('Music for your games: one tune per game, played when you rest on its tile in the Library, Physical or Digital list (the speaker button at the top sets the volume). Music is kept in the same folder as the videos (Tools, Game Videos), under a music folder for each platform. Nothing in it is removed to make room.')
+      ? hint('Music for your games, played when you rest on its tile. Volume can be set via the speaker icon. The music files are stored in a music folder alongside your imported videos, so remember to back this up.')
       : hint('Every video game-sauce adds is kept in one video folder: the ones it downloads, and the ones you bring in from your own packs. Nothing in it is removed to make room.')}
-    <div id="gv-folder" ${music ? 'hidden' : PANEL}></div>
+    <div id="gv-folder" ${PANEL}></div>
     <div id="gv-old"></div>
     <div id="gv-add" ${PANEL}></div>
     <div id="gv-job" style="margin-top:10px" aria-live="polite"></div>`;
   let info;
   try { info = await ctx.api('/video-library'); } catch (err) { $('#gv-folder', body).innerHTML = hint(esc(err.message)); return; }
   const again = (extra = {}) => renderGameVideos(ctx, body, { onDone, music, ...extra });
-  if (!music) paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone);
+  if (music) paintMusicFolder($('#gv-folder', body), info); else paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone);
   const watch = watcher(ctx, body, music, async () => { onDone(); if (music) return; try { info = await ctx.api('/video-library'); paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone); paintOld(ctx, $('#gv-old', body), info, watch, () => { onDone(); again(); }); } catch { /* the figures stay */ } });
   if (!music) paintOld(ctx, $('#gv-old', body), info, watch, () => { onDone(); again(); });
   await paintAdd(ctx, $('#gv-add', body), info, watch, again, select, music);
   // Opened while a run is going: follow it.
   try { const j = await ctx.api('/video-library/job'); if (j.running) watch(j); } catch { /* none */ }
+}
+
+/** Game Music's first card: where the music is kept (the video folder), what it holds and the room left. Moving the folder is done in Game Videos. */
+function paintMusicFolder(host, info) {
+  if (!info.can_manage) {
+    host.innerHTML = info.available ? hint('The music folder is ready.') : warn('The music folder is not available, so music cannot be added. Tell an admin.');
+    return;
+  }
+  host.innerHTML = `
+    <h3 style="margin:0">Where your music is stored</h3>
+    <p style="margin:0;font-size:1.05em"><code translate="no">${esc(info.folder)}</code>${info.is_default ? ' <span class="note">(the standard place, inside game-sauce storage)</span>' : ''}</p>
+    ${info.available ? '' : warn('game-sauce cannot reach this folder. Nothing has been forgotten. Check that its drive or share is connected.')}
+    ${hint(line(`Music stored here: ${n(info.music_count)}.`, `Its size: ${size(info.music_bytes)}.`, info.free_bytes === null ? '' : `Free space: ${size(info.free_bytes)}.`))}
+    ${info.music_missing ? warn(`Music that cannot be found: ${n(info.music_missing)}.`) : ''}
+    ${info.low_space ? warn('Less than 5 GB is free where the music is kept.') : ''}
+    ${hint('Music is kept in the same folder as your videos, in a music folder for each platform. To move that folder, use Tools, Game Videos.')}`;
 }
 
 /* ───────── videos recorded outside the folder ───────── */
@@ -94,7 +110,7 @@ async function paintAdd(ctx, host, info, watch, again, select, music = false) {
   host.innerHTML = `
     <h3 style="margin:0">${music ? 'Add music from a folder' : 'Add videos from a folder'}</h3>
     ${music
-      ? hint('Put the music in a folder named after the platform, with a music (or soundtrack, or ost) folder inside, or in a music folder with a folder per platform. A file is named after its game, such as Sonic the Hedgehog.mp3, and is matched to your games by platform and title; a file named like the ROM matches it too. Only matched music is taken, one tune per game. Only mp3, ogg, m4a, wav and flac files are accepted.')
+      ? hint('Place your music files (mp3, ogg, m4a, wav and flac) in a sub-folder named either music, ost or soundtrack within a platform named folder, or alternatively a music folder with a sub-folder per platform. A music file is then matched based on the game name or ROM name.')
       : hint('Put the videos in a folder named after the platform, with a videos (or snaps) folder inside for gameplay videos and a theme folder for theme videos, or in a videos folder with a folder per platform. They are matched to your games by platform and title; a file named like the ROM matches it too. Only matched videos are taken. Only mp4, m4v and webm files are accepted.')}
     <div id="art-add"></div>
     <label class="field" id="gv-source-row"><span>Folder to add from</span><select id="gv-source" class="select"></select></label>

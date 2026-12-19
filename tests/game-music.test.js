@@ -63,6 +63,8 @@ test('an mp3 in a platform\'s music folder is matched, copied into the video fol
   const row = db.prepare("SELECT path FROM game_music WHERE platform = 'snes' AND title_key = 'tune game'").get();
   assert.equal(row.path, 'snes/music/tune-game.mp3');
   assert.ok(fs.existsSync(path.join(DEFAULT, 'snes', 'music', 'tune-game.mp3')));
+  const sum = (await call('/api/video-library')).body;
+  assert.equal(sum.music_count, 1); assert.equal(sum.music_bytes, mp3('TUNE').length); assert.equal(sum.in_folder, 0, 'music is counted apart from the videos');
   const list = (await call('/api/roms?platform=snes')).body;
   const item = (list.items || list.roms || list).find((r) => r.id === game);
   assert.equal(item.has_music, true);
@@ -111,4 +113,18 @@ test('the player follows the rules asked for: a two second rest, a fade, a muted
   assert.ok(js.includes("#modern-bar .mb-right"), 'the control sits along the top bar');
   const tiles = ['app.js', 'digital.js', 'physical.js'].map((f) => fs.readFileSync(path.resolve('public', f), 'utf8'));
   assert.ok(tiles.every((s) => s.includes('data-mus=')), 'each kind of tile carries its music');
+});
+
+test('the Carousel and Big Screen ask for the highlighted game\'s music, and stop it when a game is started on this PC', () => {
+  const js = (f) => fs.readFileSync(path.resolve('public', f), 'utf8');
+  const music = js('music.js');
+  assert.ok(music.includes("'gs-music-rest'") && music.includes("'gs-music-stop'"), 'music.js listens for both');
+  assert.ok(music.includes("'cv-open'") && music.includes("'bs-open'"), 'music is not stopped for want of a tile while either is open');
+  const car = js('carousel.js'), big = js('bigscreen.js');
+  for (const [name, src] of [['carousel', car], ['bigscreen', big]]) {
+    assert.ok(src.includes('has_music') && src.includes("'gs-music-rest'") && src.includes("'gs-music-stop'"), `${name} reports the game and the start`);
+    assert.ok(src.includes('musicStop();'), `${name} stops the music when a game starts`);
+  }
+  assert.ok(car.includes('musicRest(g);'), 'the Carousel reports each highlight');
+  assert.equal(big.split('musicRest(g)').length - 1, 4, 'each of the four Big Screen looks reports the highlight');
 });

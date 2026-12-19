@@ -66,7 +66,7 @@ before(async () => {
   physicalId = (await post('/api/physical/games', { platform: 'snes', title: 'Shelf Game', region: 'USA' })).body.id;
 });
 beforeEach(() => {
-  db.prepare('DELETE FROM game_videos').run(); db.prepare('DELETE FROM theme_videos').run();
+  db.prepare('DELETE FROM game_videos').run(); db.prepare('DELETE FROM theme_videos').run(); db.prepare('DELETE FROM game_music').run();
   db.prepare("DELETE FROM meta WHERE key LIKE 'video_%'").run();
   for (const d of [DEFAULT, NEW, PACK]) fs.rmSync(d, { recursive: true, force: true });
   fs.mkdirSync(NEW, { recursive: true }); fs.mkdirSync(PACK, { recursive: true });
@@ -148,6 +148,21 @@ test('a move: checked first, copied and checked, then used; the old copies stay 
   assert.equal(r.state, 'removed'); assert.equal(r.removal.removed, 3); assert.equal(r.removal.kept, 0);
   for (const t of GAMES) { assert.ok(!fs.existsSync(at(DEFAULT, t))); assert.equal(await plays(t), t); }
   assert.ok(!fs.existsSync(path.join(DEFAULT, 'snes')) && !fs.existsSync(path.join(DEFAULT, NOTE)), 'the old location is left clean');
+});
+
+test('game music in the folder is moved with the videos, and still plays from the new place', async () => {
+  fill();
+  const tune = 'snes/music/' + GAMES[0].toLowerCase().replace(/ /g, '-') + '.mp3';
+  write(path.join(DEFAULT, ...tune.split('/')), Buffer.from('ID3-tune'));
+  db.prepare("INSERT INTO game_music (platform, title_key, path, bytes) VALUES ('snes', ?, ?, 8)").run(GAMES[0].toLowerCase(), tune);
+  const c = await check();
+  assert.equal(c.ready, true, JSON.stringify(c)); assert.equal(c.count, 4, 'the tune counts with the videos');
+  assert.equal((await start()).status, 200);
+  const s = await done();
+  assert.equal(s.state, 'switched', JSON.stringify(s)); assert.equal(s.copied, 4); assert.equal(s.failed, 0);
+  assert.ok(fs.existsSync(path.join(NEW, ...tune.split('/'))), 'the music is in the new folder');
+  const { musicFile } = await import('../src/lib/gamemusic.js');
+  assert.equal(musicFile({ title: GAMES[0], platform: 'snes' })?.path, path.join(NEW, ...tune.split('/')));
 });
 
 test('removing the old copies leaves any that differ, and files that are not game-sauce\'s', async () => {

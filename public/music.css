@@ -1,7 +1,7 @@
 /* The game music control (public/music.js): a speaker button with a volume slider that opens beside it. */
 .gs-music { display: inline-flex; align-items: center; gap: 4px; }
 .gs-music[hidden] { display: none; }
-.gs-music[data-where="float"] { position: fixed; top: 8px; right: 14px; z-index: 60; padding: 2px 6px; border-radius: 999px; background: var(--panel, #1b1e27); border: 1px solid var(--border, rgba(255,255,255,.15)); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.gs-music[data-where="float"], .gs-music[data-where="top"] { position: fixed; top: 8px; right: 14px; z-index: 90; padding: 2px 6px; border-radius: 999px; background: var(--panel, #1b1e27); border: 1px solid var(--border, rgba(255,255,255,.15)); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
 .gs-music[data-where="side"] { display: flex; margin: 6px 14px 0; padding: 0 4px; border-radius: 10px; background: rgba(127,127,127,.1); }
 .gs-music[data-where="side"] .gs-music-vol { flex: 1; width: auto; opacity: 1; min-width: 0; }
 .gs-music-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
@@ -11,3 +11,5 @@
 .gs-music:hover .gs-music-vol, .gs-music:focus-within .gs-music-vol { width: 84px; opacity: 1; }
 @media (hover: none) { .gs-music-vol { width: 72px; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .gs-music-vol { transition: none; } }
+/* In the Carousel and Big Screen: top centre, because the corners hold those views' own buttons. */
+.gs-music[data-where="top"] { right: auto; left: 50%; transform: translateX(-50%); }

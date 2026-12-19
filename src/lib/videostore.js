@@ -109,8 +109,14 @@ export function librarySummary() {
   const available = folderAvailable();
   const c = { in_folder: 0, in_folder_bytes: 0, in_folder_missing: 0, outside_downloads: 0, outside_linked: 0, outside_missing: 0, outside_bytes: { downloads: 0, linked: 0 } };
   const counted = new Set();   // two records can share one file: its size counts once
+  const music = { music_count: 0, music_bytes: 0, music_missing: 0 };   // music is kept in the same folder but counted on its own, for Game Music
   for (const r of videoRows()) {
     const there = fileThere(resolveVideoPath(r.path));
+    if (r.kind === 'music') {
+      if (!there) music.music_missing++;
+      else { music.music_count++; if (!counted.has(r.path)) { counted.add(r.path); music.music_bytes += fs.statSync(resolveVideoPath(r.path)).size; } }
+      continue;
+    }
     if (isStored(r.path)) {
       c[there ? 'in_folder' : 'in_folder_missing']++;
       if (there && !counted.has(r.path)) { counted.add(r.path); c.in_folder_bytes += fs.statSync(resolveVideoPath(r.path)).size; }
@@ -123,7 +129,7 @@ export function librarySummary() {
     }
   }
   const free = available ? freeBytes() : null;
-  return { folder: videoRoot(), is_default: !chosenVideoFolder(), available, free_bytes: free, low_space: free !== null && free < LOW_SPACE_BYTES, ...c };
+  return { folder: videoRoot(), is_default: !chosenVideoFolder(), available, free_bytes: free, low_space: free !== null && free < LOW_SPACE_BYTES, ...c, ...music };
 }
 
 /* ───────── forgetting videos that are gone for good ───────── */

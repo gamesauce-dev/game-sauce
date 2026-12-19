@@ -34,7 +34,7 @@ export function paintVideoFolder(ctx, host, info, again, onDone) {
     ${hint(line(`Videos stored here: ${n(info.in_folder)}.`, `Their size: ${size(info.in_folder_bytes)}.`, info.free_bytes === null ? '' : `Free space: ${size(info.free_bytes)}.`))}
     ${info.in_folder_missing ? warn(`Videos that cannot be found: ${n(info.in_folder_missing)}.`) : ''}
     ${info.low_space ? warn('Less than 5 GB is free where the videos are kept.') : ''}
-    ${hint('Backups of game-sauce do not include videos. Back up this folder yourself.')}
+    ${hint('Backups of game-sauce do not include videos or music. Back up this folder yourself.')}
     <div id="gv-move" style="display:grid;gap:10px"></div>
     <details id="gv-change"><summary>Did you move this folder yourself, or reconnect its drive under another name?</summary>
       <div style="display:grid;gap:10px;margin-top:8px">

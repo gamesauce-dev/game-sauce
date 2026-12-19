@@ -33,6 +33,9 @@ export function dominantColour(img) {
   } catch { return null; }
 }
 
+/** Tell public/music.js which game is highlighted ('' for one with no music), and when a game is started on this PC. */
+const musicRest = (g) => document.dispatchEvent(new CustomEvent('gs-music-rest', { detail: { key: g?.has_music && !g.steam && g.id != null ? `rom:${g.id}` : '' } }));
+const musicStop = () => document.dispatchEvent(new CustomEvent('gs-music-stop'));
 let root = null, off = null;
 
 /** Open the carousel. host: { api, toast, platforms(), user(), openPlayer(rom), platformIcon(p, size), start?: { platform } }. */
@@ -144,7 +147,7 @@ export function openCarousel(host) {
     $('#cv-info').innerHTML = g ? `<div class="cv-title">${g.favorite ? '<span class="cv-favmark" aria-label="Favourite">★</span> ' : ''}${esc(g.title)}</div>
       <div class="cv-meta">${esc([g.platform_name, g.release_year, g.developer].filter(Boolean).join('  ·  '))}<span class="cv-pos">${(st.idx + 1).toLocaleString()} of ${n.toLocaleString()}</span></div>
       <div class="cv-acts">${actsHtml(g)}</div>` : '';
-    tint(); scheduleVideo(); paintAz();
+    tint(); scheduleVideo(); paintAz(); musicRest(g);
   };
   // ── the video of the middle game: a box below the covers (they move up to make room). It waits until you stop on a game, so scrolling never starts or stops one. ──
   let vTimer = 0;
@@ -241,12 +244,13 @@ export function openCarousel(host) {
     if (b) return openBrowser(g);
     return playLocal(g);
   };
-  const launchSteam = (g) => { if (!g.launch_url) return; host.toast('Opening Steam…'); location.href = g.launch_url; };   // steam://rungameid/…: the Steam app on this PC starts it
+  const launchSteam = (g) => { if (!g.launch_url) return; musicStop(); host.toast('Opening Steam…'); location.href = g.launch_url; };   // steam://rungameid/…: the Steam app on this PC starts it
   const openBrowser = (g) => g.steam ? launchSteam(g) : host.api(`/roms/${g.id}`).then(host.openPlayer).catch((err) => host.toast(err.message, true));   // the player needs the full row
   const playLocal = async (g) => {
     if (!g) return;
     if (g.steam) return launchSteam(g);
     if (host.user()?.can_download === false) { host.toast('This account cannot play on a local emulator', true); return; }
+    musicStop();
     try {
       const j = await host.api(`/roms/${g.id}/launch`, { method: 'POST' });
       const q = new URLSearchParams({ server: location.origin, token: j.token, platform: j.platform, ext: j.ext, title: j.title, file: j.file ?? '', rom: j.id ?? '', fp: j.fp ?? '', lid: j.lid ?? '', size: j.size ?? '' });
