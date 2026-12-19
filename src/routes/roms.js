@@ -22,6 +22,7 @@ import { clearDuplicateCache } from '../lib/duplicates.js';
 import { mintLaunchToken } from '../lib/launch.js';
 import { flagVideos } from '../lib/emumovies.js';
 import { flagThemeVideos } from '../lib/themevideos.js';
+import { flagMusic } from '../lib/gamemusic.js';
 import { romFiles, romFile, dropRomFiles } from '../lib/romfiles.js';
 import { findCompanions, companionFingerprint } from '../lib/romdeps.js';
 import { listSaves, getSave, putSave, putScreenshot, deleteSave, purgeSaveFiles, MAX_BYTES } from '../lib/saves.js';
@@ -614,6 +615,7 @@ router.get('/', (req, res) => {
   });
   flagVideos(out, (r) => r.title, (r) => r.platform, (title, platform) => titleWithinLimits(req.user, { title, platform }));
   flagThemeVideos(out, (r) => r.title, (r) => r.platform);
+  flagMusic(out, (r) => r.title, (r) => r.platform);
   res.json({ total, limit: lim, offset: off, items: out });
 });
 

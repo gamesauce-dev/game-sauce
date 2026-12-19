@@ -5,6 +5,7 @@ import multer from 'multer';
 import db from '../db.js';
 import { flagVideos } from '../lib/emumovies.js';
 import { flagThemeVideos } from '../lib/themevideos.js';
+import { flagMusic } from '../lib/gamemusic.js';
 import { titleWithinLimits } from '../lib/visibility.js';
 import { fillAfterLookup } from '../lib/assets.js';
 import { CONSOLE_STORES, isConsoleStore, importConsoleCsv, removeConsoleGame, renameConsoleGame, libSlug, getConsoleDetails, consoleCoverPath, hasOwnConsoleCover, setConsoleCover, removeConsoleCover, storeUrl, countryFor, platformLabel, startDetailsJob, detailsJobStatus, addConsoleGame, consoleDetailsFor, editConsoleGame, applyConsoleMatch, clearConsoleMatch, lookupConsoleAgain } from '../lib/consoles.js';
@@ -52,6 +53,7 @@ router.get('/games', (req, res) => {
   const mayPlay = items.filter((g) => g.store !== 'steam' && titleWithinLimits(req.user, { title: g.name, platform: libSlug(g.platform) }));
   flagVideos(mayPlay, (g) => g.name, (g) => libSlug(g.platform), (title, platform) => titleWithinLimits(req.user, { title, platform }));   // tiles of games with a kept video offer a preview
   flagThemeVideos(mayPlay, (g) => g.name, (g) => libSlug(g.platform));
+  flagMusic(mayPlay, (g) => g.name, (g) => libSlug(g.platform));
   res.json({ items, total: items.length, total_hours: Math.round(items.reduce((s, g) => s + g.minutes, 0) / 6) / 10, letters });
 });
 

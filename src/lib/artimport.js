@@ -39,6 +39,10 @@ const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 // Videos a browser can play. Other formats (avi, mkv, flv...) are not played, so they are only counted and the person is told to convert them first.
 const VIDEO_EXT = new Set(['.mp4', '.m4v', '.webm']);
 const OTHER_VIDEO_EXT = new Set(['.avi', '.mkv', '.flv', '.wmv', '.mov', '.mpg', '.mpeg', '.ogv', '.3gp']);
+// Music a browser can play (mp3 first). Other formats are only counted, and the person is told to convert them.
+const AUDIO_EXT = new Set(['.mp3', '.ogg', '.m4a', '.wav', '.flac']);
+const OTHER_AUDIO_EXT = new Set(['.wma', '.aac', '.opus', '.mid', '.midi', '.aif', '.aiff', '.ape', '.mod', '.vgm', '.nsf', '.spc']);
+const MUSIC_SUFFIX = /-(music|ost|soundtrack|bgm|theme-music)$/i;
 const MAX_DEPTH = 6, MAX_FILES = 400000;
 
 /* ───────── the folders the importer may read ───────── */
@@ -94,6 +98,7 @@ const SIMPLE_KIND = {
   marquee: ['marquees', 'marquee', 'banners', 'banner'],
   fanart: ['fanart', 'fanarts', 'backgrounds', 'background', 'fanartbackground', 'artwork'],
   video: ['videos', 'video', 'videosnaps', 'videosnap', 'snaps', 'snap', 'movies', 'previews', 'preview', 'clips'],
+  music: ['music', 'soundtrack', 'soundtracks', 'ost', 'bgm', 'audio', 'tunes', 'gamemusic'],
   theme: ['theme', 'themes', 'themevideo', 'themevideos', 'themevideo']   // a short looping video that shows a game off on its tile (arcade theme videos): its own kind, apart from the gameplay video
 };
 const SIMPLE_LOOKUP = new Map(Object.entries(SIMPLE_KIND).flatMap(([kind, names]) => names.map((n) => [n, kind])));
@@ -146,6 +151,10 @@ export function classify(segs, fileName) {
   for (let i = segs.length - 1; i >= 1; i--) {
     const kind = SIMPLE_LOOKUP.get(squash(segs[i]));
     if (!kind) continue;
+    if (kind === 'music') {
+      if (!AUDIO_EXT.has(ext) && !OTHER_AUDIO_EXT.has(ext)) return null;
+      return { layout: 'simple', folder: segs[i], kind, platform: segs[i - 1], region: segs[i + 1] || '', fileRegion: (/\(([^)]*)\)/.exec(base) || [])[1] || '', title: base.replace(MUSIC_SUFFIX, ''), n: 1, weak: false, unsupported: !AUDIO_EXT.has(ext) };
+    }
     if (kind === 'video' || kind === 'theme') {
       if (!VIDEO_EXT.has(ext) && !OTHER_VIDEO_EXT.has(ext)) return null;
       // Both orders are in use: <platform>/videos/<title>.mp4 and <videos>/<platform>/<title>.mp4 (LaunchBox); the plan tries the folder above and the folder below as the platform.
@@ -163,6 +172,11 @@ export function classify(segs, fileName) {
 function forcedEntry(segs, fileName, force) {
   const dot = fileName.lastIndexOf('.');
   const ext = dot >= 0 ? fileName.slice(dot).toLowerCase() : '', base = dot >= 0 ? fileName.slice(0, dot) : fileName;
+  if (force.kind === 'music') {
+    if (!AUDIO_EXT.has(ext) && !OTHER_AUDIO_EXT.has(ext)) return null;
+    const br = /\(([^)]*)\)/.exec(base);
+    return { layout: 'picked', folder: segs[segs.length - 1] || '', kind: 'music', platform: force.platform || '', platforms: force.platform ? [] : [...segs].reverse(), region: '', fileRegion: br ? br[1] : '', title: base.replace(MUSIC_SUFFIX, ''), n: 1, weak: false, unsupported: !AUDIO_EXT.has(ext) };
+  }
   if (force.kind === 'video' || force.kind === 'theme') {
     if (!VIDEO_EXT.has(ext) && !OTHER_VIDEO_EXT.has(ext)) return null;
     const br = /(([^)]*))/.exec(base);
@@ -294,7 +308,7 @@ function planVideoImport(userId, scan, { replace = false, cut = '', admin = fals
     const cur = best.get(id);
     if (!cur || rank < cur.rank) best.set(id, { game: g, slug, key, entry: e, rank, kind: vkind });
   }
-  const have = db.prepare(vkind === 'theme' ? "SELECT path, 'folder' AS source FROM theme_videos WHERE platform = ? AND title_key = ?" : 'SELECT path, source FROM game_videos WHERE platform = ? AND title_key = ?');
+  const have = db.prepare(vkind === 'theme' ? "SELECT path, 'folder' AS source FROM theme_videos WHERE platform = ? AND title_key = ?" : vkind === 'music' ? "SELECT path, 'folder' AS source FROM game_music WHERE platform = ? AND title_key = ?" : 'SELECT path, source FROM game_videos WHERE platform = ? AND title_key = ?');
   const items = [];
   for (const b of best.values()) {
     const row = have.get(b.slug, b.key);
@@ -321,12 +335,14 @@ function planVideoImport(userId, scan, { replace = false, cut = '', admin = fals
 /** Gameplay videos and theme videos of a folder, planned separately (each in its own table, so neither replaces the other) and reported together. Rows appear only for a kind the folder has. */
 export function planVideos(userId, scan, opts, always = false) {
   const o = { replace: opts.replace, cut: opts.cut, admin: opts.admin === true };
-  const parts = [['video', planVideoImport(userId, scan, o, 'video')], ['theme', planVideoImport(userId, scan, o, 'theme')]];
+  // Gameplay and theme videos for Game Videos; music only where asked for (Game Music), so one screen never brings in the other's files.
+  const kinds = opts.only?.length ? opts.only : ['video', 'theme'];
+  const parts = kinds.map((k) => [k, planVideoImport(userId, scan, o, k)]);
   const out = { items: [], matched: {}, will: {}, skipped: {}, candidates: {}, games: parts[0][1].games, wraps: parts[0][1].wraps, seen: [], unmatched: [], unmatched_total: 0, unknown_platforms: [], unsupported_videos: 0, unsupported_list: [] };
   const unk = new Map();
   for (const [kind, v] of parts) {
     const has = v.candidates[kind] || v.unsupported_videos || v.unmatched_total;
-    if (!has && !(always && kind === 'video')) continue;
+    if (!has && !(always && kind === kinds[0])) continue;
     out.items.push(...v.items); out.seen.push(...v.seen);
     for (const k of ['matched', 'will', 'skipped', 'candidates']) out[k][kind] = v[k][kind];
     out.unmatched.push(...v.unmatched); out.unmatched_total += v.unmatched_total;

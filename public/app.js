@@ -610,7 +610,7 @@ function cardHtml(rom) {
     ? `<img loading="lazy" src="${esc(thumb(rom.cover_url))}" alt="" onload="this.previousElementSibling?.classList.add('has-cover')" onerror="this.style.display='none'" />`
     : '';
   return `
-    <div class="card" data-rom="${rom.id}"${rom.has_video || rom.has_theme ? ` data-vid="rom:${rom.id}"${rom.has_theme ? ' data-theme="1"' : ''}` : ''} role="button" tabindex="0">
+    <div class="card" data-rom="${rom.id}"${rom.has_video || rom.has_theme ? ` data-vid="rom:${rom.id}"${rom.has_theme ? ' data-theme="1"' : ''}` : ''}${rom.has_music ? ` data-mus="rom:${rom.id}"` : ''} role="button" tabindex="0">
       <div class="card-cover" style="background:linear-gradient(160deg,${rom.platform_accent}22,#12141a)">
         <div class="card-fallback">${esc(initials)}</div>
         ${cover}
@@ -4529,6 +4529,7 @@ const TOOLS_MODULES = [
   { id: 'addgames', label: 'Add My Games', mi: 'game-add', own: true },
   { id: 'gameassets', label: 'Game Assets', mi: 'game-assets', own: true },
   { id: 'gamevideos', label: 'Game Videos', mi: 'game-videos', own: true },
+  { id: 'gamemusic', label: 'Game Music', mi: 'game-music', own: true },
   { id: 'steam', label: 'Steam', mi: 'steam', own: true },
   { id: 'collreports', label: 'Collection Reports', mi: 'stats', ico: '📈', own: true }
 ];
@@ -4563,6 +4564,7 @@ function showToolsModule(id) {
   if (id === 'addgames') initConsoleImport();
   if (id === 'gameassets') paintGameAssets();
   if (id === 'gamevideos') paintGameVideos();
+  if (id === 'gamemusic') paintGameMusic();
   if (id === 'collreports') renderCollectionReports({ api, toast, state }, $('#cr-body'));
 }
 function loadTools() { showToolsModule(activeToolsModule || toolsVisible()[0].id); }
@@ -4570,6 +4572,11 @@ function loadTools() { showToolsModule(activeToolsModule || toolsVisible()[0].id
 /** Game Videos: the video folder, and moving or copying videos into it (public/gamevideos-ui.js). */
 function paintGameVideos() {
   renderGameVideos({ api, toast }, $('#gv-body'), { onDone: () => { digital.load(true); physical.load(true); loadLibrary(); } });
+}
+
+/** Game Music: the same screen as Game Videos, bringing in mp3 (and ogg, m4a, wav, flac) tunes that tiles play after a rest (public/music.js). */
+function paintGameMusic() {
+  renderGameVideos({ api, toast }, $('#gm-body'), { music: true, onDone: () => { digital.load(true); physical.load(true); loadLibrary(); document.dispatchEvent(new CustomEvent('gs-music-changed')); } });
 }
 
 /** Game Assets: the importer for pictures and manuals from a folder on the server. It matches your Physical shelf and your Digital list in one pass: a game in both gets its cover in both. */

@@ -7,6 +7,7 @@ import { listPhysical, physicalPlatforms, physicalCounts, getPhysical, addPhysic
 
 import { flagVideos } from '../lib/emumovies.js';
 import { flagThemeVideos } from '../lib/themevideos.js';
+import { flagMusic } from '../lib/gamemusic.js';
 import { titleWithinLimits } from '../lib/visibility.js';
 import { fillAfterLookup } from '../lib/assets.js';
 import { REPORTS, reportCsv } from '../lib/collectionreports.js';
@@ -37,6 +38,7 @@ router.get('/games', (req, res) => {
   const mayPlay = out.items.filter((g) => titleWithinLimits(req.user, { title: g.title, platform: g.platform }));
   flagVideos(mayPlay, (g) => g.title, (g) => g.platform, (title, platform) => titleWithinLimits(req.user, { title, platform }));
   flagThemeVideos(mayPlay, (g) => g.title, (g) => g.platform);
+  flagMusic(mayPlay, (g) => g.title, (g) => g.platform);
   res.json({ ...out, total: out.items.length });
 });
 

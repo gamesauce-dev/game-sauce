@@ -28,6 +28,7 @@ import { upgradeTitleKeys } from './lib/titleupgrade.js';
 import artRouter from './routes/art.js';
 import messagesRouter from './routes/messages.js';
 import videosRouter from './routes/videos.js';
+import musicRouter from './routes/music.js';
 import videoLibraryRouter from './routes/videolibrary.js';
 import { folderAvailable as prepareVideoFolder } from './lib/videostore.js';
 import ratingsRouter from './routes/ratings.js';
@@ -728,6 +729,7 @@ export function createApp() {
   api.use('/art', artRouter);   // import pictures and manuals from folders on the server
   api.use('/messages', messagesRouter);
   api.use('/videos', videosRouter);
+  api.use('/music', musicRouter);
   api.use('/video-library', videoLibraryRouter);
   api.use('/metadata', metadataRouter);
   api.use('/emulators', emulatorsRouter);

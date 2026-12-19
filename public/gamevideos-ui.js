@@ -8,21 +8,23 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const PANEL = 'class="panel" style="padding:12px;display:grid;gap:10px"';
 
 /** Draw the screen into `body`. ctx: the page's { api, toast }. onDone runs after videos were added or the folder changed. */
-export async function renderGameVideos(ctx, body, { onDone = () => {}, select = '' } = {}) {
+export async function renderGameVideos(ctx, body, { onDone = () => {}, select = '', music = false } = {}) {
   body.innerHTML = `
-    <h2 class="detail-title">Game videos</h2>
-    ${hint('Every video game-sauce adds is kept in one video folder: the ones it downloads, and the ones you bring in from your own packs. Nothing in it is removed to make room.')}
-    <div id="gv-folder" ${PANEL}></div>
+    <h2 class="detail-title">${music ? 'Game music' : 'Game videos'}</h2>
+    ${music
+      ? hint('Music for your games: one tune per game, played when you rest on its tile in the Library, Physical or Digital list (the speaker button at the top sets the volume). Music is kept in the same folder as the videos (Tools, Game Videos), under a music folder for each platform. Nothing in it is removed to make room.')
+      : hint('Every video game-sauce adds is kept in one video folder: the ones it downloads, and the ones you bring in from your own packs. Nothing in it is removed to make room.')}
+    <div id="gv-folder" ${music ? 'hidden' : PANEL}></div>
     <div id="gv-old"></div>
     <div id="gv-add" ${PANEL}></div>
     <div id="gv-job" style="margin-top:10px" aria-live="polite"></div>`;
   let info;
   try { info = await ctx.api('/video-library'); } catch (err) { $('#gv-folder', body).innerHTML = hint(esc(err.message)); return; }
-  const again = (extra = {}) => renderGameVideos(ctx, body, { onDone, ...extra });
-  paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone);
-  const watch = watcher(ctx, body, async () => { onDone(); try { info = await ctx.api('/video-library'); paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone); paintOld(ctx, $('#gv-old', body), info, watch, () => { onDone(); again(); }); } catch { /* the figures stay */ } });
-  paintOld(ctx, $('#gv-old', body), info, watch, () => { onDone(); again(); });
-  await paintAdd(ctx, $('#gv-add', body), info, watch, again, select);
+  const again = (extra = {}) => renderGameVideos(ctx, body, { onDone, music, ...extra });
+  if (!music) paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone);
+  const watch = watcher(ctx, body, music, async () => { onDone(); if (music) return; try { info = await ctx.api('/video-library'); paintVideoFolder(ctx, $('#gv-folder', body), info, again, onDone); paintOld(ctx, $('#gv-old', body), info, watch, () => { onDone(); again(); }); } catch { /* the figures stay */ } });
+  if (!music) paintOld(ctx, $('#gv-old', body), info, watch, () => { onDone(); again(); });
+  await paintAdd(ctx, $('#gv-add', body), info, watch, again, select, music);
   // Opened while a run is going: follow it.
   try { const j = await ctx.api('/video-library/job'); if (j.running) watch(j); } catch { /* none */ }
 }
@@ -88,23 +90,25 @@ async function askForget(ctx, host, changed) {
 
 /* ───────── adding videos from a folder ───────── */
 
-async function paintAdd(ctx, host, info, watch, again, select) {
+async function paintAdd(ctx, host, info, watch, again, select, music = false) {
   host.innerHTML = `
-    <h3 style="margin:0">Add videos from a folder</h3>
-    ${hint('Put the videos in a folder named after the platform, with a videos (or snaps) folder inside for gameplay videos and a theme folder for theme videos, or in a videos folder with a folder per platform. They are matched to your games by platform and title; a file named like the ROM matches it too. Only matched videos are taken. Only mp4, m4v and webm files are accepted.')}
+    <h3 style="margin:0">${music ? 'Add music from a folder' : 'Add videos from a folder'}</h3>
+    ${music
+      ? hint('Put the music in a folder named after the platform, with a music (or soundtrack, or ost) folder inside, or in a music folder with a folder per platform. A file is named after its game, such as Sonic the Hedgehog.mp3, and is matched to your games by platform and title; a file named like the ROM matches it too. Only matched music is taken, one tune per game. Only mp3, ogg, m4a, wav and flac files are accepted.')
+      : hint('Put the videos in a folder named after the platform, with a videos (or snaps) folder inside for gameplay videos and a theme folder for theme videos, or in a videos folder with a folder per platform. They are matched to your games by platform and title; a file named like the ROM matches it too. Only matched videos are taken. Only mp4, m4v and webm files are accepted.')}
     <div id="art-add"></div>
     <label class="field" id="gv-source-row"><span>Folder to add from</span><select id="gv-source" class="select"></select></label>
     <fieldset id="gv-modes" style="display:grid;gap:6px;border:0;padding:0;margin:0"><legend><b>Choose one</b></legend>
-      <label class="policy-row"${info.can_manage ? '' : ' hidden'}><input type="radio" name="gv-mode" value="move" /> <span><b>Move.</b> Each matched video goes into the video folder and leaves this one. You keep one copy. What is left here was not moved.</span></label>
-      <label class="policy-row"><input type="radio" name="gv-mode" value="copy" /> <span><b>Copy.</b> Each matched video goes into the video folder and the original stays. This uses more space.</span></label>
+      <label class="policy-row"${info.can_manage ? '' : ' hidden'}><input type="radio" name="gv-mode" value="move" /> <span><b>Move.</b> Each matched ${music ? 'tune' : 'video'} goes into the video folder and leaves this one. You keep one copy. What is left here was not moved.</span></label>
+      <label class="policy-row"><input type="radio" name="gv-mode" value="copy" /> <span><b>Copy.</b> Each matched ${music ? 'tune' : 'video'} goes into the video folder and the original stays. This uses more space.</span></label>
     </fieldset>
     <details><summary>Options: the folder names do not say what the files are, or the file names are unusual</summary>
       <div style="display:grid;gap:10px;margin-top:8px">
-        <label class="field"><span>Everything in the folder is</span><select id="gv-kind" class="select"><option value="">Work it out from the folder names</option><option value="video">Videos</option><option value="theme">Theme videos</option></select></label>
+        <label class="field"><span>Everything in the folder is</span><select id="gv-kind" class="select"><option value="">Work it out from the folder names</option>${music ? '<option value="music">Game music</option>' : '<option value="video">Videos</option><option value="theme">Theme videos</option>'}</select></label>
         <label class="field"><span>for the platform (type to search)</span><input id="gv-plat" list="gv-plat-list" placeholder="Work it out from the folder names, or type e.g. PlayStation 3" autocomplete="off" spellcheck="false" /><datalist id="gv-plat-list"></datalist></label>
         <label class="field"><span>Where the game's name ends in the file name (optional; several endings can be separated with <b>|</b>)</span><input id="gv-cut" maxlength="200" autocomplete="off" spellcheck="false" /></label>
       </div></details>
-    <label class="policy-row"${info.can_manage ? '' : ' hidden'}><input type="checkbox" id="gv-replace" /> <span>Replace the videos games already have</span></label>
+    <label class="policy-row"${info.can_manage ? '' : ' hidden'}><input type="checkbox" id="gv-replace" /> <span>Replace the ${music ? 'music' : 'videos'} games already have</span></label>
     <div><button class="btn" id="gv-preview" type="button">Preview</button></div>
     <div id="gv-result" style="display:grid;gap:8px"></div>`;
   const res = $('#gv-result', host), sel = $('#gv-source', host), previewBtn = $('#gv-preview', host);
@@ -125,7 +129,7 @@ async function paintAdd(ctx, host, info, watch, again, select) {
     const v = $('#gv-plat', host).value.trim().toLowerCase();
     return ctx.api('/video-library/import', { method: 'POST', body: JSON.stringify({
       folder: sel.value, mode: mode(), replace: $('#gv-replace', host).checked, cut: $('#gv-cut', host).value, kind: $('#gv-kind', host).value,
-      platform: (platforms.find((p) => p.name.toLowerCase() === v || p.slug === v) || {}).slug || '', ...extra
+      platform: (platforms.find((p) => p.name.toLowerCase() === v || p.slug === v) || {}).slug || '', ...(music ? { only: 'music' } : {}), ...extra
     }) });
   };
   for (const el of host.querySelectorAll('input, select')) if (el.closest('#gv-result, #art-add') === null) el.addEventListener('input', () => { res.innerHTML = ''; });
@@ -135,19 +139,19 @@ async function paintAdd(ctx, host, info, watch, again, select) {
     previewBtn.disabled = true; res.innerHTML = spin('Looking through the folder…');
     try {
       const p = await ask({});
-      const total = (p.will.video || 0) + (p.will.theme || 0), move = p.mode === 'move';
+      const total = (p.will.video || 0) + (p.will.theme || 0) + (p.will.music || 0), move = p.mode === 'move';
       res.innerHTML = `${p.skipped_video_folders ? warn(`Video folders of game-sauce that were left out of this search: ${n(p.skipped_video_folders)}.`) : ''}${seenBlock(p)}
         <table class="art-table"><thead><tr><th></th><th>Found for your games</th><th>Will be added</th><th>Already there</th></tr></thead><tbody>
-          ${[['video', 'Videos'], ['theme', 'Theme videos']].filter(([k]) => p.matched[k] !== undefined).map(([k, l]) => `<tr><th>${l}</th><td>${n(p.matched[k])}</td><td><b>${n(p.will[k])}</b></td><td>${n(p.skipped[k])}</td></tr>`).join('')}</tbody></table>
-        ${p.unmatched_total ? `<details><summary>Videos that match none of your games and stay where they are: ${n(p.unmatched_total)}</summary><ul class="hint" style="margin:6px 0 0 1.1rem">${p.unmatched.map((u) => `<li translate="no">${esc(u.title)} <span class="note">(${esc(u.platform)})</span></li>`).join('')}</ul></details>` : ''}
-        ${p.unsupported_videos ? `<details open><summary>Videos in a format a browser cannot play, which stay where they are: ${n(p.unsupported_videos)}</summary><ul class="hint" style="margin:6px 0 0 1.1rem">${(p.unsupported_list || []).map((u) => `<li translate="no">${esc(u)}</li>`).join('')}</ul></details>` : ''}
+          ${(music ? [['music', 'Game music']] : [['video', 'Videos'], ['theme', 'Theme videos']]).filter(([k]) => p.matched[k] !== undefined).map(([k, l]) => `<tr><th>${l}</th><td>${n(p.matched[k])}</td><td><b>${n(p.will[k])}</b></td><td>${n(p.skipped[k])}</td></tr>`).join('')}</tbody></table>
+        ${p.unmatched_total ? `<details><summary>${music ? 'Music' : 'Videos'} that match none of your games and stay where they are: ${n(p.unmatched_total)}</summary><ul class="hint" style="margin:6px 0 0 1.1rem">${p.unmatched.map((u) => `<li translate="no">${esc(u.title)} <span class="note">(${esc(u.platform)})</span></li>`).join('')}</ul></details>` : ''}
+        ${p.unsupported_videos ? `<details open><summary>${music ? 'Music' : 'Videos'} in a format a browser cannot play, which stay where they are: ${n(p.unsupported_videos)}</summary><ul class="hint" style="margin:6px 0 0 1.1rem">${(p.unsupported_list || []).map((u) => `<li translate="no">${esc(u)}</li>`).join('')}</ul></details>` : ''}
         ${p.unknown_platforms.length ? hint(`Folders not recognised as a platform: ${p.unknown_platforms.map((u) => `${esc(u.name)} (${n(u.files)})`).join(', ')}`) : ''}
-        ${total ? hint(line(`Videos to add: ${n(total)} (${size(p.total_bytes)}).`, ...spaceLines(p))) : hint('There is nothing to add from this folder.')}
+        ${total ? hint(line(`${music ? 'Music' : 'Videos'} to add: ${n(total)} (${size(p.total_bytes)}).`, ...spaceLines(p))) : hint('There is nothing to add from this folder.')}
         ${p.fits ? '' : warn('There is not enough space, so this cannot start.')}
         ${p.not_removable ? warn(`Originals that game-sauce has no permission to remove, which will be copied and left: ${n(p.not_removable)}.`) : ''}
-        ${total && move ? `<label class="policy-row"><input type="checkbox" id="gv-ok-move" /> <span>Remove the matched videos (${n(total)}) from the source folder once each is saved.</span></label>` : ''}
+        ${total && move ? `<label class="policy-row"><input type="checkbox" id="gv-ok-move" /> <span>Remove the matched ${music ? 'music' : 'videos'} (${n(total)}) from the source folder once each is saved.</span></label>` : ''}
         ${total && p.replacing ? `<label class="policy-row"><input type="checkbox" id="gv-ok-replace" /> <span>Replace the videos these games already have (${n(p.replacing)}). Each old one in the video folder is removed after the new one is saved.</span></label>` : ''}
-        ${total ? `<div><button class="btn btn-primary" id="gv-apply" type="button">${move ? 'Move videos' : 'Copy videos'}</button></div>` : ''}`;
+        ${total ? `<div><button class="btn btn-primary" id="gv-apply" type="button">${move ? (music ? 'Move music' : 'Move videos') : (music ? 'Copy music' : 'Copy videos')}</button></div>` : ''}`;
       const apply = $('#gv-apply', res);
       if (!apply) return;
       const boxes = [...res.querySelectorAll('#gv-ok-move, #gv-ok-replace')];
@@ -165,18 +169,18 @@ async function paintAdd(ctx, host, info, watch, again, select) {
 
 /* ───────── following a run ───────── */
 
-function watcher(ctx, body, after) {
+function watcher(ctx, body, music, after) {
   return function watch(first) {
     const host = $('#gv-job', body);
     const show = (j) => {
       if (!host.isConnected) return;
       if (j.running) {
-        host.innerHTML = spin(j.busy ? 'Someone else is adding videos…' : `Adding videos… ${n(j.done)} of ${n(j.total)}`);
+        host.innerHTML = spin(j.busy ? 'Someone else is adding files…' : `Adding ${music ? 'music' : 'videos'}… ${n(j.done)} of ${n(j.total)}`);
         setTimeout(async () => { try { show(await ctx.api('/video-library/job')); } catch (err) { host.innerHTML = hint(esc(err.message)); } }, 1000);
         return;
       }
       host.innerHTML = `<div ${PANEL}>
-        <p style="margin:0">${line(`<b>${j.error ? 'Stopped.' : 'Done.'}</b>`, `Added to the video folder. Videos: ${n(j.added.video)}. Theme videos: ${n(j.added.theme)}.`, j.mode === 'move' ? `Originals removed: ${n(j.removed)}.` : '')}</p>
+        <p style="margin:0">${line(`<b>${j.error ? 'Stopped.' : 'Done.'}</b>`, music ? `Added to the video folder. Music: ${n(j.added.music)}.` : `Added to the video folder. Videos: ${n(j.added.video)}. Theme videos: ${n(j.added.theme)}.`, j.mode === 'move' ? `Originals removed: ${n(j.removed)}.` : '')}</p>
         ${j.error ? warn(esc(j.error)) : ''}
         ${j.left ? `${hint(`Saved to the video folder, but the original was left where it is: ${n(j.left)}.`)}<ul class="hint" style="margin:0 0 0 1.1rem">${j.left_list.map((f) => `<li><span translate="no">${esc(f.title)}</span>: <span>${esc(f.reason)}</span></li>`).join('')}</ul>` : ''}
         ${j.failed ? `${warn(`Could not be added, and their originals are where they were: ${n(j.failed)}.`)}<ul class="hint" style="margin:0 0 0 1.1rem">${j.failures.map((f) => `<li><span translate="no">${esc(f.title)}</span>: <span>${esc(f.reason)}</span></li>`).join('')}</ul>` : ''}

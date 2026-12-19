@@ -31,7 +31,8 @@ router.post('/folder', requireAdmin, handle((req) => {
 const importOptions = (req) => ({
   folder: folderFromLabel(String(req.body?.folder || '')), mode: String(req.body?.mode || ''), replace: req.body?.replace === true,
   cut: String(req.body?.cut || '').slice(0, 200), kind: String(req.body?.kind || ''), platform: String(req.body?.platform || '').slice(0, 60),
-  confirm_move: req.body?.confirm_move === true, confirm_replace: req.body?.confirm_replace === true
+  confirm_move: req.body?.confirm_move === true, confirm_replace: req.body?.confirm_replace === true,
+  only: req.body?.only === 'music' ? ['music'] : null   // Game Music brings in music and nothing else; Game Videos never brings in music
 });
 
 // body: { folder, mode: 'move' | 'copy', replace, cut, kind, platform, apply }. Without apply: what it would do.

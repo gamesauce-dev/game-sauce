@@ -89,7 +89,8 @@ function carryVideos() {
       VALUES (@platform, @key, @path, @bytes, @source, @fetched_at, @tried_at)
       ON CONFLICT(platform, title_key) DO UPDATE SET path = excluded.path, bytes = excluded.bytes, source = excluded.source,
         fetched_at = excluded.fetched_at, tried_at = excluded.tried_at WHERE game_videos.path IS NULL`),
-    theme_videos: db.prepare('INSERT OR IGNORE INTO theme_videos (platform, title_key, path, bytes) VALUES (@platform, @key, @path, @bytes)')
+    theme_videos: db.prepare('INSERT OR IGNORE INTO theme_videos (platform, title_key, path, bytes) VALUES (@platform, @key, @path, @bytes)'),
+    game_music: db.prepare('INSERT OR IGNORE INTO game_music (platform, title_key, path, bytes) VALUES (@platform, @key, @path, @bytes)')
   };
   let carried = 0;
   for (const [table, insert] of Object.entries(copy)) {

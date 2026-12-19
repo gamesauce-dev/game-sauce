@@ -36,6 +36,8 @@ const ALLOW = [
   ['POST', /^\/roms\/\d+\/favorite$/],
   // watching a ROM Library game's video (never fetching one, and not videos of anyone's Physical or Digital games)
   ['GET', /^\/videos\/(file|status)$/, (query) => query.kind === 'rom'],
+  // a Library game's music, the same way
+  ['GET', /^\/music\/file$/, (query) => query.kind === 'rom'],
   ['GET', /^\/messages\/(summary|notices)$/], ['POST', /^\/messages\/notices\/\d+\/read$/], ['DELETE', /^\/messages\/notices\/\d+$/]
 ];
 

@@ -19,8 +19,8 @@ import { freeOn, roomFor, outOfRoom } from './space.js';
 
 export const NOTE_NAME = 'GAME-SAUCE VIDEOS - DO NOT DELETE.txt';
 export const LOW_SPACE_BYTES = 5 * 1024 ** 3;
-export const KINDS = { video: 'gameplay', theme: 'theme' };
-const TABLES = { video: 'game_videos', theme: 'theme_videos' };
+export const KINDS = { video: 'gameplay', theme: 'theme', music: 'music' };
+const TABLES = { video: 'game_videos', theme: 'theme_videos', music: 'game_music' };
 
 const bad = (message, status = 400) => Object.assign(new Error(message), { status });
 const metaGet = (k) => db.prepare('SELECT value FROM meta WHERE key = ?').get(k)?.value || '';
@@ -47,7 +47,8 @@ export const fileThere = (p) => { try { return Boolean(p) && fs.statSync(p).isFi
 export function videoRows() {
   return [
     ...db.prepare("SELECT 'video' AS kind, platform, title_key, path, bytes, source FROM game_videos WHERE path IS NOT NULL").all(),
-    ...db.prepare("SELECT 'theme' AS kind, platform, title_key, path, bytes, 'folder' AS source FROM theme_videos").all()
+    ...db.prepare("SELECT 'theme' AS kind, platform, title_key, path, bytes, 'folder' AS source FROM theme_videos").all(),
+    ...db.prepare("SELECT 'music' AS kind, platform, title_key, path, bytes, 'folder' AS source FROM game_music").all()
   ];
 }
 

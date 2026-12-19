@@ -7,6 +7,7 @@ import path from 'node:path';
 import db from '../db.js';
 import { scanArtFolder, planVideos, clearScanCache } from './artimport.js';
 import { setThemeVideo } from './themevideos.js';
+import { setGameMusic } from './gamemusic.js';
 import {
   addVideoFile, removeReplaced, inUse, videoRows, videoRoot, resolveVideoPath, isInside, isStored, fileThere, requireFolder, requireNotMigrating
 } from './videostore.js';
@@ -17,7 +18,7 @@ const MODES = ['move', 'copy'];
 
 /* ───────── the job ───────── */
 
-const blank = () => ({ running: false, what: null, mode: null, total: 0, done: 0, added: { video: 0, theme: 0 }, removed: 0, left: 0, left_list: [], failed: 0, failures: [], skipped: 0, unmatched: 0, unsupported: 0, error: null, started_by: null, finished_at: null });
+const blank = () => ({ running: false, what: null, mode: null, total: 0, done: 0, added: { video: 0, theme: 0, music: 0 }, removed: 0, left: 0, left_list: [], failed: 0, failures: [], skipped: 0, unmatched: 0, unsupported: 0, error: null, started_by: null, finished_at: null });
 let job = blank();
 export const videoJobRunning = () => job.running;
 /** What a person may see of the run: their own, or any for an admin (it names games and files). Anyone else only learns that one is going. */
@@ -94,10 +95,10 @@ function checkAsk(user, { mode, replace }) {
   return admin;
 }
 
-async function planImport(userId, { folder, replace = false, cut = '', kind = '', platform = '', admin = false }, { fresh = false } = {}) {
-  const force = ['video', 'theme'].includes(kind) ? { kind, platform: String(platform || '') } : null;
+async function planImport(userId, { folder, replace = false, cut = '', kind = '', platform = '', admin = false, only = null }, { fresh = false } = {}) {
+  const force = ['video', 'theme', 'music'].includes(kind) ? { kind, platform: String(platform || '') } : null;
   const scan = await scanArtFolder(folder, { fresh, force });
-  const plan = planVideos(userId, scan, { replace, cut, admin }, true);
+  const plan = planVideos(userId, scan, { replace, cut, admin, only }, true);
   plan.items = plan.items.filter((b) => !isInside(b.entry.file, videoRoot()));   // what is in the video folder is game-sauce's already
   return { scan, plan };
 }
@@ -120,10 +121,12 @@ export async function previewVideoImport(user, opts) {
 
 function recordImported(b, rel, bytes) {
   if (b.kind === 'theme') { setThemeVideo(b.slug, b.key, rel, bytes); return; }
+  if (b.kind === 'music') { setGameMusic(b.slug, b.key, rel, bytes); return; }
   db.prepare("INSERT INTO game_videos (platform, title_key, path, bytes, source, fetched_at, tried_at) VALUES (?, ?, ?, ?, 'folder', datetime('now'), datetime('now')) ON CONFLICT(platform, title_key) DO UPDATE SET path = excluded.path, bytes = excluded.bytes, source = 'folder', fetched_at = datetime('now'), tried_at = datetime('now')")
     .run(b.slug, b.key, rel, bytes);
 }
-const storedFor = (kind, slug, key) => db.prepare(`SELECT path FROM ${kind === 'theme' ? 'theme_videos' : 'game_videos'} WHERE platform = ? AND title_key = ?`).get(slug, key)?.path || null;
+const TABLE_OF = { video: 'game_videos', theme: 'theme_videos', music: 'game_music' };
+const storedFor = (kind, slug, key) => db.prepare(`SELECT path FROM ${TABLE_OF[kind]} WHERE platform = ? AND title_key = ?`).get(slug, key)?.path || null;
 
 /** A real mp4 or webm by its first bytes: its ending, or null. */
 function videoExt(file) {
@@ -137,18 +140,35 @@ function videoExt(file) {
   } finally { fs.closeSync(fd); }
 }
 
+/** A real mp3, ogg, m4a, wav or flac by its first bytes: its ending, or null. */
+function audioExt(file) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const head = Buffer.alloc(16);
+    const n = fs.readSync(fd, head, 0, 16, 0);
+    if (n >= 3 && head.toString('latin1', 0, 3) === 'ID3') return 'mp3';
+    if (n >= 2 && head[0] === 0xff && (head[1] & 0xe0) === 0xe0) return path.extname(file).toLowerCase() === '.mp3' ? 'mp3' : null;   // a bare frame: only when it is called mp3
+    if (n >= 4 && head.toString('latin1', 0, 4) === 'OggS') return 'ogg';
+    if (n >= 4 && head.toString('latin1', 0, 4) === 'fLaC') return 'flac';
+    if (n >= 12 && head.toString('latin1', 0, 4) === 'RIFF' && head.toString('latin1', 8, 12) === 'WAVE') return 'wav';
+    if (n >= 12 && head.toString('latin1', 4, 8) === 'ftyp') return 'm4a';
+    return null;
+  } finally { fs.closeSync(fd); }
+}
+
 async function importOne(b, move, j, planned) {
-  const ext = videoExt(b.entry.file);
-  if (!ext) throw new Error('not an mp4 or webm video (convert it first)');
+  const music = b.kind === 'music';
+  const ext = music ? audioExt(b.entry.file) : videoExt(b.entry.file);
+  if (!ext) throw new Error(music ? 'not an mp3, ogg, m4a, wav or flac file (convert it first)' : 'not an mp4 or webm video (convert it first)');
   // One may have arrived since the plan was made: looked for before the copy, and again at the moment of saving (copying takes time).
   const taken = () => { const cur = storedFor(b.kind, b.slug, b.key); return !b.replacing && Boolean(cur) && fileThere(resolveVideoPath(cur)); };
-  if (taken()) throw new Error('this game has a video already');
+  if (taken()) throw new Error(music ? 'this game has music already' : 'this game has a video already');
   let old = null;
   const out = await addVideoFile({
     source: path.resolve(b.entry.file), platform: b.slug, kind: b.kind, key: b.key, ext, move, planned,
     record: (rel, bytes) => {   // nothing waits between this look and the save
       old = storedFor(b.kind, b.slug, b.key);
-      if (old !== rel && taken()) throw new Error('this game has a video already');
+      if (old !== rel && taken()) throw new Error(music ? 'this game has music already' : 'this game has a video already');
       recordImported(b, rel, bytes);
     },
     keepSource: () => Boolean(inUse(path.resolve(b.entry.file)))
@@ -193,7 +213,7 @@ export function previewAdopt(group, mode) {
 }
 
 async function adoptOne(r, move, j, planned) {
-  const table = r.kind === 'theme' ? 'theme_videos' : 'game_videos';
+  const table = TABLE_OF[r.kind];
   const ext = videoExt(r.path);
   if (!ext) throw new Error('not an mp4 or webm video (convert it first)');
   const out = await addVideoFile({

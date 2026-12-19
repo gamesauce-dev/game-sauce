@@ -914,3 +914,10 @@ if (!db.prepare("SELECT 1 FROM meta WHERE key = 'switch_generation_8'").get()) {
   db.prepare("UPDATE platforms SET generation = 8 WHERE slug = 'switch' AND generation = 9").run();
   db.prepare("INSERT INTO meta (key, value) VALUES ('switch_generation_8', '1')").run();
 }
+
+/* ── v83: game music (src/lib/gamemusic.js): one tune per platform and title, brought into the video folder by Game Music (src/lib/videoimport.js). A tile plays it after a rest. ── */
+db.exec(`CREATE TABLE IF NOT EXISTS game_music (
+  platform TEXT NOT NULL, title_key TEXT NOT NULL, path TEXT NOT NULL, bytes INTEGER,
+  PRIMARY KEY (platform, title_key)
+)`);
+db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '83') ON CONFLICT(key) DO UPDATE SET value = '83'").run();
