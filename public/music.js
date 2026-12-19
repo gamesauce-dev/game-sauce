@@ -5,6 +5,8 @@
 //    stops (muted, paused, window closed) the music fades back in. The same goes while a game is being played in the browser.
 //  * A speaker button with a volume slider sits along the top (in the Modern bar, or at the top of Classic's sidebar). Volume and mute are remembered on this device.
 // Nothing is downloaded until a tile has been rested on: music is fetched by the audio element itself.
+// On iPhone and iPad, tell the system this is background-style sound ("ambient"): it mixes with other apps, follows the ring/silent switch and does not take over the phone's audio (Now Playing) from them.
+try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* an older browser: nothing to set */ }
 const REST_MS = 2000, FADE_MS = 1200, TICK_MS = 50, WATCH_MS = 300;
 const VOL_KEY = 'gamesauce_music_volume', MUTE_KEY = 'gamesauce_music_muted';
 const TILE = '.card[data-rom], .card[data-ph-id], .card[data-dg-app], [data-mus]';
@@ -19,6 +21,7 @@ const level = () => (muted ? 0 : volume);
 const voices = new Set();   // { audio, gain, target, discard }
 let current = null;         // { key, voice }: the music that belongs to the selected game
 let ticker = 0;
+let away = false;           // the page is hidden (another app, the lock screen, a closed tab): no sound, and a phone's browser keeps looping audio on otherwise
 
 function srcFor(key) {
   const [kind, a, b] = String(key).split(':');
@@ -30,7 +33,7 @@ function tick() {
     if (v.gain < v.target) v.gain = Math.min(v.target, v.gain + step);
     else if (v.gain > v.target) v.gain = Math.max(v.target, v.gain - step);
     v.audio.volume = Math.min(1, Math.max(0, v.gain * level()));
-    if (v.target > 0 && v.audio.paused && !v.failed) v.audio.play().catch(() => {});
+    if (v.target > 0 && v.audio.paused && !v.failed && !away) v.audio.play().catch(() => {});
     if (v.target === 0 && v.gain === 0) {
       v.audio.pause();
       if (v.discard) { voices.delete(v); v.audio.removeAttribute('src'); v.audio.load(); }
@@ -38,6 +41,18 @@ function tick() {
   }
   if (!voices.size) { clearInterval(ticker); ticker = 0; }
 }
+/** Silence everything at once when the page goes out of sight; a timer-driven fade would not finish in the background. Coming back, the selected game's music resumes. */
+function goAway() {
+  away = true;
+  for (const v of [...voices]) {
+    v.audio.pause();
+    if (v.discard) { voices.delete(v); v.audio.removeAttribute('src'); v.audio.load(); }
+  }
+}
+function comeBack() { away = false; if (voices.size) runTicker(); }
+document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? goAway() : comeBack()));
+window.addEventListener('pagehide', goAway);
+window.addEventListener('pageshow', () => { if (document.visibilityState === 'visible') comeBack(); });
 const runTicker = () => { if (!ticker) ticker = setInterval(tick, TICK_MS); };
 
 function begin(key) {
@@ -46,7 +61,7 @@ function begin(key) {
   const voice = { audio, gain: 0, target: 1, discard: false, failed: false };
   // A browser may refuse sound before the person has touched the page, and a file may have gone: either way this voice is dropped quietly.
   audio.addEventListener('error', () => { voice.failed = true; voices.delete(voice); if (current?.voice === voice) current = null; });
-  audio.play().catch((err) => { if (err?.name === 'NotAllowedError' || err?.name === 'NotSupportedError') { voice.failed = true; voices.delete(voice); if (current?.voice === voice) current = null; } });
+  if (!away) audio.play().catch((err) => { if (err?.name === 'NotAllowedError' || err?.name === 'NotSupportedError') { voice.failed = true; voices.delete(voice); if (current?.voice === voice) current = null; } });
   voices.add(voice); runTicker();
   return voice;
 }
