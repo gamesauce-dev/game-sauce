@@ -212,6 +212,16 @@ test('Find ScreenScraper ids: the list of systems with numbers and names, and ea
     const img = await fetch(`${base}/api/metadata/screenscraper/system-logo/6`, { headers: { Authorization: 'Bearer ' + tok.admin } });
     assert.equal(img.status, 200); assert.match(img.headers.get('content-type'), /png/); assert.deepEqual(Buffer.from(await img.arrayBuffer()), logoPng);
     assert.equal((await call('/api/metadata/screenscraper/system-logo/1')).status, 404, 'a system with no logo picture');
+    // after a number is corrected: the old logo goes and the new number's logo comes
+    db.prepare("UPDATE platforms SET screenscraper_id = 6 WHERE slug = 'nes'").run();
+    db.prepare("INSERT INTO platform_logos (slug, data, type, updated) VALUES ('nes', ?, 'image/png', 1) ON CONFLICT(slug) DO UPDATE SET data = excluded.data, type = excluded.type").run(makePng(5, 5));
+    assert.equal((await call('/api/art/platform-logos/refresh', { method: 'POST', as: 'ann', body: { slug: 'nes' } })).status, 403, 'admins only');
+    const fresh = (await call('/api/art/platform-logos/refresh', { method: 'POST', body: { slug: 'nes' } })).body;
+    assert.deepEqual([fresh.cleared, fresh.got], [true, true]); assert.deepEqual(db.prepare("SELECT data FROM platform_logos WHERE slug = 'nes'").get().data, logoPng, 'the new number\'s logo');
+    db.prepare("UPDATE platforms SET screenscraper_id = 1 WHERE slug = 'nes'").run();
+    const none = (await call('/api/art/platform-logos/refresh', { method: 'POST', body: { slug: 'nes' } })).body;
+    assert.deepEqual([none.cleared, none.got], [true, false]); assert.ok(!db.prepare("SELECT 1 FROM platform_logos WHERE slug = 'nes'").get(), 'a number with no logo leaves none, not the wrong one');
+    assert.equal((await call('/api/art/platform-logos/refresh', { method: 'POST', body: { slug: 'nope' } })).status, 404);
   } finally {
     for (const [k, v] of Object.entries({ SS_API_BASE: keep.b, SS_MIN_INTERVAL_MS: keep.i, SS_DEV_ID: keep.SS_DEV_ID, SS_DEV_PASSWORD: keep.SS_DEV_PASSWORD, SS_USER: keep.SS_USER, SS_PASSWORD: keep.SS_PASSWORD })) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     await new Promise((r) => fake.close(r));

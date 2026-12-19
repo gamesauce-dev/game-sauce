@@ -3,7 +3,8 @@ import express from 'express';
 import { requireAdmin } from './auth.js';
 import db from '../db.js';
 import { folderState, memberFolderState, folderFromLabel, setArtFolders, previewArtImport, startArtImport, artJobStatus, scanArtFolder, getArtFolders } from '../lib/artimport.js';
-import { importPlatformLogos, fetchPlatformArt } from '../lib/platformart.js';
+import { importPlatformLogos, fetchPlatformArt, refreshPlatformLogo } from '../lib/platformart.js';
+import { screenscraper } from '../lib/providers.js';
 import { fillJob, startFill, stopFill } from '../lib/assets.js';
 import { cleanSplit } from '../lib/wrapcut.js';
 import { artSharing, setArtSharing } from '../lib/physical.js';
@@ -78,6 +79,16 @@ router.post('/platform-logos/import', requireAdmin, (req, res) => {
   const r = importPlatformLogos(folder, { replace: Boolean(req.body?.replace) });
   req.auditDetail = { folder, saved: r.saved.length, families: r.families.length, unmatched: r.unmatched.length };
   res.json(r);
+});
+// Clear one platform's logo and fetch the one ScreenScraper holds for its (corrected) number.
+router.post('/platform-logos/refresh', requireAdmin, async (req, res, next) => {
+  try {
+    if (!screenscraper.enabled) return res.status(400).json({ error: 'ScreenScraper is not set up (Settings > Metadata providers).' });
+    const r = await refreshPlatformLogo(req.body?.slug);
+    if (!r) return res.status(404).json({ error: 'Unknown platform' });
+    req.auditDetail = { platform: String(req.body.slug).toLowerCase(), got: r.got };
+    res.json(r);
+  } catch (err) { next(err); }
 });
 router.post('/platform-logos/fetch', requireAdmin, async (req, res, next) => {
   try { const r = await fetchPlatformArt({ replace: Boolean(req.body?.replace) }); req.auditDetail = { got: r.got.length, none: r.none.length, failed: Object.keys(r.failed).length }; res.json(r); } catch (err) { next(err); }

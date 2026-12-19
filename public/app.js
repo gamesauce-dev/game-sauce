@@ -3550,8 +3550,15 @@ async function openSsIds() {
   const mine = (p) => (p.logo_v ? `<img class="ssid-logo" loading="lazy" src="/api/platforms/${encodeURIComponent(p.slug)}/logo?v=${p.logo_v}" alt="" />` : '<span class="ssid-none">no logo</span>');
   const optionsFor = (pick) => `<option value="">${esc(t('Choose a platform…'))}</option>` + items.map((p) => `<option value="${esc(p.slug)}"${p.slug === pick ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
   const save = async (slug, id) => {
-    try { await api(`/platforms/${encodeURIComponent(slug)}`, { method: 'PATCH', body: JSON.stringify({ screenscraper_id: id }) }); toast(`${slug}: ${t('ScreenScraper number set to {n}', { n: id })}`); loadPlatformAdmin?.(); loadPlatforms?.(); openSsIds(); }
-    catch (err) { toast(err.message, true); }
+    try {
+      await api(`/platforms/${encodeURIComponent(slug)}`, { method: 'PATCH', body: JSON.stringify({ screenscraper_id: id }) });
+      let msg = `${slug}: ${t('ScreenScraper number set to {n}', { n: id })}`;
+      if ($('#ssid-logo')?.checked) {   // the logo it has was fetched for the old number: clear it and fetch the new one
+        const r = await api('/art/platform-logos/refresh', { method: 'POST', body: JSON.stringify({ slug }) }).catch((err) => ({ got: false, why: err.message }));
+        msg += r.got ? ` ${t('The logo was replaced.')}` : ` ${t('The old logo was cleared. No new logo: {why}', { why: r.why || '' })}`;
+      }
+      toast(msg); loadPlatformAdmin?.(); loadPlatforms?.(); openSsIds();
+    } catch (err) { toast(err.message, true); }
   };
   // Under a row that looks wrong: the ScreenScraper system whose name reads like the platform's, with its logo, and a button to use its number.
   const fixLine = (p) => {
@@ -3567,6 +3574,7 @@ async function openSsIds() {
       <span class="ssid-name">${s ? esc(s.name) : esc(t('not on ScreenScraper\'s list'))}${ok ? '' : ` <span class="pill warn">${esc(t('looks different'))}</span>`}</span>${ok ? '' : fixLine(p)}</div>`;
   }).join('');
   box.innerHTML = `<div class="ssid-head"><b>${esc(t('Your platforms and the logo their number gives'))}</b> <button type="button" class="btn btn-sm btn-ghost" id="ssid-close">${esc(t('Close'))}</button></div>
+    <label class="policy-row" style="margin:4px 0"><input type="checkbox" id="ssid-logo" checked /> <span>${esc(t('When I fix or use a number, also clear the platform\'s logo and fetch the one ScreenScraper has for the new number'))}</span></label>
     <p class="hint" style="margin:4px 0 8px">${esc(t('On each row: your logo, then ScreenScraper\'s logo and name for the number saved on the platform. Rows that look different are the ones to check.'))}</p>
     <div class="ssid-list">${rows || `<p class="hint">${esc(t('No platform has a ScreenScraper number yet.'))}</p>`}</div>
     <div class="ssid-head" style="margin-top:14px"><b>${esc(t('Find a number'))}</b></div>

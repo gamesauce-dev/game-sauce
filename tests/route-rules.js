@@ -297,6 +297,7 @@ export const ROUTES = {
     'POST /video-library/migration/keep-old',
     'POST /art/platform-logos/import',
     'POST /art/platform-logos/fetch',
+    'POST /art/platform-logos/refresh',
     'POST /art/fill-job',
     'DELETE /art/fill-job',
     'POST /messages/notices',

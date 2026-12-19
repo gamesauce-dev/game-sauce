@@ -144,3 +144,19 @@ export async function systemLogoImage(id) {
   const img = { buf, type: kind.type }; logoKept.set(sys.id, img);
   return img;
 }
+
+/**
+ * After a platform's ScreenScraper number is corrected: clear the logo it has (it was fetched for the old number) and fetch the one the new number gives.
+ * Returns { cleared, got, why }. Nothing is kept from the old logo, so a number with no logo picture leaves the platform with none rather than the wrong one.
+ */
+export async function refreshPlatformLogo(slug) {
+  const p = db.prepare('SELECT slug, screenscraper_id FROM platforms WHERE slug = ?').get(String(slug || '').toLowerCase());
+  if (!p) return null;
+  db.prepare('DELETE FROM platform_logos WHERE slug = ?').run(p.slug);
+  if (p.screenscraper_id == null) return { cleared: true, got: false, why: 'The platform has no ScreenScraper number.' };
+  let img;
+  try { img = await systemLogoImage(p.screenscraper_id); } catch (err) { return { cleared: true, got: false, why: String(err.message || err).slice(0, 160) }; }
+  if (!img) return { cleared: true, got: false, why: 'ScreenScraper has no logo picture for that number.' };
+  const r = setPlatformLogo(p.slug, img.buf, { replace: true });
+  return { cleared: true, got: r === 'saved', why: r === 'saved' ? null : 'That picture could not be kept.' };
+}
