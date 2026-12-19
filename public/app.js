@@ -3530,18 +3530,41 @@ async function openSsIds() {
   const STOP = new Set(['the', 'and', 'of', 'system', 'console', 'sega', 'nintendo', 'sony', 'microsoft', 'atari', 'computer']);
   const words = (x) => String(x || '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w));
   const alike = (a, b) => { const wb = new Set(words(b)); return words(a).some((w) => wb.has(w) || [...wb].some((x) => x.length > 3 && w.length > 3 && (x.includes(w) || w.includes(x)))); };
+  // How alike two console names are, 0 to 1: Roman numerals read as numbers, a name with no number taken as number 1, and different numbers never alike.
+  const ROMAN = { i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6' };
+  const keyWords = (x) => { let w = String(x || '').toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^a-z0-9]+/).filter((v) => v && !STOP.has(v)).map((v) => ROMAN[v] || v); return w; };
+  const likeness = (a, b) => {
+    let wa = keyWords(a), wb = keyWords(b); if (!wa.length || !wb.length) return 0;
+    const nums = (w) => w.filter((v) => /^\d+$/.test(v)).join(',');
+    let na = nums(wa), nb = nums(wb); if (!na) na = '1'; if (!nb) nb = '1';
+    if (na !== nb) return 0;
+    const A = new Set(wa.filter((v) => !/^\d+$/.test(v))), B = new Set(wb.filter((v) => !/^\d+$/.test(v)));
+    if (!A.size && !B.size) return 1;   // only numbers left ("Nintendo 64" with the brand dropped), and they are the same
+    const common = [...A].filter((v) => B.has(v)).length;
+    return common ? common / new Set([...A, ...B]).size : 0;
+  };
+  /** ScreenScraper's systems that read like this name, best first (a short or alternative name counts too). */
+  const guess = (name, short) => systems.map((x) => ({ x, sc: Math.max(likeness(name, x.name), likeness(short || '', x.short || ''), likeness(name, x.short || '')) })).filter((g) => g.sc >= 0.5).sort((a, b) => b.sc - a.sc || a.x.id - b.x.id);
+  const bestSlug = (sysName) => { let top = null; for (const p of items) { const sc = Math.max(likeness(p.name, sysName), likeness(p.short_name || '', sysName)); if (sc >= 0.5 && (!top || sc > top.sc)) top = { p, sc }; } return top?.p.slug || ''; };
   const logo = (id) => (byId.get(id)?.has_logo ? `<img class="ssid-logo" loading="lazy" src="/api/metadata/screenscraper/system-logo/${id}" alt="" />` : '<span class="ssid-none">no logo</span>');
   const mine = (p) => (p.logo_v ? `<img class="ssid-logo" loading="lazy" src="/api/platforms/${encodeURIComponent(p.slug)}/logo?v=${p.logo_v}" alt="" />` : '<span class="ssid-none">no logo</span>');
-  const options = items.map((p) => `<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join('');
+  const optionsFor = (pick) => `<option value="">${esc(t('Choose a platform…'))}</option>` + items.map((p) => `<option value="${esc(p.slug)}"${p.slug === pick ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
   const save = async (slug, id) => {
     try { await api(`/platforms/${encodeURIComponent(slug)}`, { method: 'PATCH', body: JSON.stringify({ screenscraper_id: id }) }); toast(`${slug}: ${t('ScreenScraper number set to {n}', { n: id })}`); loadPlatformAdmin?.(); loadPlatforms?.(); openSsIds(); }
     catch (err) { toast(err.message, true); }
+  };
+  // Under a row that looks wrong: the ScreenScraper system whose name reads like the platform's, with its logo, and a button to use its number.
+  const fixLine = (p) => {
+    const g = guess(p.name, p.short_name).filter((x) => x.x.id !== Number(p.screenscraper_id))[0];
+    return g
+      ? `<span class="ssid-fix"><span class="note">${esc(t('Likely:'))}</span> <span class="ssid-theirs">${logo(g.x.id)}</span> <b>${g.x.id}</b> ${esc(g.x.name)} <button type="button" class="btn btn-sm btn-primary" data-ssid-fix="${esc(p.slug)}" data-ssid-id="${g.x.id}">${esc(t('Fix: use {n}', { n: g.x.id }))}</button></span>`
+      : `<span class="ssid-fix"><span class="note">${esc(t('No obvious match.'))}</span> <button type="button" class="btn btn-sm" data-ssid-search="${esc(p.name)}">${esc(t('Search for it'))}</button></span>`;
   };
   const rows = items.filter((p) => p.screenscraper_id != null).map((p) => {
     const s = byId.get(Number(p.screenscraper_id)), ok = s && (alike(p.name, s.name) || alike(p.name, s.short));
     return `<div class="ssid-row${ok ? '' : ' is-off'}"><span class="ssid-mine">${mine(p)}</span><span class="ssid-name"><b>${esc(p.name)}</b> <span class="note">${esc(p.slug)}</span></span>
       <span class="ssid-id">${Number(p.screenscraper_id)}</span><span class="ssid-theirs">${logo(Number(p.screenscraper_id))}</span>
-      <span class="ssid-name">${s ? esc(s.name) : esc(t('not on ScreenScraper\'s list'))}${ok ? '' : ` <span class="pill warn">${esc(t('looks different'))}</span>`}</span></div>`;
+      <span class="ssid-name">${s ? esc(s.name) : esc(t('not on ScreenScraper\'s list'))}${ok ? '' : ` <span class="pill warn">${esc(t('looks different'))}</span>`}</span>${ok ? '' : fixLine(p)}</div>`;
   }).join('');
   box.innerHTML = `<div class="ssid-head"><b>${esc(t('Your platforms and the logo their number gives'))}</b> <button type="button" class="btn btn-sm btn-ghost" id="ssid-close">${esc(t('Close'))}</button></div>
     <p class="hint" style="margin:4px 0 8px">${esc(t('On each row: your logo, then ScreenScraper\'s logo and name for the number saved on the platform. Rows that look different are the ones to check.'))}</p>
@@ -3550,15 +3573,19 @@ async function openSsIds() {
     <input id="ssid-q" class="search" type="search" placeholder="${esc(t('Type a system name or number, for example Capcom or 6'))}" style="width:100%;max-width:420px" />
     <div id="ssid-found" class="ssid-list" style="margin-top:8px"></div>`;
   $('#ssid-close').onclick = () => box.classList.add('hidden');
+  box.querySelector('.ssid-list').onclick = (e) => {
+    const f = e.target.closest('[data-ssid-fix]'); if (f) return save(f.dataset.ssidFix, Number(f.dataset.ssidId));
+    const q = e.target.closest('[data-ssid-search]'); if (q) { const inp = $('#ssid-q'); inp.value = q.dataset.ssidSearch; paint(); inp.scrollIntoView({ block: 'center' }); inp.focus(); }
+  };
   const found = $('#ssid-found');
   const paint = () => {
     const q = $('#ssid-q').value.trim().toLowerCase();
     const hits = !q ? [] : systems.filter((s) => String(s.id) === q || s.name.toLowerCase().includes(q) || (s.short || '').toLowerCase().includes(q)).slice(0, 30);
     found.innerHTML = !q ? `<p class="hint">${esc(t('Type to search ScreenScraper\'s systems.'))}</p>` : hits.length ? hits.map((s) => `<div class="ssid-row"><span class="ssid-theirs">${logo(s.id)}</span><span class="ssid-id">${s.id}</span><span class="ssid-name">${esc(s.name)}</span>
-        <span class="ssid-use"><select class="select" aria-label="${esc(t('Platform to use it for'))}">${options}</select> <button type="button" class="btn btn-sm" data-ssid-use="${s.id}">${esc(t('Use'))}</button></span></div>`).join('') : `<p class="hint">${esc(t('Nothing matches.'))}</p>`;
+        <span class="ssid-use"><select class="select" aria-label="${esc(t('Platform to use it for'))}">${optionsFor(bestSlug(s.name))}</select> <button type="button" class="btn btn-sm" data-ssid-use="${s.id}">${esc(t('Use'))}</button></span></div>`).join('') : `<p class="hint">${esc(t('Nothing matches.'))}</p>`;
   };
   $('#ssid-q').oninput = paint; paint();
-  found.onclick = (e) => { const b = e.target.closest('[data-ssid-use]'); if (!b) return; const slug = b.parentElement.querySelector('select').value; save(slug, Number(b.dataset.ssidUse)); };
+  found.onclick = (e) => { const b = e.target.closest('[data-ssid-use]'); if (!b) return; const slug = b.parentElement.querySelector('select').value; if (!slug) return toast(t('Choose a platform first.'), true); save(slug, Number(b.dataset.ssidUse)); };
 }
 $('#find-ss-ids')?.addEventListener('click', openSsIds);
 

@@ -218,6 +218,7 @@ test('Find ScreenScraper ids: the list of systems with numbers and names, and ea
   }
   const html = read('public/index.html'), app = read('public/app.js');
   assert.ok(html.includes('id="find-ss-ids"') && html.includes('id="ssid-panel"')); assert.match(app, /async function openSsIds\(\)/);
+  assert.match(app, /data-ssid-fix=/, 'a looks-different row has a Fix button'); assert.match(app, /Choose a platform first\./, 'Use needs a platform chosen'); assert.match(app, /optionsFor\(bestSlug\(s\.name\)\)/, 'the platform is pre-selected by name');
 });
 
 test('Game logos, marquees and backgrounds: the importer reads them for Library games, they come back on the list as logo_url, marquee_url and backdrop_url, and Find assets asks for them', async () => {
