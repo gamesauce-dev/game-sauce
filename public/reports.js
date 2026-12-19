@@ -22,7 +22,7 @@ function draw() {
   const years = (data.years || []).map((y) => ({ label: y.label, count: y.count })).sort((a, b) => Number(a.label) - Number(b.label)).slice(-40);
   const card = (id, title, kind) => rankedCard({ id, title: t(title), rows: rows(kind), all: open.has(id), more: t('tap to show all'), less: t('show top 5'), empty: t('Nothing to show yet.') });
   root.innerHTML = `
-    <div class="rp-tiles">${tile('Games in all', T.all)}${tile('Platforms', T.platforms)}${tile('With a cover', T.with_cover)}${tile('Complete (cover and description)', T.complete)}</div>
+    <div class="rp-tiles">${tile('Games in all lists', T.all)}${tile('Platforms (ROM, Physical and Digital)', T.platforms)}${tile('With a cover', T.with_cover)}${tile('Complete (cover and description)', T.complete)}</div>
     <div class="rp-grid">
       ${donutCard({ title: t('Collection split'), parts: [{ label: t('ROM library'), value: T.roms }, { label: t('Physical shelves'), value: T.physical }, { label: t('Digital'), value: T.digital }], centre: T.all, unit: t('games') })}
       ${card('platforms', 'Games by platform', 'platforms')}

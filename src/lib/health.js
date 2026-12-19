@@ -99,7 +99,7 @@ export function collectHealth() {
     checks.push({
       id: 'covers', label: 'Cover pictures', status: dead ? 'warn' : 'ok', fixable: dead > 0 ? 'covers' : undefined,
       detail: dead
-        ? `${dead.toLocaleString()} game${dead === 1 ? ' has' : 's have'} a cover recorded but the picture file is missing, so the tile shows empty. Repair marks them as having no cover; Fetch missing covers then downloads them again.`
+        ? `${dead.toLocaleString()} game${dead === 1 ? ' has' : 's have'} a cover recorded but the picture file is missing, so the tile shows empty. Repair marks them as having no cover; Fetch metadata with the No cover filter on then downloads them again.`
         : `All ${rows.length.toLocaleString()} recorded covers are on disk.`
     });
   } catch (err) {

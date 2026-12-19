@@ -89,9 +89,8 @@ function notRemovable(files) {
 function checkAsk(user, { mode, replace }) {
   if (!MODES.includes(mode)) throw bad('Choose Move or Copy.');
   const admin = user.role === 'admin';
-  // Move takes files out of the server's folders and Replace removes a video everyone sees: both are an admin's.
-  if (!admin && mode === 'move') throw bad('Only an admin can move videos. Choose Copy.', 403);
-  if (!admin && replace) throw bad('Only an admin can replace a video.', 403);
+  // Videos and music are seen and heard by everyone, so bringing them in (and Move and Replace) is an admin's. The route says so too; this is the second lock.
+  if (!admin) throw bad('Only an admin can add videos or music.', 403);
   return admin;
 }
 

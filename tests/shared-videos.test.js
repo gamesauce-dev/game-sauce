@@ -62,20 +62,19 @@ after(async () => {
   try { fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* best effort */ }
 });
 
-test('a member can copy a video to a game that has none', async () => {
-  const { job } = await bring(member, {});
+test('an admin can copy a video to a game that has none, and a member then sees it', async () => {
+  const { job } = await bring(admin, {});
   assert.equal(job.failed, 0, JSON.stringify(job));
   assert.equal(await sees(), 'FIRST'); assert.equal(await sees(true), 'THEME-FIRST');
 });
 
-test('a member cannot move, replace, or change a video that is there', async () => {
+test('a member cannot add, move, replace, or change a video, whatever they send', async () => {
+  assert.equal((await bring(member, {})).refused, 403, 'not even a plain copy');
   await bring(admin, {});
   assert.equal((await bring(member, { mode: 'move' })).refused, 403);
   for (const kind of ['video', 'theme']) {
     assert.equal((await bring(member, { ...OTHER, kind })).refused, 403, kind);
-    const { preview, job } = await bring(member, { ...OTHER, kind, replace: false, admin: true });   // sending the server's own word for it changes nothing
-    assert.equal(preview.will[kind] || 0, 0, `${kind}: the preview offers nothing`);
-    assert.equal(job.added[kind] || 0, 0, kind);
+    assert.equal((await bring(member, { ...OTHER, kind, replace: false, admin: true })).refused, 403, `${kind}: sending the server's own word for admin changes nothing`);
   }
   assert.equal(await sees(), 'FIRST'); assert.equal(await sees(true), 'THEME-FIRST');
 });
@@ -90,10 +89,10 @@ test('an admin can still replace both kinds, and only when asked', async () => {
   assert.match(await sees(true), /OTHER$/);
 });
 
-test("a video that arrives while a member's run is waiting is kept", async () => {
+test("a video that arrives while a run is waiting is kept", async () => {
   const { startVideoImport, videoJobIdle, videoJobStatus } = await import('../src/lib/videoimport.js');
   const { setThemeVideo } = await import('../src/lib/themevideos.js');
-  const memberUser = { id: db.prepare("SELECT id FROM users WHERE username = 'svmember'").get().id, role: 'user' };
+  const memberUser = { id: db.prepare("SELECT id FROM users WHERE username = 'svadmin'").get().id, role: 'admin' };
   const started = startVideoImport(memberUser, { folder: ART, mode: 'copy' });
   await started;
   // someone else's arrive after the plan is made and before the files are written

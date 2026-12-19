@@ -1170,6 +1170,7 @@ body.gp-active .card:focus::before, .card:focus-visible::before {
 .dup-group { border: 1px solid var(--line-2); border-radius: 0.7143rem; background: var(--panel); padding: 0.7143rem 0.8571rem; }
 .dup-head { display: flex; align-items: center; gap: 0.5714rem; margin-bottom: 0.5714rem; }
 .dup-head .grow { flex: 1; }
+.dup-foot { margin-top: 0.7143rem; }
 .dup-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.2857rem, 1fr)); gap: 0.8571rem 0.7143rem; }   /* the Library's comfortable grid width */
 .dup-item { display: flex; flex-direction: column; gap: 0.5714rem; min-width: 0; padding: 0.5rem; border: 1px solid var(--line-2); border-radius: 0.5714rem; cursor: pointer; background: var(--bg-2, #0d0e14); }
 .dup-item:hover { border-color: #7c5cff; }
@@ -2079,3 +2080,19 @@ html:not([data-theme="light"]) .chip-logo-img.lib-logo.on-plate, html:not([data-
 .filepick:focus-within .filepick-face { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
 .dat-row .filepick { flex: 0 1 22rem; }
 
+
+/* The way back from a list opened out of a Settings screen */
+.lib-back { margin: 0 0 0.7143rem; }
+
+/* Find ScreenScraper ids: your platforms' logos beside the ones their saved number gives */
+.ssid-panel { margin-top: 12px; padding: 12px; border: 1px solid var(--line-2); border-radius: 0.7143rem; }
+.ssid-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ssid-list { display: grid; gap: 4px; }
+.ssid-row { display: grid; grid-template-columns: 7rem minmax(8rem, 1fr) 3rem 7rem minmax(8rem, 1fr); align-items: center; gap: 10px; padding: 4px 6px; border-radius: 0.5714rem; }
+.ssid-row.is-off { background: rgba(245, 158, 11, .10); }
+.ssid-logo { max-width: 6.5rem; max-height: 2.4rem; object-fit: contain; display: block; }
+.ssid-none { color: var(--muted); font-size: 0.8571rem; }
+.ssid-id { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+.ssid-use { grid-column: 4 / 6; display: flex; gap: 6px; align-items: center; }
+#ssid-found .ssid-row { grid-template-columns: 7rem 3rem minmax(8rem, 1fr) minmax(14rem, 1.2fr); }
+#ssid-found .ssid-use { grid-column: auto; }

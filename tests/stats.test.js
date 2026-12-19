@@ -88,16 +88,18 @@ test('slow requests carry a start and an end time', async () => {
   assert.equal(Date.parse(e.ended_at) - Date.parse(e.started_at), e.ms);
 });
 
-test('Settings groups: "System health" holds Health and Reports & stats, and a Covers panel sits inside Library tools', () => {
+test('Settings groups: "System health" holds Health and Reports & stats, Library tools has no Covers panel, and Game assets is its own group', () => {
   const ui = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(ui, /label: 'System health'/);
   assert.match(ui, /id: 'reports',\s+label: 'Reports & stats'/);
   assert.doesNotMatch(ui, /id: 'coverage'/, 'Stats is part of Reports now');
-  assert.match(ui, /modules: \['dat', 'names', 'ratings', 'duplicates', 'covers', 'artfolders', 'images'\]/);
+  assert.match(ui, /label: 'Game assets',\s+mi: 'game-assets', ico: '🗂', modules: \['artfolders', 'gamevideos', 'gamemusic', 'bsart'\]/);
+  assert.match(ui, /modules: \['dat', 'names', 'ratings', 'duplicates', 'images'\]/);
   assert.doesNotMatch(ui, /label: 'Health & coverage'/);
   const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  const stats = html.slice(html.indexOf('id="mod-reports"'), html.indexOf('id="mod-covers"'));
+  const stats = html.slice(html.indexOf('id="mod-reports"'), html.indexOf('id="mod-db"'));
   assert.ok(stats.includes('id="meta-counts"') && stats.includes('id="reports-box"'), 'the Stats figures and the charts share one panel');
   assert.doesNotMatch(stats, /enrich-missing-covers/, 'the buttons moved out of Stats');
-  assert.match(html.slice(html.indexOf('id="mod-covers"'), html.indexOf('id="mod-db"')), /enrich-missing-covers[\s\S]*check-ss-systems/);
+  assert.ok(!html.includes('id="mod-covers"') && !html.includes('enrich-missing-covers'), 'Covers & platform ids is gone: Fetch metadata does the covers');
+  assert.match(html.slice(html.indexOf('id="mod-platforms"'), html.indexOf('id="platform-add-toggle"')), /check-ss-systems[\s\S]*pid-report/, 'Verify platform ids sits in Platforms');
 });

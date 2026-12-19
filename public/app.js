@@ -292,7 +292,34 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.sidebar')?.classList.contains('open')) setSidebar(false); });
 
+/* A list opened from a Settings screen (Show orphans, a Stats total ...) has a way back to that screen: a bar above the games, and the browser's Back button. */
+let libBack = null, libBackKeep = false;
+function noteLibraryReturn() {
+  if (state.view !== 'settings' || !activeSettingsModule) return;
+  const m = SETTINGS_MODULES.find((x) => x.id === activeSettingsModule);
+  libBack = { module: activeSettingsModule, label: m?.label || 'Settings' }; libBackKeep = true;   // the setView that follows keeps it
+  try { history.pushState({ gsBack: true }, ''); } catch { /* no history: the bar still works */ }
+}
+function paintLibBack() {
+  let bar = $('#lib-back');
+  if (!libBack || state.view !== 'library') { bar?.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'lib-back'; bar.className = 'lib-back';
+    $('#view-library').prepend(bar);
+    bar.addEventListener('click', (e) => { if (e.target.closest('button')) returnToSettings(); });
+  }
+  bar.innerHTML = `<button type="button" class="btn btn-sm">← ${esc(t('Back to {name}', { name: t(libBack.label) }))}</button>`;
+}
+function returnToSettings() {
+  if (!libBack) return;
+  activeSettingsModule = libBack.module; libBack = null;
+  setView('settings', { restore: true });
+}
+window.addEventListener('popstate', () => { if (libBack && state.view === 'library') returnToSettings(); });
+
 function setView(view, { restore = false } = {}) {
+  if (!libBackKeep) libBack = null;   // any move of the person's own ends the way back to Settings
+  libBackKeep = false;
   // Opening Settings or Tools from the navigation starts on the first area; only a page refresh puts the person back where they were.
   if (!restore && view === 'settings') { activeSettingsModule = null; for (const k of Object.keys(settingsLastInGroup)) delete settingsLastInGroup[k]; }
   if (!restore && view === 'tools') activeToolsModule = null;
@@ -310,6 +337,7 @@ function setView(view, { restore = false } = {}) {
   $$('.view').forEach((v) => v.classList.add('hidden'));
   $(`#view-${view}`).classList.remove('hidden');
 
+  paintLibBack();
   if (view === 'home') loadHome();
   if (view === 'library') loadLibrary();
   if (view === 'collections') loadCollections();
@@ -3433,7 +3461,7 @@ function startEnrichPolling() {
 async function stopEnrichJob() {
   try { renderEnrichJob(await api('/roms/bulk/enrich-job', { method: 'DELETE' })); } catch (err) { toast(err.message, true); }
 }
-async function bulkEnrich({ onlyMissingCovers = false } = {}) {
+async function bulkEnrich({ onlyMissingCovers = state.view === 'library' && state.cover === 'none' } = {}) {   // the Library's No cover filter on: only those games
   try {
     // With a platform selected in the Library, only that platform's games are looked up.
     const picked = state.view === 'library' && state.platform && state.platform !== 'all' ? [state.platform, ...(state.extraPlatforms || [])] : [];
@@ -3455,7 +3483,6 @@ async function bulkEnrich({ onlyMissingCovers = false } = {}) {
 }
 
 $('#bulk-enrich').addEventListener('click', () => { if (enrichPollTimer && $('#enrich-pill')) stopEnrichJob(); else bulkEnrich(); });
-$('#enrich-missing-covers').addEventListener('click', () => bulkEnrich({ onlyMissingCovers: true }));
 
 /** Platform ids: check ours against each provider's list, show what is missing or wrong, and let the admin accept the suggested number. */
 async function verifyPlatformIds() {
@@ -3488,6 +3515,52 @@ async function verifyPlatformIds() {
   });
 }
 $('#check-ss-systems').addEventListener('click', verifyPlatformIds);
+
+/**
+ * Find ScreenScraper's number for a platform by looking at its logo: ScreenScraper's own list of systems, each with its number, name and logo.
+ * Part one sets your platforms' logos beside the ones their saved number gives (a wrong number shows as a different console); part two searches the list.
+ */
+async function openSsIds() {
+  const box = $('#ssid-panel'); if (!box) return;
+  box.classList.remove('hidden'); box.innerHTML = `<p class="hint">${esc(t('Asking ScreenScraper for its list of systems…'))}</p>`;
+  let cat, plats;
+  try { [cat, plats] = await Promise.all([api('/metadata/screenscraper/catalog'), api('/platforms/all')]); } catch (err) { box.innerHTML = `<p class="hint">${esc(err.message)}</p>`; return; }
+  const systems = cat.systems, byId = new Map(systems.map((s) => [s.id, s]));
+  const items = (plats.items || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+  const STOP = new Set(['the', 'and', 'of', 'system', 'console', 'sega', 'nintendo', 'sony', 'microsoft', 'atari', 'computer']);
+  const words = (x) => String(x || '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w));
+  const alike = (a, b) => { const wb = new Set(words(b)); return words(a).some((w) => wb.has(w) || [...wb].some((x) => x.length > 3 && w.length > 3 && (x.includes(w) || w.includes(x)))); };
+  const logo = (id) => (byId.get(id)?.has_logo ? `<img class="ssid-logo" loading="lazy" src="/api/metadata/screenscraper/system-logo/${id}" alt="" />` : '<span class="ssid-none">no logo</span>');
+  const mine = (p) => (p.logo_v ? `<img class="ssid-logo" loading="lazy" src="/api/platforms/${encodeURIComponent(p.slug)}/logo?v=${p.logo_v}" alt="" />` : '<span class="ssid-none">no logo</span>');
+  const options = items.map((p) => `<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join('');
+  const save = async (slug, id) => {
+    try { await api(`/platforms/${encodeURIComponent(slug)}`, { method: 'PATCH', body: JSON.stringify({ screenscraper_id: id }) }); toast(`${slug}: ${t('ScreenScraper number set to {n}', { n: id })}`); loadPlatformAdmin?.(); loadPlatforms?.(); openSsIds(); }
+    catch (err) { toast(err.message, true); }
+  };
+  const rows = items.filter((p) => p.screenscraper_id != null).map((p) => {
+    const s = byId.get(Number(p.screenscraper_id)), ok = s && (alike(p.name, s.name) || alike(p.name, s.short));
+    return `<div class="ssid-row${ok ? '' : ' is-off'}"><span class="ssid-mine">${mine(p)}</span><span class="ssid-name"><b>${esc(p.name)}</b> <span class="note">${esc(p.slug)}</span></span>
+      <span class="ssid-id">${Number(p.screenscraper_id)}</span><span class="ssid-theirs">${logo(Number(p.screenscraper_id))}</span>
+      <span class="ssid-name">${s ? esc(s.name) : esc(t('not on ScreenScraper\'s list'))}${ok ? '' : ` <span class="pill warn">${esc(t('looks different'))}</span>`}</span></div>`;
+  }).join('');
+  box.innerHTML = `<div class="ssid-head"><b>${esc(t('Your platforms and the logo their number gives'))}</b> <button type="button" class="btn btn-sm btn-ghost" id="ssid-close">${esc(t('Close'))}</button></div>
+    <p class="hint" style="margin:4px 0 8px">${esc(t('On each row: your logo, then ScreenScraper\'s logo and name for the number saved on the platform. Rows that look different are the ones to check.'))}</p>
+    <div class="ssid-list">${rows || `<p class="hint">${esc(t('No platform has a ScreenScraper number yet.'))}</p>`}</div>
+    <div class="ssid-head" style="margin-top:14px"><b>${esc(t('Find a number'))}</b></div>
+    <input id="ssid-q" class="search" type="search" placeholder="${esc(t('Type a system name or number, for example Capcom or 6'))}" style="width:100%;max-width:420px" />
+    <div id="ssid-found" class="ssid-list" style="margin-top:8px"></div>`;
+  $('#ssid-close').onclick = () => box.classList.add('hidden');
+  const found = $('#ssid-found');
+  const paint = () => {
+    const q = $('#ssid-q').value.trim().toLowerCase();
+    const hits = !q ? [] : systems.filter((s) => String(s.id) === q || s.name.toLowerCase().includes(q) || (s.short || '').toLowerCase().includes(q)).slice(0, 30);
+    found.innerHTML = !q ? `<p class="hint">${esc(t('Type to search ScreenScraper\'s systems.'))}</p>` : hits.length ? hits.map((s) => `<div class="ssid-row"><span class="ssid-theirs">${logo(s.id)}</span><span class="ssid-id">${s.id}</span><span class="ssid-name">${esc(s.name)}</span>
+        <span class="ssid-use"><select class="select" aria-label="${esc(t('Platform to use it for'))}">${options}</select> <button type="button" class="btn btn-sm" data-ssid-use="${s.id}">${esc(t('Use'))}</button></span></div>`).join('') : `<p class="hint">${esc(t('Nothing matches.'))}</p>`;
+  };
+  $('#ssid-q').oninput = paint; paint();
+  found.onclick = (e) => { const b = e.target.closest('[data-ssid-use]'); if (!b) return; const slug = b.parentElement.querySelector('select').value; save(slug, Number(b.dataset.ssidUse)); };
+}
+$('#find-ss-ids')?.addEventListener('click', openSsIds);
 
 /* ─────────────────────────── platforms (admin) ─────────────────────────── */
 
@@ -4528,8 +4601,6 @@ const TOOLS_MODULES = [
   { id: 'controller', label: 'Controller', mi: 'gamepad' },
   { id: 'addgames', label: 'Add My Games', mi: 'game-add', own: true },
   { id: 'gameassets', label: 'Game Assets', mi: 'game-assets', own: true },
-  { id: 'gamevideos', label: 'Game Videos', mi: 'game-videos', own: true },
-  { id: 'gamemusic', label: 'Game Music', mi: 'game-music', own: true },
   { id: 'steam', label: 'Steam', mi: 'steam', own: true },
   { id: 'collreports', label: 'Collection Reports', mi: 'stats', ico: '📈', own: true }
 ];
@@ -4563,8 +4634,6 @@ function showToolsModule(id) {
   if (id === 'steam') initSteamPanel();
   if (id === 'addgames') initConsoleImport();
   if (id === 'gameassets') paintGameAssets();
-  if (id === 'gamevideos') paintGameVideos();
-  if (id === 'gamemusic') paintGameMusic();
   if (id === 'collreports') renderCollectionReports({ api, toast, state }, $('#cr-body'));
 }
 function loadTools() { showToolsModule(activeToolsModule || toolsVisible()[0].id); }
@@ -4600,9 +4669,11 @@ const SETTINGS_MODULES = [
   { id: 'users',     label: 'User accounts',   mi: 'users', ico: '👥', adminOnly: true },
   { id: 'groups',    label: 'Groups and age limits', mi: 'security', ico: '👪', adminOnly: true },
   { id: 'platforms', label: 'Platforms',       mi: 'Library', ico: '🕹', adminOnly: true },
-  { id: 'covers',    label: 'Covers & platform ids', mi: 'covers', ico: '🖼', adminOnly: true },
-  { id: 'artfolders', label: 'Game assets', mi: 'folder-enable', ico: '📁', adminOnly: true },
-  { id: 'db',        label: 'Database maintenance', mi: 'database-maintenance', ico: '🗄️', adminOnly: true },
+  { id: 'artfolders', label: 'Artwork folders', mi: 'folder-enable', ico: '📁', adminOnly: true },
+  { id: 'gamevideos', label: 'Game Videos', mi: 'game-videos', ico: '🎞', adminOnly: true },
+  { id: 'gamemusic', label: 'Game Music', mi: 'game-music', ico: '🎵', adminOnly: true },
+  { id: 'bsart', label: 'Big Screen art', mi: 'image-upload', ico: '🖼', adminOnly: true },
+  { id: 'db',        label: 'Library maintenance', mi: 'database-maintenance', ico: '🗄️', adminOnly: true },
   { id: 'audit',     label: 'Activity log',    mi: 'activity-log', ico: '📜', adminOnly: true },
   { id: 'names',     label: 'CSV tools', mi: 'game-csv', ico: '🏷', adminOnly: true },
   { id: 'ratings',   label: 'Age ratings', mi: 'security', ico: '🔞', adminOnly: true },
@@ -4611,7 +4682,7 @@ const SETTINGS_MODULES = [
   { id: 'duplicates', label: 'Duplicate finder', mi: 'duplicate-finder', ico: '🧬', adminOnly: true },
   { id: 'health',    label: 'Health',          mi: 'heart', ico: '🩺', adminOnly: true },
   { id: 'hashing',   label: 'Fingerprints',    mi: 'database-check', ico: '🔍', adminOnly: true },
-  { id: 'images',    label: 'Pictures',        mi: 'rematch', ico: '🖼', adminOnly: true },
+  { id: 'images',    label: 'WebP tool',       mi: 'rematch', ico: '🖼', adminOnly: true },
   { id: 'reports',   label: 'Reports & stats', mi: 'stats', ico: '📈', adminOnly: true }
 ];
 
@@ -4619,7 +4690,8 @@ const SETTINGS_MODULES = [
 // Two levels: a few group tiles on top, and under the selected group the individual settings.
 const SETTINGS_GROUPS = [
   { id: 'account',  label: 'My account',          mi: 'my-account', ico: '👤', modules: ['profile', 'welcome', 'password', 'saves'] },
-  { id: 'tools',    label: 'Library tools',       mi: 'maintenance', ico: '🧰', modules: ['dat', 'names', 'ratings', 'duplicates', 'covers', 'artfolders', 'images'], adminOnly: true },
+  { id: 'tools',    label: 'Library tools',       mi: 'maintenance', ico: '🧰', modules: ['dat', 'names', 'ratings', 'duplicates', 'images'], adminOnly: true },
+  { id: 'assets',   label: 'Game assets',         mi: 'game-assets', ico: '🗂', modules: ['artfolders', 'gamevideos', 'gamemusic', 'bsart'], adminOnly: true },
   { id: 'maint',    label: 'Maintenance',         mi: 'database-maintenance', ico: '🛠', modules: ['db', 'backup', 'hashing'], adminOnly: true },
   { id: 'status',   label: 'System health',       mi: 'health', ico: '🩺', modules: ['health', 'reports'], adminOnly: true },
   { id: 'security', label: 'Security & activity', mi: 'security', ico: '🛡', modules: ['sessions', 'audit'] },
@@ -4815,7 +4887,7 @@ async function loadImageConvert(fillForm = true) {
   }
   if (activeSettingsModule === 'images' && s.running) imgcTimer = setTimeout(() => loadImageConvert(false).catch(() => {}), 3000);
 }
-/** Settings > Library tools > Pictures: WebP copies for faster loading (the stored pictures are never changed). */
+/** Settings > Library tools > WebP tool: WebP copies for faster loading (the stored pictures are never changed). */
 async function loadImages() {
   const box = $('#img-status'); if (!box) return;
   const s = await api('/admin/images');
@@ -4905,6 +4977,37 @@ async function loadHashing(fillForm = true) {   // fillForm: put the saved choic
 }
 
 /* ── Backups module ── */
+/** Settings > Backups > Videos and music: pick a platform and what to include, see how much it is, download it as a zip. */
+function initVideoExport() {
+  const sel = $('#vexport-platform'), sum = $('#vexport-summary'), zip = $('#vexport-zip');
+  if (!sel) return;
+  const kinds = () => ['video', 'theme', 'music'].filter((k) => $(`#vexport-${k}`).checked).join(',');
+  const qs = () => new URLSearchParams({ ...(sel.value ? { platform: sel.value } : {}), kinds: kinds() }).toString();
+  const n = (v) => Number(v || 0).toLocaleString();
+  const refresh = async (fill) => {
+    if (!kinds()) { sum.textContent = t('Choose at least one of Videos, Theme videos and Music.'); zip.disabled = true; return; }
+    try {
+      const c = await api('/video-library/export/summary?' + qs());
+      if (fill) {
+        const keep = sel.value;
+        sel.innerHTML = `<option value="">${esc(t('All platforms'))}</option>` + c.platforms.map((p) => `<option value="${esc(p.slug)}">${esc(p.name)} (${n(p.files)})</option>`).join('');
+        sel.value = c.platforms.some((p) => p.slug === keep) ? keep : '';
+        return refresh(false);
+      }
+      zip.disabled = !c.files;
+      sum.textContent = c.files ? t('Files: {files} ({size}). Videos: {v}, theme videos: {th}, music: {m}.', { files: n(c.files), size: fmtBytes(c.bytes), v: n(c.videos), th: n(c.theme), m: n(c.music) }) : t('There are no videos or music for that choice.');
+    } catch (err) { sum.textContent = err.message; zip.disabled = true; }
+  };
+  if (!sel.dataset.ready) {
+    sel.dataset.ready = '1';
+    sel.onchange = () => refresh(false);
+    ['video', 'theme', 'music'].forEach((k) => { $(`#vexport-${k}`).onchange = () => refresh(true); });
+    // a plain download link: the browser's own downloader handles a big file, and the sign-in cookie goes with it
+    zip.onclick = () => { location.href = '/api/video-library/export.zip?' + qs(); };
+  }
+  refresh(true);
+}
+
 async function loadBackups() {
   const data = await api('/backup');
   const s = data.settings;
@@ -5235,6 +5338,7 @@ function initNamesPanel() {
       if (apply) { toast(`Renamed ${r.matched} games${r.covers ? `, ${r.covers.set || 0} covers` : ''}`); loadLibrary(); }
     } catch (err) { out.textContent = err.message; toast(err.message, true); }
   };
+  $('#names-template').onclick = () => { location.href = '/api/roms/export/names-template.csv'; };   // a plain download: the sign-in cookie goes with it
   $('#names-preview').onclick = () => run(false);
   applyBtn.onclick = () => run(true);
   $('#names-file').onchange = () => { applyBtn.disabled = true; out.textContent = ''; };
@@ -5282,9 +5386,11 @@ function showSettingsModule(id) {
   if (id === 'welcome') $('#welcome-again').onclick = () => startWelcome();
   if (id === 'saves') loadMySaves().catch((err) => toast(err.message, true));
   if (id === 'names') initNamesPanel();
+  if (id === 'gamevideos') paintGameVideos();
+  if (id === 'gamemusic') paintGameMusic();
   if (id === 'country') initCountryPanel({ api, toast, onChanged: () => loadLibrary() });
   if (id === 'ratings') initRatingsPanel({ api, toast, confirmDialog, platformOptions, openList: openRatingList, onChanged: () => loadLibrary() });
-  if (id === 'platforms') fillPlatArtFolders();
+  if (id === 'bsart') fillPlatArtFolders();
   if (id === 'users') loadUsersForModule().catch((err) => toast(err.message, true));   // groups may have changed since Settings was opened
   if (id === 'groups') initGroupsPanel({ api, toast, confirmDialog, openList: openRatingList, onChanged: () => loadUsersForModule().catch(() => {}) });
   if (id === 'health') loadHealth();
@@ -5292,7 +5398,7 @@ function showSettingsModule(id) {
   if (id === 'images') { loadImages().catch((err) => toast(err.message, true)); loadImageConvert().catch((err) => toast(err.message, true)); }
   if (id === 'reports') reports.load($('#reports-box'), { api, t, openLibrary: openLibraryWith }).catch((err) => toast(err.message, true));
   if (id === 'duplicates') loadDuplicates(true);
-  if (id === 'backup') { loadBackups().catch((err) => toast(err.message, true)); loadRestoreStatus(); }
+  if (id === 'backup') { initVideoExport(); loadBackups().catch((err) => toast(err.message, true)); loadRestoreStatus(); }
   // Show the module from its top, under the tile rows. (scrollIntoView with block "nearest" slid a tall panel up by its overhang, which hid the tile rows and the top of the panel.)
   // Only a panel that starts below the fold (a small screen, where the tiles are tall) is scrolled up to just under the pinned header.
   const scroller = (() => { for (let el = panel.parentElement; el; el = el.parentElement) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) return el; } return null; })();
@@ -5342,9 +5448,7 @@ function renderDuplicates() {
   const size = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
   list.innerHTML = g.map((grp, gi) => `
     <div class="dup-group" data-gi="${gi}">
-      <div class="dup-head"><b>${esc(grp.title)}</b> <span class="pill">${esc(grp.platform_short || grp.platform)}</span>${grp.size_mismatch ? ' <span class="pill warn" title="Same title but very different file sizes: these may be two different games that were given one title">⚠ sizes differ a lot: probably not duplicates</span>' : ''}
-        <span class="grow"></span>
-        <button class="btn btn-sm" data-dup-hide="${gi}" title="Hide every copy except the suggested one (members will not see them either)">Hide others</button></div>
+      <div class="dup-head"><b>${esc(grp.title)}</b> <span class="pill">${esc(grp.platform_short || grp.platform)}</span>${grp.size_mismatch ? ' <span class="pill warn" title="Same title but very different file sizes: these may be two different games that were given one title">⚠ sizes differ a lot: probably not duplicates</span>' : ''}</div>
       <div class="dup-items">${grp.items.map((it) => `
         <div class="dup-item ${it.keep ? 'keep' : ''}" data-dup-open="${it.id}" title="Open this game">
           <div class="dup-cover">${it.cover_url ? `<img loading="lazy" src="${esc(thumb(it.cover_url))}" alt="" />` : ''}</div>
@@ -5356,6 +5460,7 @@ function renderDuplicates() {
             ${it.tie ? `<div class="dup-tie">⚖ No clear winner: check both</div>` : it.keep ? `<div class="dup-keep">✓ ${it.chosen === 'keep' ? 'Locked: you chose this copy' : esc(t('Suggested to keep: {why}', { why: String(it.why || '').split(', ').map((w) => t(w)).join(', ') }))}</div>` : (it.chosen === 'drop' ? '<div class="sub">Not kept (an older choice). Click the padlock to reset</div>' : '')}
           </div>
         </div>`).join('')}</div>
+      <div class="dup-foot"><button class="btn btn-sm" data-dup-hide="${gi}" title="Hide every copy except the suggested one (members will not see them either)">Hide others</button></div>
     </div>`).join('');
 }
 async function hideDuplicateExtras(groups) {
@@ -5440,6 +5545,7 @@ function openLibraryWith({ platform = 'all', genre = null, cover = null, desc = 
     missing: false, hidden: false, system: false, orphan: false, locked: false, unmatched: false, datStatus: null, cover, desc, matched: null, incl: null, age: null });
   const sb = $('#search'); if (sb) sb.value = '';
   state.libKey = null;
+  noteLibraryReturn();
   setView('library');
   loadPlatforms();
   loadLibrary();
@@ -5463,6 +5569,7 @@ function openLibraryFor(kind) {
   else if (kind === 'cover') state.cover = 'with';
   else if (kind === 'nocover') state.cover = 'none';
   state.libKey = null;
+  noteLibraryReturn();
   setView('library');
   loadLibrary();
 }
@@ -5471,6 +5578,7 @@ function openLibraryFor(kind) {
 async function openRatingList(age) {
   await resetFilters();
   Object.assign(state, { age, incl: 'hidden', libKey: null });
+  noteLibraryReturn();
   setView('library');
   loadLibrary();
 }
@@ -5510,7 +5618,7 @@ async function loadHealth() {
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#health-refresh')) loadHealth();
   if (e.target.closest('#health-repair-covers')) {
-    try { const j = await api('/roms/bulk/repair-covers', { method: 'POST' }); toast(`${j.forgotten} game${j.forgotten === 1 ? '' : 's'} marked as having no cover. Run Fetch missing covers to download them again.`); loadHealth(); }
+    try { const j = await api('/roms/bulk/repair-covers', { method: 'POST' }); toast(`${j.forgotten} game${j.forgotten === 1 ? '' : 's'} marked as having no cover. Turn on the No cover filter in the Library and use Fetch metadata to download them again.`); loadHealth(); }
     catch (err) { toast(err.message, true); }
   }
   if (e.target.closest('#health-copy')) {

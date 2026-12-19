@@ -14,7 +14,7 @@ import { requireAdmin, requireEditor } from './auth.js';
 import { canSeeRom, isRomId, visibleSql, listedSql, unhiddenSql, notHiddenSql, hiddenFromEveryoneSql, refWithinLimitsSql, withinLimits, titleWithinLimits } from '../lib/visibility.js';
 import { canDownload, arcadeVerifiedOnly } from '../lib/policy.js';
 import { applyMameNames, mameTitleTrusted, ARCADE_ROMSET } from '../lib/mamenames.js';
-import { importNames } from '../lib/namecsv.js';
+import { importNames, TEMPLATE_COLUMNS } from '../lib/namecsv.js';
 import { csvLines, coverEntries, zipChunks, exportCounts } from '../lib/export.js';
 import { listZip, planCovers, planCoversForCsv, applyCovers } from '../lib/coverzip.js';
 import os from 'node:os';
@@ -718,6 +718,12 @@ router.get('/export/games.csv', requireAdmin, (req, res) => {
   res.setHeader('Content-Disposition', `attachment; filename="game-sauce-games-${stamp}.csv"`);
   for (const line of csvLines(exportOpts(req.query))) res.write(line);
   res.end();
+});
+// A blank CSV with every column the names import reads (src/lib/namecsv.js), to fill in a spreadsheet.
+router.get('/export/names-template.csv', requireAdmin, (req, res) => {
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="game-sauce-game-data-blank.csv"');
+  res.end('\uFEFF' + TEMPLATE_COLUMNS.join(',') + '\r\n');   // the mark tells Excel the file is UTF-8
 });
 router.get('/export/covers.zip', requireAdmin, (req, res) => {
   const entries = coverEntries(exportOpts(req.query));

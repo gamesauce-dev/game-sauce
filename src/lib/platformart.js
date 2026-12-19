@@ -118,3 +118,29 @@ export async function fetchPlatformArt({ replace = false } = {}) {
   }
   return out;
 }
+
+/* ───────── finding a platform's ScreenScraper number by its logo (Settings > Platforms > Platform ids > Find ScreenScraper ids) ───────── */
+let catalogKept = null;   // { at, systems } for ten minutes: the list is one request but a big one
+const logoKept = new Map();   // system id -> { buf, type }, a few at a time
+/** ScreenScraper's systems for the screen: [{ id, name, short, has_logo }]. Nothing here is written anywhere. */
+export async function systemCatalog() {
+  if (!catalogKept || Date.now() - catalogKept.at > 10 * 60 * 1000) {
+    const systems = await screenscraper.systemCatalog();
+    if (!systems) return null;
+    catalogKept = { at: Date.now(), systems: systems.map((s) => ({ id: s.id, name: s.name, short: s.short, logo: pickSystemLogo(s.medias) })) };
+  }
+  return catalogKept.systems.map((s) => ({ id: s.id, name: s.name, short: s.short, has_logo: Boolean(s.logo) }));
+}
+/** The picture ScreenScraper holds as a system's logo, to show next to its number. { buf, type } or null. */
+export async function systemLogoImage(id) {
+  if (!(await systemCatalog())) return null;
+  const sys = catalogKept.systems.find((s) => s.id === Number(id));
+  if (!sys?.logo) return null;
+  if (logoKept.has(sys.id)) return logoKept.get(sys.id);
+  const buf = await screenscraper.fetchFile(sys.logo, MAX_ART_BYTES);
+  const kind = sniffLogo(buf);
+  if (!kind || kind.error) return null;
+  if (logoKept.size >= 300) logoKept.delete(logoKept.keys().next().value);
+  const img = { buf, type: kind.type }; logoKept.set(sys.id, img);
+  return img;
+}

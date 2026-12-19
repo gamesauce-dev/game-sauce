@@ -1,11 +1,15 @@
 // The Game Videos screen: the video folder and what goes into it (src/lib/videostore.js, src/lib/videoimport.js).
 // Choosing the folder and bringing in videos recorded elsewhere are an admin's. Anyone may Copy videos from a listed folder into games that have none.
 import express from 'express';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { requireAdmin } from './auth.js';
 import { librarySummary, previewFolder, setFolder, missingRecords, forgetMissing, NOTE_NAME } from '../lib/videostore.js';
 import { previewVideoImport, startVideoImport, previewAdopt, startAdopt, videoJobStatus, videoJobRunning } from '../lib/videoimport.js';
 import { downloadsRunning } from '../lib/emumovies.js';
 import { folderFromLabel, getArtFolders } from '../lib/artimport.js';
+import { exportFiles, exportSummary } from '../lib/videoexport.js';
+import { zipFiles } from '../lib/bigzip.js';
 import { migrationStatus, checkMigration, startMigration, stopMigration, removeOldCopies, keepOldCopies } from '../lib/videomigrate.js';
 
 const router = express.Router();
@@ -36,7 +40,8 @@ const importOptions = (req) => ({
 });
 
 // body: { folder, mode: 'move' | 'copy', replace, cut, kind, platform, apply }. Without apply: what it would do.
-router.post('/import', handle(async (req) => {
+// Videos and music are shared by everyone, so only an admin brings them in (a member could otherwise add anything the server's listed folders hold).
+router.post('/import', requireAdmin, handle(async (req) => {
   const opts = importOptions(req);
   if (req.body?.apply !== true) return previewVideoImport(req.user, opts);
   req.auditDetail = { mode: opts.mode, replace: opts.replace };
@@ -77,5 +82,21 @@ router.post('/migration/remove-old', requireAdmin, handle((req) => {
   return out;
 }));
 router.post('/migration/keep-old', requireAdmin, handle(() => keepOldCopies()));
+
+// Settings > Backups > Videos and music: the folder's files as one zip (admin, read only). ?platform=a,b (blank = all), ?kinds=video,theme,music (blank = all).
+const exportOpts = (q) => ({
+  platforms: String(q.platform || '').split(',').map((x) => x.trim()).filter(Boolean),
+  kinds: String(q.kinds || '').split(',').map((x) => x.trim()).filter(Boolean)
+});
+router.get('/export/summary', requireAdmin, handle((req) => exportSummary(exportOpts(req.query))));
+router.get('/export.zip', requireAdmin, async (req, res, next) => {
+  const entries = exportFiles(exportOpts(req.query));
+  if (!entries.length) return res.status(404).json({ error: 'No videos or music to export for that choice' });
+  const stamp = new Date().toISOString().slice(0, 10);
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename="game-sauce-videos-music-${stamp}.zip"`);
+  req.auditDetail = { files: entries.length };
+  try { await pipeline(Readable.from(zipFiles(entries)), res); } catch (err) { if (!res.headersSent) next(err); else res.destroy(err); }
+});
 
 export default router;

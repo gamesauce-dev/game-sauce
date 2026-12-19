@@ -179,6 +179,17 @@ function pickLocalized(arr, lang = 'en') {
     || null;
 }
 
+/** A system's name from the systems list: ScreenScraper sends its names as an object (nom_eu, nom_us, nom_jp ...), games' names as a list. Both are read. */
+export function systemName(noms) {
+  if (Array.isArray(noms)) return pickLocalized(noms);
+  if (noms && typeof noms === 'object') {
+    for (const k of ['nom_eu', 'nom_us', 'nom_wor', 'nom_jp']) if (typeof noms[k] === 'string' && noms[k].trim()) return noms[k].trim();
+    const first = Object.entries(noms).find(([k, v]) => k.startsWith('nom_') && typeof v === 'string' && v.trim());
+    if (first) return first[1].trim();
+  }
+  return null;
+}
+
 function ssMedia(game, type, preferredRegions = ['us', 'eu', 'wor', 'jp']) {
   const media = (game.medias || []).filter((m) => m.type === type && m.url);
   if (!media.length) return null;
@@ -485,9 +496,22 @@ const screenscraper = {
     if (!Array.isArray(systems)) return null;
     return systems.map((s) => ({
       id: Number(s.id),
-      name: pickLocalized(s.noms) || `System ${s.id}`,
+      name: systemName(s.noms) || `System ${s.id}`,
       short: s.nomcourt || null,
       extensions: s.extensions || null
+    }));
+  },
+
+  /** Every system with its number, name and pictures in one request: [{ id, name, short, medias: [{ type, url, region }] }] or null. The links are cleaned of any credentials. */
+  async systemCatalog() {
+    if (!this.enabled) return null;
+    const params = new URLSearchParams({ softname: 'game-sauce', output: 'json', devid: cred('SS_DEV_ID'), devpassword: cred('SS_DEV_PASSWORD'), ssid: cred('SS_USER'), sspassword: cred('SS_PASSWORD') });
+    const result = await ssThrottle(() => fetchJson(`${SS_API()}/systemesListe.php?${params}`));
+    const systems = result.data?.response?.systemes;
+    if (!Array.isArray(systems)) return null;
+    return systems.map((s) => ({
+      id: Number(s.id), name: systemName(s.noms) || `System ${s.id}`, short: s.nomcourt || null,
+      medias: (Array.isArray(s.medias) ? s.medias : []).filter((m) => m && m.type && m.url).map((m) => ({ type: String(m.type), url: ssClean(m.url), region: String(m.region || '') }))
     }));
   },
 

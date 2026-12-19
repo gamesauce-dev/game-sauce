@@ -1,4 +1,4 @@
-// Game music on the tiles (kept by src/lib/gamemusic.js, brought in under Tools, Game Music).
+// Game music on the tiles (kept by src/lib/gamemusic.js, brought in under Settings, Game assets, Game Music).
 //  * A tile of a game that has music carries data-mus="rom:12" / "physical:7" / "digital:xbox:<app id>". Resting on a tile (the pointer, or the keyboard or gamepad focus) for two seconds
 //    starts its music, fading in. The Carousel and Big Screen ask for the same thing with gs-music-rest for the game they highlight. Moving to another game's tile for two seconds fades to that game's music, or to silence when it has none. Leaving the list stops it.
 //  * Clicking a tile opens the game's details window and its video. While that video is playing WITH sound the music fades out; a muted video leaves it playing. When the video's sound

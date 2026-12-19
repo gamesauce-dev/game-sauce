@@ -190,6 +190,36 @@ test('Platform art from ScreenScraper: a platform with no logo gets the clean lo
   }
 });
 
+test('Find ScreenScraper ids: the list of systems with numbers and names, and each system\'s logo as a picture, for admins only', async () => {
+  const logoPng = makePng(12, 12, [200, 40, 40]);
+  const fake = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/ss/systemesListe.php') { res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify({ response: { systemes: [
+      { id: 6, noms: { nom_eu: 'Capcom Play System' }, nomcourt: 'CPS', medias: [{ type: 'wheel', url: `http://127.0.0.1:${fake.address().port}/img/cps.png?devid=a&sspassword=d`, region: 'wor' }] },
+      { id: 1, noms: { nom_eu: 'Megadrive' }, medias: [] }] } })); }
+    if (u.pathname.startsWith('/img/')) { res.setHeader('Content-Type', 'image/png'); return res.end(logoPng); }
+    res.statusCode = 404; res.end();
+  });
+  await new Promise((r) => fake.listen(0, '127.0.0.1', r));
+  const keep = { b: process.env.SS_API_BASE, i: process.env.SS_MIN_INTERVAL_MS, ...Object.fromEntries(['SS_DEV_ID', 'SS_DEV_PASSWORD', 'SS_USER', 'SS_PASSWORD'].map((k) => [k, process.env[k]])) };
+  process.env.SS_API_BASE = `http://127.0.0.1:${fake.address().port}/ss`; process.env.SS_MIN_INTERVAL_MS = '1';
+  Object.assign(process.env, { SS_DEV_ID: 'devid', SS_DEV_PASSWORD: 'devpw', SS_USER: 'user', SS_PASSWORD: 'pw' });
+  try {
+    assert.equal((await call('/api/metadata/screenscraper/catalog', { as: 'ann' })).status, 403, 'admins only');
+    assert.equal((await call('/api/metadata/screenscraper/system-logo/6', { as: 'ann' })).status, 403, 'admins only');
+    const cat = (await call('/api/metadata/screenscraper/catalog')).body.systems;
+    assert.deepEqual(cat.map((s) => [s.id, s.name, s.has_logo]), [[6, 'Capcom Play System', true], [1, 'Megadrive', false]]);
+    const img = await fetch(`${base}/api/metadata/screenscraper/system-logo/6`, { headers: { Authorization: 'Bearer ' + tok.admin } });
+    assert.equal(img.status, 200); assert.match(img.headers.get('content-type'), /png/); assert.deepEqual(Buffer.from(await img.arrayBuffer()), logoPng);
+    assert.equal((await call('/api/metadata/screenscraper/system-logo/1')).status, 404, 'a system with no logo picture');
+  } finally {
+    for (const [k, v] of Object.entries({ SS_API_BASE: keep.b, SS_MIN_INTERVAL_MS: keep.i, SS_DEV_ID: keep.SS_DEV_ID, SS_DEV_PASSWORD: keep.SS_DEV_PASSWORD, SS_USER: keep.SS_USER, SS_PASSWORD: keep.SS_PASSWORD })) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    await new Promise((r) => fake.close(r));
+  }
+  const html = read('public/index.html'), app = read('public/app.js');
+  assert.ok(html.includes('id="find-ss-ids"') && html.includes('id="ssid-panel"')); assert.match(app, /async function openSsIds\(\)/);
+});
+
 test('Game logos, marquees and backgrounds: the importer reads them for Library games, they come back on the list as logo_url, marquee_url and backdrop_url, and Find assets asks for them', async () => {
   const { classify } = await import('../src/lib/artimport.js');
   assert.equal(classify(['arcade', 'logos'], 'sf2.png').kind, 'logo'); assert.equal(classify(['arcade', 'wheel'], 'sf2.png').kind, 'logo');
@@ -274,9 +304,14 @@ test('Fill the gaps: a run asks about the games of one platform that lack a logo
   assert.ok(html.includes('id="plat-fill-go"') && html.includes('id="plat-fill-limit"') && ui.includes("'/art/fill-job'"), 'the button and its progress are in Settings > Platforms');
 });
 
-test('Settings > Platforms: the Platform art box comes before the + Add platform button', () => {
+test('Settings > Game assets > Big Screen art holds the Platform art and Game art boxes, and Platforms no longer does', () => {
   const html = read('public/index.html');
-  assert.ok(html.indexOf('id="plat-art"') < html.indexOf('id="platform-add-toggle"') && html.indexOf('id="platform-add-toggle"') < html.indexOf('id="platform-add-form"'), 'art box, then the add button, then its form');
+  const panel = html.slice(html.indexOf('id="mod-bsart"'), html.indexOf('id="mod-bsart"') + 6000);
+  assert.ok(panel.includes('id="plat-art"') && panel.includes('id="plat-art-fetch"') && panel.includes('id="plat-fill-go"'), 'both art boxes are in the new panel');
+  const platforms = html.slice(html.indexOf('id="mod-platforms"'), html.indexOf('id="platform-admin-list"'));
+  assert.ok(!platforms.includes('id="plat-art"') && !platforms.includes('plat-fill'), 'and not in Platforms');
+  assert.ok(html.indexOf('id="platform-add-toggle"') < html.indexOf('id="platform-add-form"'));
+  assert.match(read('public/app.js'), /if \(id === 'bsart'\) fillPlatArtFolders\(\);/);
 });
 
 test('Big Screen: Favourites and Collections are a row of their own below the platforms, with art (heart, stack of cases, cover mosaic), and up / down move between the rows', () => {

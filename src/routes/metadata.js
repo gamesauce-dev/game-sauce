@@ -4,6 +4,8 @@ import { requireAdmin, requireEditor } from './auth.js';
 import { enrich, providerStatus, screenscraper, thegamesdb, igdb, launchbox, steamgriddb, emumovies } from '../lib/providers.js';
 import { testConnection as testEmuMovies, forgetToken as forgetEmuMoviesToken } from '../lib/emumovies.js';
 import { buildReport } from '../lib/platformids.js';
+import { systemCatalog, systemLogoImage } from '../lib/platformart.js';
+import { LOGO_HEADERS } from '../lib/logos.js';
 import { launchboxStatus, startLaunchBoxUpdate } from '../lib/launchbox.js';
 import {
   describeProviderConfig, saveProviderConfig, clearProviderConfig, PROVIDER_FIELDS
@@ -162,6 +164,26 @@ router.get('/platform-ids', requireAdmin, async (req, res, next) => {
     if (!Object.keys(providers).length) return res.status(400).json({ error: 'Connect ScreenScraper or TheGamesDB first (Settings > Metadata providers): the check compares against their own lists.', notes });
     const platforms = db.prepare('SELECT slug, name, short_name, screenscraper_id, tgdb_id FROM platforms ORDER BY family, name').all();
     res.json({ ...buildReport(platforms, providers), notes, providers: Object.keys(providers) });
+  } catch (err) { next(err); }
+});
+
+// Every system ScreenScraper knows, with its number, to find the right one for a platform by its name and logo (admin, read only).
+router.get('/screenscraper/catalog', requireAdmin, async (req, res, next) => {
+  try {
+    if (!screenscraper.enabled) return res.status(400).json({ error: 'ScreenScraper is not set up (Settings > Metadata providers).' });
+    const systems = await systemCatalog();
+    if (!systems) return res.status(502).json({ error: 'ScreenScraper did not answer.' });
+    res.json({ systems });
+  } catch (err) { next(err); }
+});
+// The logo ScreenScraper holds for one system number, as a picture the page can show.
+router.get('/screenscraper/system-logo/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 0) return res.status(400).end();
+    const img = await systemLogoImage(id);
+    if (!img) return res.status(404).end();
+    res.set(LOGO_HEADERS(img.type)).send(img.buf);
   } catch (err) { next(err); }
 });
 

@@ -55,7 +55,7 @@ router.put('/folders', requireAdmin, (req, res) => {
 
 // body: { target: 'physical' | 'digital', folder, replace, apply }. Without apply: what it would do. With apply: starts it in the background.
 router.post('/import', async (req, res, next) => {
-  if (req.body?.target === 'video') return res.status(400).json({ error: 'Videos are added under Tools, Game Videos.' });
+  if (req.body?.target === 'video') return res.status(400).json({ error: 'Videos are added under Settings, Game assets, Game Videos.' });
   const target = ['digital', 'rom', 'both', 'all'].includes(req.body?.target) ? req.body.target : 'physical';
   // The Library is shared by everyone, so only an admin changes the pictures and manuals of its games.
   if ((target === 'rom' || target === 'all') && req.user?.role !== 'admin') return res.status(403).json({ error: 'Only an admin can import pictures and manuals for the Library.' });

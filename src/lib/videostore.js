@@ -56,7 +56,7 @@ export function videoRows() {
 
 const noteText = (id) => `game-sauce uses the videos in this folder. Do not delete them.
 
-You may move the whole folder, keeping everything inside it as it is. Then choose its new place in game-sauce: Tools, Game Videos.
+You may move the whole folder, keeping everything inside it as it is. Then choose its new place in game-sauce: Settings, Game assets, Game Videos.
 Renaming or rearranging the files inside it stops game-sauce finding them.
 
 Folder id: ${id}
@@ -92,7 +92,7 @@ export function folderAvailable() {
   try { fs.mkdirSync(root, { recursive: true }); writeNote(root, id); return true; } catch { return false; }
 }
 
-export const UNAVAILABLE = 'The video folder is not available, so nothing can be added to it. Check its drive or share, or choose its new place under Tools, Game Videos.';
+export const UNAVAILABLE = 'The video folder is not available, so nothing can be added to it. Check its drive or share, or choose its new place under Settings, Game assets, Game Videos.';
 export function requireFolder() { if (!folderAvailable()) throw bad(UNAVAILABLE, 409); }
 
 export const freeBytes = (dir = videoRoot()) => freeOn(dir);

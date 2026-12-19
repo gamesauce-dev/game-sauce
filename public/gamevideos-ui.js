@@ -1,4 +1,4 @@
-// Tools > Game Videos: the video folder, and bringing videos into it by Move or Copy (src/routes/videolibrary.js). There is no linking.
+// Settings > Game assets > Game Videos: the video folder, and bringing videos into it by Move or Copy (src/routes/videolibrary.js). There is no linking.
 // Nothing is moved, copied or replaced until a preview has been shown and the button pressed.
 import { wireAddFolder, seenBlock } from './artimport-ui.js';
 import { paintVideoFolder, n, size, hint, warn, spin, line, spaceLines } from './videofolder-ui.js';
@@ -42,7 +42,7 @@ function paintMusicFolder(host, info) {
     ${hint(line(`Music stored here: ${n(info.music_count)}.`, `Its size: ${size(info.music_bytes)}.`, info.free_bytes === null ? '' : `Free space: ${size(info.free_bytes)}.`))}
     ${info.music_missing ? warn(`Music that cannot be found: ${n(info.music_missing)}.`) : ''}
     ${info.low_space ? warn('Less than 5 GB is free where the music is kept.') : ''}
-    ${hint('Music is kept in the same folder as your videos, in a music folder for each platform. To move that folder, use Tools, Game Videos.')}`;
+    ${hint('Music is kept in the same folder as your videos, in a music folder for each platform. To move that folder, use Settings, Game assets, Game Videos.')}`;
 }
 
 /* ───────── videos recorded outside the folder ───────── */

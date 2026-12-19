@@ -5,6 +5,15 @@ import { sortTitle, decodeEntities } from './metadata.js';
 import { ratingSystem, setAdminRating, flushRatings } from './ratings.js';
 import { parseTyped } from './ratingscale.js';
 
+/**
+ * The columns importNames reads, in the order of a blank CSV (Settings > Library tools > CSV tools). Only the first two are needed: a filled cell in any other
+ * column is used, an empty one changes nothing. Keep this in step with the col(...) lookups below (tests/export.test.js checks it).
+ */
+export const TEMPLATE_COLUMNS = [
+  'rom_name', 'short_game_name', 'full_game_name', 'platform', 'year', 'manufacturer', 'developer', 'publisher', 'genre', 'region', 'revision', 'players', 'rating', 'age_rating',
+  'description', 'tags', 'cover_file', 'is_bios', 'is_device', 'is_arcade', 'clone_of', 'rom_of', 'devices'
+];
+
 /** Minimal RFC-4180 CSV parser (quotes, doubled quotes, CRLF, BOM). */
 export function parseCsv(text) {
   const src = String(text).replace(/^\uFEFF/, '');

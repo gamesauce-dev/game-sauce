@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>game-sauce — ROM library</title>
-<link rel="stylesheet" href="/styles.css?v=22" />
+<link rel="stylesheet" href="/styles.css?v=25" />
 <link rel="stylesheet" href="/modern.css?v=12" />
 <link rel="stylesheet" href="/physical.css?v=3" />
 <link rel="stylesheet" href="/hardware.css?v=4" />
@@ -190,7 +190,7 @@
         <div class="toolbar-right">
           <button class="btn btn-sm" id="open-bigscreen" title="Big Screen: the Library for a TV, played with a gamepad">▣ Big Screen</button>
           <button class="btn btn-sm hidden" id="open-carousel" title="Browse the library as a carousel of covers, full screen">◐ Carousel</button>
-          <button class="btn btn-sm" id="bulk-enrich" title="Fetch metadata for ROMs that have none yet">✦ Fetch metadata</button>
+          <button class="btn btn-sm" id="bulk-enrich" title="Fetch metadata for ROMs that have none yet. With the No cover filter on, only games without a cover are looked up.">✦ Fetch metadata</button>
           <div class="segmented" id="density" title="Grid size">
             <button data-density="comfortable" class="is-active" title="Comfortable grid">▦</button>
             <button data-density="compact" title="Dense grid">▤</button>
@@ -376,14 +376,6 @@
         <div id="ga-body"></div>
       </div>
 
-      <div class="panel hidden" id="mod-gamevideos">
-        <div id="gv-body"></div>
-      </div>
-
-      <div class="panel hidden" id="mod-gamemusic">
-        <div id="gm-body"></div>
-      </div>
-
       <div class="panel hidden" id="mod-playpc">
         <h3>Play on this PC</h3>
         <p class="hint">Play games with the emulators installed on this computer. A small <b>launcher</b> does the starting (it is built into the desktop app).
@@ -490,7 +482,7 @@
 
       <div class="panel hidden" id="mod-saves">
         <h3>My saves</h3>
-        <p class="hint" style="margin-top:0">The save states and in-game saves from games you play in the browser. Each account has a set amount of room: when it is full, new saves are refused until you delete some. Nothing is deleted to make room.</p>
+        <p class="hint" style="margin-top:0">The save states and in-game saves from your play in browser games. When your designated storage space is full new saves are refused until you delete some.</p>
         <p id="saves-used" style="margin-bottom:4px"></p>
         <progress id="saves-bar" max="100" value="0" style="width:100%"></progress>
         <div id="saves-list" class="counts"></div>
@@ -617,27 +609,16 @@
           scanning still work, enrichment just skips that provider). Changes apply immediately —
           no rebuild, no restart.
         </p>
-        <!-- Order per request: [Platform art and game art] → [Add platform button] → [details form] → [listing]. -->
-        <div class="plat-art-box" id="plat-art">
-          <b>Platform art</b>
-          <p class="hint" style="margin:0">Logos for the platform tiles in Big Screen. <b>Fetch</b> asks ScreenScraper for the logo of every platform that has none (Settings, Metadata providers must be set up). <b>Import</b> reads a folder called <b>Platforms</b> (or Systems, Consoles) inside one of your artwork folders: one picture per platform, named for it (<code>PlayStation 2.png</code>, <code>ps2.png</code>); a picture named for a family (<code>Sony.png</code>) becomes the family's logo. Platforms that already have a logo are left alone unless you tick replace.</p>
+        <div class="plat-art-box" id="plat-ids">
+          <b>Platform ids</b>
+          <p class="hint" style="margin:0">Check each platform's ScreenScraper and TheGamesDB numbers against the providers' own lists. <b>Verify</b> also finds platforms with no number and suggests the likely one by name; nothing changes until you accept it.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <button type="button" class="btn btn-sm" id="plat-art-fetch" title="Fetch platform logos from ScreenScraper">Fetch platform art</button>
-            <select id="plat-art-folder" class="select" aria-label="Artwork folder to import platform logos from"></select>
-            <button type="button" class="btn btn-sm" id="plat-art-import" title="Import platform logos from the chosen folder">Import from folder</button>
-            <label class="policy-row" style="margin:0"><input type="checkbox" id="plat-art-replace" /> <span>replace the logos already there</span></label>
+            <button type="button" class="btn btn-sm" id="check-ss-systems">Verify platform ids</button>
+            <button type="button" class="btn btn-sm" id="find-ss-ids" title="Show ScreenScraper's own list of systems with their numbers and logos">Find ScreenScraper ids</button>
           </div>
-          <p class="hint" id="plat-art-msg" style="margin:0" role="status"></p>
-          <hr style="border:0;border-top:1px solid var(--line);margin:4px 0" />
-          <b>Game art for Big Screen</b>
-          <p class="hint" style="margin:0"><b>Fill gaps</b> goes through one platform's games and asks ScreenScraper for the logo, marquee and background of each one that has none (small pictures only: never covers, manuals or videos). It looks at up to the number you choose per run, remembers the games it has asked about (a game ScreenScraper had nothing for is not asked again for two weeks), stops by itself when ScreenScraper's allowance for the day is used up, and carries on with other games the next time you run it.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <select id="plat-fill-platform" class="select" aria-label="Platform to fill the gaps for"></select>
-            <select id="plat-fill-limit" class="select" aria-label="How many games to look at in this run"><option value="25">25 games</option><option value="50" selected>50 games</option><option value="100">100 games</option><option value="250">250 games</option></select>
-            <button type="button" class="btn btn-sm" id="plat-fill-go" title="Fill the gaps for this platform">Fill gaps</button>
-            <button type="button" class="btn btn-sm" id="plat-fill-stop" title="Stop this run" hidden>Stop</button>
-          </div>
-          <p class="hint" id="plat-fill-msg" style="margin:0" role="status"></p>
+          <div id="pid-report" class="pid-report hidden"></div>
+          <div id="ssid-panel" class="ssid-panel hidden"></div>
+          <p class="hint" id="ss-quota" style="margin:0"></p>
         </div>
         <div class="platform-add-bar">
           <button class="btn btn-primary" id="platform-add-toggle">+ Add platform</button>
@@ -680,7 +661,7 @@
       </div>
 
       <div class="panel hidden" id="mod-images">
-        <h3>Pictures <span class="pill warn admin-only">admin</span></h3>
+        <h3>WebP tool <span class="pill warn admin-only">admin</span></h3>
         <p class="hint" style="margin-top:0">Covers and other pictures are sent to the browser as WebP copies, which are much smaller, so pages load faster. Your stored pictures are never changed or replaced: the copies are kept apart and made the first time a picture is shown. Exports, backups and the launcher pack still use the originals.</p>
         <p class="hint" style="margin-top:0"><b>This page has two separate parts.</b> <b>Faster loading</b> (the first part) only makes temporary copies for display, and is safe to leave on. <b>Convert the stored pictures</b> (the second part, further down) is the one that replaces your actual files, and it is off until you start it.</p>
         <div id="img-status" class="hash-status"></div>
@@ -772,7 +753,7 @@
 
       <div class="panel hidden" id="mod-artfolders">
         <h3>Game assets <span class="pill warn admin-only">admin</span></h3>
-        <p class="hint" style="margin-top:0">Folders on the server that people can bring game assets in from: pictures and manuals (<b>Tools &gt; Game Assets</b>) and videos (<b>Tools &gt; Game Videos</b>): for example a LaunchBox <b>Images</b> folder, or a RetroBat <b>roms</b> folder. One full path per line. Only a <b>Move</b> in Game Videos takes files out of them, and nothing outside this list can be read. A folder mounted read-only can only be copied from. In Docker or Unraid, mount the folder into the container first (read-only is fine) and list it as the container sees it, such as <code>/art/launchbox-images</code>.</p>
+        <p class="hint" style="margin-top:0">Folders on the server that people can bring game assets in from: pictures and manuals (<b>Tools &gt; Game Assets</b>) and videos (<b>Settings &gt; Game assets &gt; Game Videos</b>): for example a LaunchBox <b>Images</b> folder, or a RetroBat <b>roms</b> folder. One full path per line. Only a <b>Move</b> in Game Videos takes files out of them, and nothing outside this list can be read. A folder mounted read-only can only be copied from. In Docker or Unraid, mount the folder into the container first (read-only is fine) and list it as the container sees it, such as <code>/art/launchbox-images</code>.</p>
         <textarea id="artfolders-text" rows="4" class="search" style="width:100%;font-family:ui-monospace,Consolas,monospace" spellcheck="false" placeholder="/art/launchbox-images&#10;/art/retrobat-roms"></textarea>
         <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" id="artfolders-save" type="button" title="Save the folders" aria-label="Save the folders"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h8V3M7 21v-7h10v7"/></svg><span class="mb-text">Save</span></button></div>
         <p class="hint" id="artfolders-state"></p>
@@ -786,19 +767,41 @@
         <div id="art-shared-list"></div>
       </div>
 
-      <div class="panel hidden" id="mod-covers">
-        <h3>Covers &amp; platform ids <span class="pill warn admin-only">admin</span></h3>
-        <p class="hint" style="margin-top:0">Fetch pictures for games that were matched but have none, and check each platform's ScreenScraper and TheGamesDB numbers against the providers' own lists. Verify also finds platforms with no number and suggests the likely one by name; nothing changes until you accept it.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-          <button class="btn" id="enrich-missing-covers">Fetch missing covers</button>
-          <button class="btn" id="check-ss-systems">Verify platform ids</button>
+      <div class="panel hidden" id="mod-gamevideos">
+        <div id="gv-body"></div>
+      </div>
+
+      <div class="panel hidden" id="mod-gamemusic">
+        <div id="gm-body"></div>
+      </div>
+
+      <div class="panel hidden" id="mod-bsart">
+        <h3>Big Screen art <span class="pill warn admin-only">admin</span></h3>
+        <div class="plat-art-box" id="plat-art">
+          <b>Platform art</b>
+          <p class="hint" style="margin:0">Logos for the platform tiles in Big Screen. <b>Fetch</b> asks ScreenScraper for the logo of every platform that has none (Settings, Metadata providers must be set up). <b>Import</b> reads a folder called <b>Platforms</b> (or Systems, Consoles) inside one of your artwork folders: one picture per platform, named for it (<code>PlayStation 2.png</code>, <code>ps2.png</code>); a picture named for a family (<code>Sony.png</code>) becomes the family's logo. Platforms that already have a logo are left alone unless you tick replace.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="btn btn-sm" id="plat-art-fetch" title="Fetch platform logos from ScreenScraper">Fetch platform art</button>
+            <select id="plat-art-folder" class="select" aria-label="Artwork folder to import platform logos from"></select>
+            <button type="button" class="btn btn-sm" id="plat-art-import" title="Import platform logos from the chosen folder">Import from folder</button>
+            <label class="policy-row" style="margin:0"><input type="checkbox" id="plat-art-replace" /> <span>replace the logos already there</span></label>
+          </div>
+          <p class="hint" id="plat-art-msg" style="margin:0" role="status"></p>
+          <hr style="border:0;border-top:1px solid var(--line);margin:4px 0" />
+          <b>Game art for Big Screen</b>
+          <p class="hint" style="margin:0"><b>Fill gaps</b> goes through one platform's games and asks ScreenScraper for the logo, marquee and background of each one that has none (small pictures only: never covers, manuals or videos). It looks at up to the number you choose per run, remembers the games it has asked about (a game ScreenScraper had nothing for is not asked again for two weeks), stops by itself when ScreenScraper's allowance for the day is used up, and carries on with other games the next time you run it.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <select id="plat-fill-platform" class="select" aria-label="Platform to fill the gaps for"></select>
+            <select id="plat-fill-limit" class="select" aria-label="How many games to look at in this run"><option value="25">25 games</option><option value="50" selected>50 games</option><option value="100">100 games</option><option value="250">250 games</option></select>
+            <button type="button" class="btn btn-sm" id="plat-fill-go" title="Fill the gaps for this platform">Fill gaps</button>
+            <button type="button" class="btn btn-sm" id="plat-fill-stop" title="Stop this run" hidden>Stop</button>
+          </div>
+          <p class="hint" id="plat-fill-msg" style="margin:0" role="status"></p>
         </div>
-        <div id="pid-report" class="pid-report hidden"></div>
-        <p class="hint" id="ss-quota"></p>
       </div>
 
       <div class="panel hidden" id="mod-db">
-        <h3>Database maintenance <span class="pill warn admin-only">admin</span></h3>
+        <h3>Library maintenance <span class="pill warn admin-only">admin</span></h3>
         <p class="hint" style="margin-top:0">An orphan is a game scanned from one of your folders that has lost its source: the source was removed with its games kept, or the game was locked. A scan that finds the same file again takes it back. Games added through Add ROMs are not orphans. Missing files are different: a scan could not find the file in its folder. They still have a source and come back on a rescan that finds the file, or you can remove them here.</p>
         <div id="db-health" class="counts"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
@@ -875,6 +878,17 @@
 
         <div class="section-label" style="margin-top:14px">Backups on the server</div>
         <div id="backup-list" class="results" style="margin-top:8px"></div>
+        <div class="section-label" style="margin-top:18px">Videos and music</div>
+        <p class="hint" style="margin:6px 0 10px">A backup of game-sauce does not include videos or music. Download them here as a zip, one platform or all, to keep a copy somewhere else. Nothing in the folder changes. The zip has a folder per platform (<code>videos</code>, <code>theme</code>, <code>music</code>), so adding the unzipped folder in Game Videos or Game Music puts them back.</p>
+        <div class="export-row">
+          <label class="field"><span>Platform</span><select id="vexport-platform" class="select"></select></label>
+          <label class="policy-row"><input type="checkbox" id="vexport-video" checked /> <span>Videos</span></label>
+          <label class="policy-row"><input type="checkbox" id="vexport-theme" checked /> <span>Theme videos</span></label>
+          <label class="policy-row"><input type="checkbox" id="vexport-music" checked /> <span>Music</span></label>
+          <button type="button" class="btn" id="vexport-zip">Download zip</button>
+        </div>
+        <p class="hint" id="vexport-summary" role="status"></p>
+
         <div class="section-label" style="margin-top:18px">Restore from a backup</div>
         <p class="hint" style="margin:6px 0 10px">
           Upload a backup file to check what is inside it first. Nothing changes until you confirm. Before
@@ -892,7 +906,8 @@
 
       <div class="panel hidden" id="mod-names">
         <h3>CSV tools <span class="pill warn admin-only">admin</span></h3>
-        <p class="hint" style="margin-top:0">Many romsets (FinalBurn Neo, MAME…) are named like <code>sf2ue.zip</code>, which no cover database understands. Upload a CSV that pairs each file name with the real game name; game-sauce renames the matching games on one platform, then <b>Fetch metadata</b> can find their covers. If the file also has the columns Export writes (developer, publisher, genre, region, revision, year, players, rating, age_rating, description, tags), those are imported too: a filled cell replaces what the game has, an empty cell leaves it alone. Add the zip from Export covers as well and the <code>cover_file</code> column says which picture is each game's cover, so one Preview and one Apply bring in the details and the pictures together. Preview shows what would change before anything is saved. Files are never touched.</p>
+        <p class="hint" style="margin-top:0">Many romsets (FinalBurn Neo, MAME…) are named like <code>sf2ue.zip</code>, which no cover database understands. You can upload a CSV that pairs each ROM file name with the real game name; game-sauce then renames the matching games, then <b>Fetch metadata</b> can find their game assets. Additional game data can be imported too via CSV such as developer, publisher, genre, region, revision, year, players, rating, age_rating, description, tags. You can use the button below to download a blank CSV file for your use.</p>
+        <p class="hint">Game cover art can also be imported from a zip file, with the png, jpg or webp file name only needing to match the game name or ROM name. <b>Preview</b> shows what would change before anything is changed with <b>Apply</b>.</p>
         <div class="edit-form" style="grid-template-columns:1fr 1fr;gap:10px;display:grid">
           <label class="field"><span>Platform</span><select id="names-platform" class="select"></select></label>
           <label class="field"><span>CSV file</span><input type="file" id="names-file" accept=".csv,text/csv" class="file-input" /></label>
@@ -902,12 +917,12 @@
           <label class="field"><span>Game-name column</span><input id="names-name-col" value="short_game_name" /></label>
         </div>
         <label class="policy-row" style="margin-top:10px"><input type="checkbox" id="names-flag-system" checked /> <span><b>Mark BIOS, device and non-arcade entries as System</b> (CSV columns <code>is_bios</code>, <code>is_device</code> = yes, or <code>is_arcade</code> filled in and not yes). System entries are <b>hidden for everyone</b> in the main library (only an admin can mark or unmark them), kept and downloadable, found under the <b>⚙ System</b> filter, and skipped by Fetch metadata.</span></label>
-        <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="names-preview">Preview</button><button class="btn btn-primary" id="names-apply" disabled>Apply names</button></div>
+        <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="names-preview">Preview</button><button class="btn btn-primary" id="names-apply" disabled>Apply</button><button class="btn" id="names-template" type="button" title="A CSV with only the column names, ready to fill in a spreadsheet">Download a blank CSV</button></div>
         <p class="hint" id="names-result" style="margin-top:10px"></p>
 
         <div class="export-box">
           <h4>Import cover pictures</h4>
-          <p class="hint" style="margin-top:0">Choose a zip of pictures named after your games, such as the one Export covers makes. A picture <code>snes/Super Mario World (USA).png</code> goes to the SNES game whose file is <code>Super Mario World (USA).sfc</code>; pick a platform here to use only that platform's pictures (a picture with no folder is then taken to be for it); leave it on Any and each picture's folder says which platform it is for. Only JPEG, PNG and WebP are accepted. Preview shows what would change before anything is saved. Pictures you bring in are kept as your own covers, so a later "Fetch metadata" will not replace them.</p>
+          <p class="hint" style="margin-top:0">Choose a zip file containing game covers named after your games, choose the platform they are for and import. If you leave the platform on Any, a folder named after the platform inside the zip (such as <code>snes/</code>) says which platform each cover is for. Only JPEG, PNG and WebP are accepted. <b>Preview</b> shows what would change before anything is saved. Game covers imported this way will not be replaced by "Fetch metadata" requests.</p>
           <div class="export-row">
             <label class="field"><span>Platform</span><select id="covers-platform" class="select"><option value="">Any: from the folder names in the zip</option></select></label>
             <label class="field"><span>Zip of covers</span><input type="file" id="covers-zip" accept=".zip,application/zip" class="file-input" /></label>
@@ -939,7 +954,7 @@
 
       <div class="panel hidden" id="mod-ratings">
         <h3>Age ratings <span class="pill warn admin-only">admin</span></h3>
-        <p class="hint" style="margin-top:0">Age ratings for the games in the ROM Library. Age limits (Settings > Groups and age limits) go by them. A game's rating is in its details, where you can change it; to rate several at once, select them in the Library and press <b>Set rating</b>.</p>
+        <p class="hint" style="margin-top:0">Age ratings can be set for games in the ROM Library. Age limits (Settings &gt; System setup &gt; Groups and age limits) reference them. A game's rating is shown in its details panel, where you can change it and even block access. To manually rate several at once, select them in the Library with the select option and use <b>Set rating</b>.</p>
         <label class="field" style="max-width:420px"><span>Classification</span><select id="age-system" class="select"></select></label>
         <p class="hint">Which country's ratings are shown. When no source has that rating for a game, another country's rating is converted, rounding to the stricter one, and marked as converted. RC means refused classification.</p>
         <div id="age-counts" class="counts"></div>

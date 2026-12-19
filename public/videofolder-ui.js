@@ -1,4 +1,4 @@
-// Tools > Game Videos, the first card: where the videos are stored, and moving them somewhere else (src/lib/videomigrate.js).
+// Settings > Game assets > Game Videos, the first card: where the videos are stored, and moving them somewhere else (src/lib/videomigrate.js).
 // Written to be followed without instructions: choose the new location, see the checks, start, watch, check the result, then remove the old copies.
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

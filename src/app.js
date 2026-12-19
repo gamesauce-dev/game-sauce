@@ -208,7 +208,7 @@ export function createApp() {
     req.auditDetail = { enabled: req.body?.enabled, quality: req.body?.quality };
     res.json(await imagesStatus());
   });
-  // Convert the stored pictures themselves (Settings > Library tools > Pictures): the schedule, an estimate, run now, stop, put the originals back.
+  // Convert the stored pictures themselves (Settings > Library tools > WebP tool): the schedule, an estimate, run now, stop, put the originals back.
   api.get('/admin/images/convert', requireAuth, requireAdmin, async (req, res) => { const j = await import('./lib/webpjob.js'); res.json(j.jobStatus()); });
   api.put('/admin/images/convert', requireAuth, requireAdmin, async (req, res) => {
     const j = await import('./lib/webpjob.js');

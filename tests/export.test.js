@@ -36,7 +36,7 @@ before(async () => {
 after(async () => { await new Promise((r) => server?.close(r)); db?.close(); try { fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* best effort */ } });
 
 test('only an admin can export', async () => {
-  for (const p of ['/api/roms/export/summary', '/api/roms/export/games.csv', '/api/roms/export/covers.zip']) assert.equal((await get(p, memberTok)).status, 403, p);
+  for (const p of ['/api/roms/export/summary', '/api/roms/export/games.csv', '/api/roms/export/covers.zip', '/api/roms/export/names-template.csv']) assert.equal((await get(p, memberTok)).status, 403, p);
 });
 
 test('the CSV has the import columns first, every editable field, safe quoting, and respects platform and hidden', async () => {
@@ -84,4 +84,20 @@ test('the covers zip is a valid zip with the cover named after the game file, an
   assert.deepEqual(data, PNG, 'the picture is intact');
   assert.equal(zlib.crc32(data) >>> 0, crc, 'and its checksum is right');
   assert.equal((await get('/api/roms/export/covers.zip?platform=nes')).status, 404, 'no covers: a clear message, not an empty zip');
+});
+
+test('the blank CSV has one header row of exactly the columns the names import reads, and importing it changes nothing', async () => {
+  const res = await get('/api/roms/export/names-template.csv');
+  assert.equal(res.status, 200); assert.match(res.headers.get('content-disposition'), /attachment/);
+  const text = await res.text();
+  const head = text.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
+  assert.equal(head.length, 1, 'a header row and nothing else');
+  const cols = head[0].split(',');
+  assert.deepEqual(cols.slice(0, 2), ['rom_name', 'short_game_name']);
+  // every column is one namecsv.js looks up, and every column it looks up (that the export or a MAME list can supply) is offered
+  const src = fs.readFileSync(path.resolve('src/lib/namecsv.js'), 'utf8');
+  const read = new Set([...src.matchAll(/col\('([a-z_]+)'\)/g)].map((m) => m[1]).concat(['short_game_name', 'full_game_name', 'year', 'manufacturer', 'rom_name']));
+  read.delete('system_item');   // the export writes it, the import does not read it
+  assert.deepEqual([...cols].sort(), [...read].sort());
+  assert.equal(new Set(cols).size, cols.length, 'no column twice');
 });

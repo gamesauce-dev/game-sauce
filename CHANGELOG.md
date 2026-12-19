@@ -8,6 +8,21 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 - **Game music:** a new Tools tile, Game Music, brings in mp3 (also ogg, m4a, wav and flac) tunes from a folder, matched to your games by platform and title like videos (a `music`, `soundtrack` or `ost` folder under each platform). They are kept in the video folder under `<platform>/music`. In the Library, Physical and Digital grids, resting on a tile for two seconds fades its music in; moving to another game fades to that game's music, or to silence. When the game's details window plays its video with sound on, the music fades out; a muted video leaves it playing, and it comes back when the video's sound stops. A speaker button with a volume slider sits at the top (in the Modern bar, or under the logo in Classic); volume and mute are remembered on this device. Music also pauses while a game is played in the browser. The Carousel and Big Screen (every look) play it too, for the game they highlight, and stop it when a game is started on this PC.
 
+- **Videos and music backup:** Settings > Maintenance > Backups can download the video folder as a zip, by platform and by kind (videos, theme videos, music). It is written as it goes, so large folders are fine, and the zip can be added back through Game Videos or Game Music.
+- **Find ScreenScraper ids:** Settings > System setup > Platforms shows ScreenScraper's own list of systems with their logos, beside the logo each platform's saved number gives, so a wrong number is easy to spot and fix.
+- **A blank CSV:** Settings > Library tools > CSV tools can download a blank CSV with every column the import reads.
+
+### Changed
+
+- **Videos and music are admin only:** only an admin can bring them in (including Copy), and the two tiles moved from Tools to a new Settings > Game assets group, with Artwork folders and Big Screen art (moved from Platforms).
+- **Settings tidy-up:** Library maintenance (was Database maintenance), WebP tool (was Pictures), and Covers & platform ids is gone: Verify platform ids is in Platforms, and Fetch metadata with the No cover filter on fetches missing covers. Reworded text on several screens, an Apply button on CSV tools, and Hide others sits under each group's games in the Duplicate finder.
+- **Back to Settings:** a list opened from a Settings screen (Show orphans, a stats total) has a Back button, and the browser's Back returns there too.
+- **Reports and stats:** the platform counts say which lists they cover, and the ROM library count skips system items like the charts do.
+
+### Fixed
+
+- **ScreenScraper system names:** the list of systems is now read in the shape ScreenScraper sends it, so platform checks compare real names.
+
 ## [0.30.0] - 2026-12-17
 
 ### Added

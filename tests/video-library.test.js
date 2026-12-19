@@ -330,3 +330,10 @@ test('a file that has come back by the time of confirming keeps its record', asy
   assert.deepEqual((await post('/api/video-library/forget-missing', { apply: true, confirm: true })).body, { video: 0, theme: 0 });
   assert.equal(db.prepare('SELECT COUNT(*) c FROM game_videos').get().c, 1);
 });
+
+test('only an admin can bring videos or music in: a member is refused, preview and apply alike', async () => {
+  for (const apply of [false, true]) {
+    const r = await post('/api/video-library/import', { folder: os.tmpdir(), mode: 'copy', apply }, member);
+    assert.equal(r.status, 403, `apply=${apply}`);
+  }
+});

@@ -18,7 +18,7 @@ export function collectStats() {
     WHERE d.kind = 'play' GROUP BY r.id ORDER BY plays DESC, r.id LIMIT 1`).get() || null;
   return {
     roms,
-    platforms: n('SELECT COUNT(DISTINCT platform_id) AS n FROM roms'),
+    platforms: n('SELECT COUNT(DISTINCT platform_id) AS n FROM roms WHERE is_system = 0'),
     sources: n('SELECT COUNT(*) AS n FROM sources'),
     users: n('SELECT COUNT(*) AS n FROM users'),
     with_metadata: matched,

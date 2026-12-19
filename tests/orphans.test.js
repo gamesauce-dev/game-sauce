@@ -62,7 +62,7 @@ test('a game added through Add ROMs is not an orphan: not listed, not counted, a
   assert.deepEqual(listed, ['Lost Game.sfc']);
   assert.equal((await call('/api/stats')).body.library.orphaned, 1, 'the sidebar count');
   const facets = (await call('/api/roms/facets')).body.stats;
-  assert.equal(facets.orphaned, 1, 'the Database maintenance count');
+  assert.equal(facets.orphaned, 1, 'the Library maintenance count');
   assert.equal(facets.imported_or_seed, 1, 'uploads are counted on their own line');
   const dry = (await call('/api/roms', { method: 'DELETE' })).body;
   assert.equal(dry.orphans, 1);
@@ -113,7 +113,7 @@ test('the Delete orphans popup has one question, and Cancel stops it', () => {
   assert.match(handler, /if \(!ok\) return;\s+try \{\s+const r = await api\('\/roms\?dry_run=0', \{ method: 'DELETE' \}\);/);
 });
 
-test('Database maintenance shows its counts, with uploads on a line of their own', () => {
+test('Library maintenance shows its counts, with uploads on a line of their own', () => {
   const app = fs.readFileSync(path.join(cwd, 'public', 'app.js'), 'utf8'), html = fs.readFileSync(path.join(cwd, 'public', 'index.html'), 'utf8');
   const fn = app.slice(app.indexOf('function renderDbTools(facets)'), app.indexOf('async function loadLibraryOrphans'));
   for (const [, id] of fn.matchAll(/\$\('#([\w-]+)'\)/g)) assert.ok(html.includes(`id="${id}"`), `${id}: it used to wait for an element the page does not have`);

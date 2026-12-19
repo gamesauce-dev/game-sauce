@@ -201,7 +201,7 @@ test('stage 3: icons in place of words on the other pages, from your icon set, w
   for (const n of new Set(names)) assert.ok(fs.existsSync(new URL(`../public/modern/icons/${n}.svg`, import.meta.url)), `mapped icon ${n}.svg exists`);
   // the selectors it points at exist in the page or the app's templates
   const html = read('public/index.html');
-  for (const id of ['scan-all', 'add-source', 'new-collection', 'enrich-missing-covers', 'backup-run', 'dat-upload', 'platform-add-toggle', 'health-refresh']) assert.ok(html.includes(`id="${id}"`), `#${id} is a real button`);
+  for (const id of ['scan-all', 'add-source', 'new-collection', 'check-ss-systems', 'backup-run', 'dat-upload', 'platform-add-toggle', 'health-refresh']) assert.ok(html.includes(`id="${id}"`), `#${id} is a real button`);
   assert.match(js, /el\.setAttribute\('title', label\)/, 'the words stay as the hover text');
   assert.match(js, /el\.setAttribute\('aria-label', label\)/, 'and as the screen-reader label');
   assert.match(css, /body\.ui-modern \[data-mi\] \{ font-size: 0;/, 'the words are hidden only in Modern');
@@ -342,7 +342,7 @@ test('Avatar picture sizing, favourite tile icon, clear-match icon, upload-cover
 test('Settings icon swaps (upload-cover, replace-text, covers, database-check, providers-2, Library, game-controller, backup-save)', () => {
   const js = read('public/modern.js'), app = read('public/app.js');
   for (const s of ["['#profile-upload', 'upload-cover']", "['#dat-rematch-force', 'replace-text']", "['#db-health-refresh', 'database-check']", "['#platform-add-toggle', 'add-platform-2']", "['#backup-run', 'database-backup-save']"]) assert.ok(js.includes(s), s);
-  for (const s of ["mi: 'providers-2'", "mi: 'Library', ico: '🕹'", "mi: 'covers', ico: '🖼'"]) assert.ok(app.includes(s), s);
+  for (const s of ["mi: 'providers-2'", "mi: 'Library', ico: '🕹'"]) assert.ok(app.includes(s), s);
   for (const n of ['covers', 'database-check', 'replace-text', 'providers-2', 'upload-cover', 'Library', 'game-controller', 'database-backup-save']) assert.ok(fs.existsSync(new URL(`../public/modern/icons/${n}.svg`, import.meta.url)), n);
 });
 

@@ -236,13 +236,11 @@ test('a launch code made before the limit, and companion files, give nothing tha
   lift = restrict(ruledOut());
 });
 
-test('an artwork folder import by a member neither matches nor names a ruled-out game', async () => {
-  const preview = await ok('member', 'POST', '/video-library/import', { body: { mode: 'copy', folder: artLabel } });
-  assert.equal(preview.games, 4, 'the two games they may see, and their own two');
-  // their own copy has that title, so their import still finds it: only the Library's games are left out of the match
+test('a member cannot bring videos or music in at all, so an artwork folder import names no ruled-out game', async () => {
+  for (const apply of [false, true]) assert.equal((await call('member', 'POST', '/video-library/import', { body: { mode: 'copy', folder: artLabel, apply } })).status, 403);
+  const preview = await ok('admin', 'POST', '/video-library/import', { body: { mode: 'copy', folder: artLabel } });
+  assert.ok(preview.games >= 1, 'the admin still gets a preview');
   db.prepare('DELETE FROM physical_games WHERE id = ?').run(physical);
-  const without = await ok('member', 'POST', '/video-library/import', { body: { mode: 'copy', folder: artLabel } });
-  assert.equal(without.matched.video, 0);
 });
 
 test('an age limit holds on every route in the same way', async () => {

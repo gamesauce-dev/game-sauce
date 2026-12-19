@@ -1,5 +1,5 @@
 // Game music: one tune per platform and title (mp3, ogg, m4a, wav or flac), kept in the video folder under <platform>/music/ (src/lib/videostore.js) and brought in
-// by Tools, Game Music (src/lib/videoimport.js). A tile plays it after a short rest (public/music.js); nothing here plays or downloads anything.
+// by Settings, Game assets, Game Music (src/lib/videoimport.js). A tile plays it after a short rest (public/music.js); nothing here plays or downloads anything.
 import db from '../db.js';
 import { titleKey } from './emumovies.js';
 import { resolveVideoPath, fileThere } from './videostore.js';
