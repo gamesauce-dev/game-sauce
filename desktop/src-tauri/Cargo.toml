@@ -1,6 +1,6 @@
 [package]
 name = "game-sauce-desktop"
-version = "0.30.0"
+version = "0.31.0"
 description = "game-sauce desktop app"
 edition = "2021"
 

@@ -4,6 +4,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-19
+
 ### Added
 
 - **Game music:** a new Tools tile, Game Music, brings in mp3 (also ogg, m4a, wav and flac) tunes from a folder, matched to your games by platform and title like videos (a `music`, `soundtrack` or `ost` folder under each platform). They are kept in the video folder under `<platform>/music`. In the Library, Physical and Digital grids, resting on a tile for two seconds fades its music in; moving to another game fades to that game's music, or to silence. When the game's details window plays its video with sound on, the music fades out; a muted video leaves it playing, and it comes back when the video's sound stops. A speaker button with a volume slider sits at the top (in the Modern bar, or under the logo in Classic); volume and mute are remembered on this device. Music also pauses while a game is played in the browser. The Carousel and Big Screen (every look) play it too, for the game they highlight, and stop it when a game is started on this PC.
