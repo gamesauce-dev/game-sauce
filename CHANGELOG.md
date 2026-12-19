@@ -4,6 +4,14 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-20
+
+### Fixed
+
+- **Big Screen music:** game music now stops when you leave a platform or close Big Screen, and the Sounds Off switch mutes it.
+- **Music on iPhone:** music pauses when the page is hidden or closed, and uses an ambient audio session so it no longer takes over the phone's audio.
+- **Big Screen Xbox 360 look:** the Xbox, Xbox 360 and Xbox Live Arcade blades now carry our own drawn marks instead of downloaded logos, which were faint and padded. Other platform logos can be trimmed of empty margins.
+
 ## [0.31.0] - 2026-12-19
 
 ### Added
