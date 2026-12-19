@@ -554,3 +554,12 @@ test('Big Screen: the Steam games switched on in the Digital Library are listed 
   assert.deepEqual(gameMenu(g, true).map((m) => m.k), ['play'], 'a play-only account can only play');
   assert.equal(steamGame({ app_id: 1, name: 'X', hours: 0 }).platform_name, 'Unplayed');
 });
+
+test('Big Screen Xbox 360 look: the three Xbox blades carry our own drawn marks, not a downloaded logo', () => {
+  const js = read('public/bigscreen.js'), css = read('public/bs-themes.css');
+  const marks = /const BLADE_MARKS = \{([\s\S]*?)\n  \};/.exec(js)?.[1] || '';
+  for (const slug of ['xbox', 'xbox360', 'xbla']) assert.ok(new RegExp(`\\b${slug}:`).test(marks), `${slug} has a drawn mark`);
+  assert.ok(marks.includes('>xbla<'), 'Xbox Live Arcade is the short name on one line');
+  assert.match(js, /const drawn = BLADE_MARKS\[b\.p\.slug\];\s*if \(drawn\) return `<svg class="bs-bl-lab bs-bl-mark/, 'a drawn mark takes the place of the logo picture');
+  assert.ok(css.includes('svg.bs-bl-mark') && css.includes('writing-mode: horizontal-tb'), 'the marks are styled, and read across their own box before the blade turns them');
+});
