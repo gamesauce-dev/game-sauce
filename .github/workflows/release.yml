@@ -235,7 +235,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          note="**New in 0.31.0:** **Game music**: bring in tunes per game and hear them in the Carousel and Big Screen. **Videos and music are admin only** and have their own Settings > Game assets group, with a zip backup in Settings > Backups. **Find ScreenScraper ids** (Settings > Platforms) shows ScreenScraper's own systems and logos, and its Fix button corrects a wrong number and fetches the right logo. Settings and Tools wording was reviewed throughout, with a Back to Settings button on lists opened from Settings, and a blank names CSV to download."
+          note="**New in 0.31.0:** **Game music**: bring in tunes per game and hear them in the Carousel and Big Screen. **Videos and music are admin only** and have their own Settings > Game assets group, with a zip backup in Settings > Backups. **Find ScreenScraper ids** (Settings > Platforms) shows ScreenScraper's own systems and logos, and its Fix button corrects a wrong number and fetches the right logo. Settings and Tools wording was reviewed throughout, with a Back to Settings button on lists opened from Settings, and a blank names CSV to download.
 
           **Before updating, back up the database (Settings > Backups).** If you go back to an older version, restore that backup: versions before 0.28.0 do not know about DLC or the new purchase details and will not protect them. The first start also brings games with titles in other scripts up to date: if different titles shared a video, add the right video again under **Tools > Game Videos**. The changelog has the details.
 
