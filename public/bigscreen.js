@@ -121,6 +121,8 @@ export function kbMove(r, c, dir) {
 
 /** Tell public/music.js which game is highlighted ('' for one with no music), and when a game is started on this PC. */
 const musicRest = (g) => document.dispatchEvent(new CustomEvent('gs-music-rest', { detail: { key: g?.has_music && !g.steam && g.id != null ? `rom:${g.id}` : '' } }));
+/** Sounds off in Big Screen silences the game music too (and on brings it back). */
+const musicMute = (on) => document.dispatchEvent(new CustomEvent('gs-music-mute', { detail: { muted: Boolean(on) } }));
 const musicStop = () => document.dispatchEvent(new CustomEvent('gs-music-stop'));
 let root = null, off = null;
 
@@ -174,8 +176,8 @@ export function openBigScreen(host) {
   };
   tick(); const clock = setInterval(tick, 15000);
   const paintSnd = () => { const b = $('#bs-snd'); if (b) { b.textContent = muted() ? '♪ Off' : '♪ On'; b.classList.toggle('off', muted()); } };
-  const toggleSound = () => { try { localStorage.setItem(MUTE_KEY, muted() ? '0' : '1'); } catch { /* not kept */ } paintSnd(); say(muted() ? 'Sounds off.' : 'Sounds on.'); sfx('select'); };
-  paintSnd();
+  const toggleSound = () => { try { localStorage.setItem(MUTE_KEY, muted() ? '0' : '1'); } catch { /* not kept */ } paintSnd(); musicMute(muted()); say(muted() ? 'Sounds off.' : 'Sounds on.'); sfx('select'); };
+  paintSnd(); if (muted()) musicMute(true);   // it opens with sounds already off: the music stays off as well
   const hint = (b, t) => `<span><i data-k="${b}">${b}</i>${t}</span>`;
   const paintHints = () => {
     const h = {
@@ -255,7 +257,7 @@ export function openBigScreen(host) {
     return `<div class="bs-ptile${cls}" data-i="${i}" data-r="${r}" style="--pc:${esc(colour)}">${inner}</div>`;
   };
   const drawPlatforms = () => {
-    useTheme(null); st.screen = 'platforms'; $('#bs-crumb').textContent = st.level === 0 ? 'Platforms' : st.sub === 'colls' ? 'Collections' : st.fam; paintHints();
+    musicStop(); useTheme(null); st.screen = 'platforms'; $('#bs-crumb').textContent = st.level === 0 ? 'Platforms' : st.sub === 'colls' ? 'Collections' : st.fam; paintHints();
     const items = railItems(), extras = st.level === 0 ? extraItems() : [];
     if (!items.length && !extras.length) { $('#bs-main').innerHTML = '<div class="bs-empty">No games in the Library yet.</div>'; return; }
     const two = extras.length > 0;
@@ -392,7 +394,7 @@ export function openBigScreen(host) {
       : `<span class="bs-bl-lab d${d}" role="button" data-bi="${b.i}" style="${left ? 'left' : 'right'}:${stripCentre(d, 260)}%">${name}</span>`;
     if (!b.p.logo_v || b.p.logo_text) return text;
     // a logo that is nearly square would not fit a slim band when turned, so it gives way to the name (the name waits beside it, hidden)
-    const logo = `<img class="bs-bl-lab logo${b.cur ? ' cur' : ` d${d}`}" ${b.cur ? '' : `role="button" data-bi="${b.i}" `}src="/api/platforms/${encodeURIComponent(b.p.slug)}/logo?v=${b.p.logo_v}" alt="${name}" draggable="false" onload="var r = this.naturalWidth / this.naturalHeight; if (r < 1.6) this.classList.add('sq'); else if (r < 2.6) this.classList.add('stk')" style="left:${left ? '' : 'calc(100% - '}${stripCentre(d, b.cur ? 500 : 260)}%${left ? '' : ')'}" />`;
+    const logo = `<img class="bs-bl-lab logo${b.cur ? ' cur' : ` d${d}`}" ${b.cur ? '' : `role="button" data-bi="${b.i}" `}src="/api/platforms/${encodeURIComponent(b.p.slug)}/logo?v=${b.p.logo_v}&trim=1" alt="${name}" draggable="false" onload="var r = this.naturalWidth / this.naturalHeight; if (r < 1.6) this.classList.add('sq'); else if (r < 2.6) this.classList.add('stk')" style="left:${left ? '' : 'calc(100% - '}${stripCentre(d, b.cur ? 500 : 260)}%${left ? '' : ')'}" />`;
     return logo + text.replace('class="bs-bl-lab', 'class="bs-bl-lab alt');
   }).join('');
   const bladesShell = () => {
@@ -849,7 +851,7 @@ export function openBigScreen(host) {
   const close = () => {
     if (!root) return;
     document.removeEventListener('keydown', onKey); window.removeEventListener('blur', pauseVideo); window.removeEventListener('focus', resumeVideo); clearInterval(clock); clearInterval(scrollTimer); clearTimeout(heroTimer); clearTimeout(toastTimer); clearTimeout(st.vidT);
-    root.remove(); root = null; document.body.classList.remove('bs-open');
+    root.remove(); root = null; document.body.classList.remove('bs-open'); musicStop();
     try { prevFocus?.focus?.(); } catch { /* the opener is gone */ }
   };
   off = close;

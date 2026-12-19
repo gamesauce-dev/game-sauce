@@ -121,6 +121,10 @@ test('the Carousel and Big Screen ask for the highlighted game\'s music, and sto
   assert.ok(music.includes("'gs-music-rest'") && music.includes("'gs-music-stop'"), 'music.js listens for both');
   assert.ok(music.includes("'cv-open'") && music.includes("'bs-open'"), 'music is not stopped for want of a tile while either is open');
   const car = js('carousel.js'), big = js('bigscreen.js');
+  // Big Screen: the music stops on the platform screen and when it closes, and its Sounds off / on switch the music as well
+  assert.match(big, /musicStop\(\); useTheme\(null\); st\.screen = 'platforms'/, 'leaving a platform stops the music');
+  assert.match(big, /document\.body\.classList\.remove\('bs-open'\); musicStop\(\);/, 'closing Big Screen stops the music');
+  assert.ok(big.includes("'gs-music-mute'") && music.includes("'gs-music-mute'") && /paintSnd\(\); musicMute\(muted\(\)\)/.test(big), 'Sounds off mutes the game music too');
   for (const [name, src] of [['carousel', car], ['bigscreen', big]]) {
     assert.ok(src.includes('has_music') && src.includes("'gs-music-rest'") && src.includes("'gs-music-stop'"), `${name} reports the game and the start`);
     assert.ok(src.includes('musicStop();'), `${name} stops the music when a game starts`);

@@ -455,10 +455,26 @@ export function createApp() {
     req.auditDetail = { family, removed: true };
     res.json({ family, logo_v: null });
   });
-  api.get('/platforms/:slug/logo', requireAuth, (req, res) => {
-    const row = db.prepare('SELECT data, type FROM platform_logos WHERE slug = ?').get(String(req.params.slug || '').toLowerCase());
-    if (!row) return res.status(404).end();
-    res.set(LOGO_HEADERS(row.type)).send(row.data);
+  // ?trim=1 (the Xbox blades): the same picture with its empty margins cut off, so a logo that came with a wide border sits centred and as big as it can
+  const trimmedLogos = new Map();
+  api.get('/platforms/:slug/logo', requireAuth, async (req, res, next) => {
+    try {
+      const slug = String(req.params.slug || '').toLowerCase();
+      const row = db.prepare('SELECT data, type, updated FROM platform_logos WHERE slug = ?').get(slug);
+      if (!row) return res.status(404).end();
+      if (req.query.trim && row.type !== 'image/svg+xml') {
+        const key = `${slug}:${row.updated}`;
+        if (!trimmedLogos.has(key)) {
+          let out = row.data;
+          try { const { getSharp } = await import('./lib/webp.js'); const sharp = await getSharp(); if (sharp) out = await sharp(row.data).trim({ threshold: 8 }).png().toBuffer(); } catch { /* not trimmable: shown as it is */ }
+          if (trimmedLogos.size > 80) trimmedLogos.clear();
+          trimmedLogos.set(key, out === row.data ? { data: row.data, type: row.type } : { data: out, type: 'image/png' });
+        }
+        const t = trimmedLogos.get(key);
+        return res.set(LOGO_HEADERS(t.type)).send(t.data);
+      }
+      res.set(LOGO_HEADERS(row.type)).send(row.data);
+    } catch (err) { next(err); }
   });
   api.post('/platforms/:slug/logo', requireAdmin, (req, res) => {
     logoUpload.single('logo')(req, res, (err) => {

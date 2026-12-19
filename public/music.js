@@ -97,6 +97,14 @@ document.addEventListener('gs-music-stop', () => {
   clearTimeout(restTimer); restKey = null; committed = false; wanted = '';
   if (current) { release(current.voice); current = null; }
 });
+/* Big Screen's Sounds off / on switch the game music off / on as well (gs-music-mute). */
+document.addEventListener('gs-music-mute', (e) => {
+  const on = Boolean(e.detail?.muted);
+  if (on === muted) return;
+  muted = on; store.set(MUTE_KEY, muted ? '1' : '0');
+  if (!muted && volume === 0) volume = 0.5;
+  paint();
+});
 const fullView = () => document.body.classList.contains('cv-open') || document.body.classList.contains('bs-open');
 
 /* Every so often: duck for a video with sound, and stop when the list the music belongs to has gone. */

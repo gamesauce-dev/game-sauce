@@ -222,6 +222,16 @@ test('Find ScreenScraper ids: the list of systems with numbers and names, and ea
     const none = (await call('/api/art/platform-logos/refresh', { method: 'POST', body: { slug: 'nes' } })).body;
     assert.deepEqual([none.cleared, none.got], [true, false]); assert.ok(!db.prepare("SELECT 1 FROM platform_logos WHERE slug = 'nes'").get(), 'a number with no logo leaves none, not the wrong one');
     assert.equal((await call('/api/art/platform-logos/refresh', { method: 'POST', body: { slug: 'nope' } })).status, 404);
+    // ?trim=1 (the Xbox blades) cuts the empty margins off a logo
+    {
+      const sharp = (await import('sharp')).default;
+      const mark = await sharp({ create: { width: 200, height: 60, channels: 4, background: { r: 200, g: 30, b: 30, alpha: 1 } } }).png().toBuffer();
+      const padded = await sharp({ create: { width: 800, height: 400, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: mark, left: 300, top: 120 }]).png().toBuffer();
+      db.prepare("INSERT INTO platform_logos (slug, data, type, updated) VALUES ('nes', ?, 'image/png', 7) ON CONFLICT(slug) DO UPDATE SET data = excluded.data, type = excluded.type, updated = excluded.updated").run(padded);
+      const size = async (url) => { const r = await fetch(base + url, { headers: { Authorization: 'Bearer ' + tok.admin } }); return sharp(Buffer.from(await r.arrayBuffer())).metadata(); };
+      const whole = await size('/api/platforms/nes/logo?v=7'), tight = await size('/api/platforms/nes/logo?v=7&trim=1');
+      assert.deepEqual([whole.width, whole.height], [800, 400]); assert.deepEqual([tight.width, tight.height], [200, 60], 'the margins are cut off');
+    }
   } finally {
     for (const [k, v] of Object.entries({ SS_API_BASE: keep.b, SS_MIN_INTERVAL_MS: keep.i, SS_DEV_ID: keep.SS_DEV_ID, SS_DEV_PASSWORD: keep.SS_DEV_PASSWORD, SS_USER: keep.SS_USER, SS_PASSWORD: keep.SS_PASSWORD })) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     await new Promise((r) => fake.close(r));
