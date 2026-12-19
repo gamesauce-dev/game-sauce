@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>game-sauce — ROM library</title>
-<link rel="stylesheet" href="/styles.css?v=26" />
+<link rel="stylesheet" href="/styles.css?v=27" />
 <link rel="stylesheet" href="/modern.css?v=12" />
 <link rel="stylesheet" href="/physical.css?v=3" />
 <link rel="stylesheet" href="/hardware.css?v=4" />
@@ -607,19 +607,9 @@
           Atomiswave…) ship seeded too. Add your own here — name, slug, file extensions, and the
           ScreenScraper / TheGamesDB ids if you know them (leave blank when unsure; matching and
           scanning still work, enrichment just skips that provider). Changes apply immediately —
-          no rebuild, no restart.
+          no rebuild, no restart. To check the ScreenScraper and TheGamesDB numbers, or to find the right one for a platform, see
+          <a href="#plat-ids" class="plat-jump" data-jump="#plat-ids">Platform ids</a> at the bottom of this page.
         </p>
-        <div class="plat-art-box" id="plat-ids">
-          <b>Platform ids</b>
-          <p class="hint" style="margin:0">Check each platform's ScreenScraper and TheGamesDB numbers against the providers' own lists. <b>Verify</b> also finds platforms with no number and suggests the likely one by name; nothing changes until you accept it.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-            <button type="button" class="btn btn-sm" id="check-ss-systems">Verify platform ids</button>
-            <button type="button" class="btn btn-sm" id="find-ss-ids" title="Show ScreenScraper's own list of systems with their numbers and logos">Find ScreenScraper ids</button>
-          </div>
-          <div id="pid-report" class="pid-report hidden"></div>
-          <div id="ssid-panel" class="ssid-panel hidden"></div>
-          <p class="hint" id="ss-quota" style="margin:0"></p>
-        </div>
         <div class="platform-add-bar">
           <button class="btn btn-primary" id="platform-add-toggle">+ Add platform</button>
         </div>
@@ -640,6 +630,20 @@
           </div>
         </form>
         <div id="platform-admin-list" class="results" style="margin-top:14px"></div>
+        <div class="plat-art-box" id="plat-ids" style="margin-top:18px">
+          <b>Platform ids</b> <a href="#mod-platforms" class="plat-jump" data-jump="top">&uarr; Back to the top</a>
+          <p class="hint" style="margin:0">Check each platform's ScreenScraper and TheGamesDB numbers against the providers' own lists. <b>Verify</b> also finds platforms with no number and suggests the likely one by name; nothing changes until you accept it.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="btn btn-sm" id="check-ss-systems">Verify platform ids</button>
+            <button type="button" class="btn btn-sm" id="find-ss-ids" title="Show ScreenScraper's own list of systems with their numbers and logos">Find ScreenScraper ids</button>
+            <button type="button" class="btn btn-sm" id="plat-ids-fetch" title="Fetch platform logos from ScreenScraper, by each platform's number">Fetch platform art</button>
+            <label class="policy-row" style="margin:0"><input type="checkbox" id="plat-ids-replace" /> <span>replace the logos already there</span></label>
+          </div>
+          <p class="hint" id="plat-ids-msg" style="margin:0" role="status"></p>
+          <div id="pid-report" class="pid-report hidden"></div>
+          <div id="ssid-panel" class="ssid-panel hidden"></div>
+          <p class="hint" id="ss-quota" style="margin:0"></p>
+        </div>
       </div>
 
       <div class="panel hidden" id="mod-hashing">

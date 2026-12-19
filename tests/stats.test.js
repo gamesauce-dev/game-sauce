@@ -101,5 +101,8 @@ test('Settings groups: "System health" holds Health and Reports & stats, Library
   assert.ok(stats.includes('id="meta-counts"') && stats.includes('id="reports-box"'), 'the Stats figures and the charts share one panel');
   assert.doesNotMatch(stats, /enrich-missing-covers/, 'the buttons moved out of Stats');
   assert.ok(!html.includes('id="mod-covers"') && !html.includes('enrich-missing-covers'), 'Covers & platform ids is gone: Fetch metadata does the covers');
-  assert.match(html.slice(html.indexOf('id="mod-platforms"'), html.indexOf('id="platform-add-toggle"')), /check-ss-systems[\s\S]*pid-report/, 'Verify platform ids sits in Platforms');
+  assert.match(html.slice(html.indexOf('id="platform-admin-list"'), html.indexOf('id="mod-hashing"')), /check-ss-systems[\s\S]*pid-report/, 'Verify platform ids sits at the bottom of Platforms, after the list');
+  const plat = html.slice(html.indexOf('id="mod-platforms"'), html.indexOf('id="mod-hashing"'));
+  assert.ok(plat.includes('id="plat-ids-fetch"') && plat.includes('id="plat-ids-msg"') && plat.includes('id="plat-ids-replace"'), 'Fetch platform art is offered with the ids too');
+  assert.ok(plat.includes('href="#plat-ids"') && plat.includes('data-jump="top"'), 'a link down to it in the intro, and one back to the top');
 });

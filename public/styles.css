@@ -2097,3 +2097,7 @@ html:not([data-theme="light"]) .chip-logo-img.lib-logo.on-plate, html:not([data-
 #ssid-found .ssid-row { grid-template-columns: 7rem 3rem minmax(8rem, 1fr) minmax(14rem, 1.2fr); }
 #ssid-found .ssid-use { grid-column: auto; }
 .ssid-fix { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 0 2px 7.5rem; }
+
+/* Jump links inside Platforms: stop under the pinned Settings tiles, not behind them */
+#plat-ids { scroll-margin-top: calc(var(--settings-anchor-h, 9rem) + 1rem); }
+.plat-jump { color: var(--accent, #7c5cff); text-decoration: underline; cursor: pointer; font-size: 0.9286rem; margin-left: 0.5rem; }

@@ -409,9 +409,11 @@ document.addEventListener('click', async (e) => {
   } catch (err) { if (msg) msg.textContent = err.message || 'That did not work.'; }
 });
 document.addEventListener('click', async (e) => {
-  const fetchBtn = e.target.closest('#plat-art-fetch'), impBtn = e.target.closest('#plat-art-import');
+  const fetchBtn = e.target.closest('#plat-art-fetch, #plat-ids-fetch'), impBtn = e.target.closest('#plat-art-import');
   if (!fetchBtn && !impBtn) return;
-  const btn = fetchBtn || impBtn, msg = $('#plat-art-msg'), replace = Boolean($('#plat-art-replace')?.checked);
+  // the same fetch is offered under Big Screen art and under Platform ids, each with its own message line and replace tick
+  const here = fetchBtn?.id === 'plat-ids-fetch';
+  const btn = fetchBtn || impBtn, msg = $(here ? '#plat-ids-msg' : '#plat-art-msg'), replace = Boolean($(here ? '#plat-ids-replace' : '#plat-art-replace')?.checked);
   btn.disabled = true;
   msg.textContent = fetchBtn ? 'Fetching… ScreenScraper is asked for each platform in turn, so this can take a minute.' : 'Reading the folder…';
   try {
@@ -3596,6 +3598,15 @@ async function openSsIds() {
   found.onclick = (e) => { const b = e.target.closest('[data-ssid-use]'); if (!b) return; const slug = b.parentElement.querySelector('select').value; if (!slug) return toast(t('Choose a platform first.'), true); save(slug, Number(b.dataset.ssidUse)); };
 }
 $('#find-ss-ids')?.addEventListener('click', openSsIds);
+// Links within Platforms (down to Platform ids, and back to the top) scroll the page; they do not change the address.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-jump]'); if (!a) return;
+  e.preventDefault();
+  if (a.dataset.jump === 'top') {   // the top of the page: the pinned tiles and this screen's heading
+    for (let el = a.parentElement; el; el = el.parentElement) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) el.scrollTop = 0; }
+    window.scrollTo({ top: 0 });
+  } else document.querySelector(a.dataset.jump)?.scrollIntoView({ block: 'start' });
+});
 
 /* ─────────────────────────── platforms (admin) ─────────────────────────── */
 
