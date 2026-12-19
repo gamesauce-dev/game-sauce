@@ -388,7 +388,7 @@ export function openBigScreen(host) {
   };
   const BLADE_MARKS = {
     xbox: '<text x="65" y="31" text-anchor="middle">xbox</text>',
-    xbox360: '<text x="6" y="31">xbox</text><circle cx="106" cy="22" r="16" fill="none" stroke="currentColor" stroke-width="2.5"/><text x="106" y="27" text-anchor="middle" class="mk-n">360</text>',
+    xbox360: '<text x="19" y="31">xbox</text><circle cx="101" cy="22" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><text x="101" y="26.5" text-anchor="middle" class="mk-n">360</text>',
     xbla: '<text x="65" y="31" text-anchor="middle">xbla</text>',
   };
   const bladeLabels = (left, bands) => (left ? bands : [...bands].reverse()).map((b, d) => {
@@ -399,7 +399,7 @@ export function openBigScreen(host) {
       : `<span class="bs-bl-lab d${d}" role="button" data-bi="${b.i}" style="${left ? 'left' : 'right'}:${stripCentre(d, 260)}%">${name}</span>`;
     // The three Xbox blades carry our own drawn marks, not a downloaded logo (those come in every shape and colour): "xbox", "xbox" with a 360 ring, and "xbla"
     const drawn = BLADE_MARKS[b.p.slug];
-    if (drawn) return `<svg class="bs-bl-lab bs-bl-mark${b.cur ? ' cur' : ` d${d}`}" viewBox="0 0 130 44" role="${b.cur ? 'img' : 'button'}" aria-label="${name}" ${b.cur ? '' : `data-bi="${b.i}" `}style="left:${left ? '' : 'calc(100% - '}${stripCentre(d, b.cur ? 500 : 260)}%${left ? '' : ')'}">${drawn}</svg>`;
+    if (drawn) return `<svg class="bs-bl-lab bs-bl-mark${b.cur ? ' cur' : ` d${d}`}" viewBox="0 0 130 44" role="${b.cur ? 'img' : 'button'}" aria-label="${name}" ${b.cur ? '' : `data-bi="${b.i}" `}style="left:${left ? '' : 'calc(100% - '}${stripCentre(d, 500)}%${left ? '' : ')'}">${drawn}</svg>`;
     if (!b.p.logo_v || b.p.logo_text) return text;
     // a logo that is nearly square would not fit a slim band when turned, so it gives way to the name (the name waits beside it, hidden)
     const logo = `<img class="bs-bl-lab logo${b.cur ? ' cur' : ` d${d}`}" ${b.cur ? '' : `role="button" data-bi="${b.i}" `}src="/api/platforms/${encodeURIComponent(b.p.slug)}/logo?v=${b.p.logo_v}&trim=1" alt="${name}" draggable="false" onload="var r = this.naturalWidth / this.naturalHeight; if (r < 1.6) this.classList.add('sq'); else if (r < 2.6) this.classList.add('stk')" style="left:${left ? '' : 'calc(100% - '}${stripCentre(d, b.cur ? 500 : 260)}%${left ? '' : ')'}" />`;

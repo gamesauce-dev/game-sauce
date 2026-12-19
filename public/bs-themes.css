@@ -169,13 +169,16 @@
 .bs-theme-xbox360 img.bs-bl-lab.logo.cur { top: 50%; width: 4.6em; height: 1.2em; mix-blend-mode: normal; filter: brightness(0) invert(1) drop-shadow(0 .04em .12em rgba(0, 60, 0, .5)); opacity: .92; cursor: default; transform: translate(-50%, -50%) rotate(90deg); }
 
 /* our own drawn marks on the three Xbox blades (public/bigscreen.js BLADE_MARKS): grey on the silver, a white print on the green; each is turned to read down the band */
-.bs-theme-xbox360 svg.bs-bl-mark { writing-mode: horizontal-tb; position: absolute; top: calc(14% + 2em); width: 4.2em; height: 1.42em; overflow: visible; color: #6d746d; opacity: .9; cursor: pointer; transform: translate(-50%, -50%) rotate(90deg); transform-origin: 50% 50%; }
-.bs-theme-xbox360 svg.bs-bl-mark text { fill: currentColor; font-family: var(--bl-font); font-size: 28px; font-weight: 300; letter-spacing: 1px; }
-.bs-theme-xbox360 svg.bs-bl-mark text.mk-n { font-size: 13px; font-weight: 500; letter-spacing: 0; }
-.bs-theme-xbox360 svg.bs-bl-mark:hover { opacity: 1; color: #2f372f; }
-.bs-theme-xbox360 svg.bs-bl-mark.d2, .bs-theme-xbox360 svg.bs-bl-mark.d3 { width: 3.4em; height: 1.15em; }
-.bs-theme-xbox360 svg.bs-bl-mark.cur { top: 50%; width: 4.8em; height: 1.63em; color: #fff; opacity: .95; cursor: default; filter: drop-shadow(0 .04em .12em rgba(0, 60, 0, .5)); }
+.bs-theme-xbox360 svg.bs-bl-mark { writing-mode: horizontal-tb; position: absolute; top: 50%; width: 4.9em; height: 1.66em; overflow: visible; color: #1c221c; opacity: 1; cursor: pointer; transform: translate(-50%, -50%) rotate(90deg); transform-origin: 50% 50%; filter: drop-shadow(0 .03em 0 rgba(255, 255, 255, .55)); }
+.bs-theme-xbox360 svg.bs-bl-mark text { fill: currentColor; stroke: currentColor; stroke-width: .9px; font-family: var(--bl-font); font-size: 28px; font-weight: 400; letter-spacing: 1px; }
+.bs-theme-xbox360 svg.bs-bl-mark text.mk-n { font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.bs-theme-xbox360 svg.bs-bl-mark circle { stroke-width: 3; }
+.bs-theme-xbox360 svg.bs-bl-mark:hover { color: #000; }
+.bs-theme-xbox360 svg.bs-bl-mark.d2, .bs-theme-xbox360 svg.bs-bl-mark.d3 { width: 4.1em; height: 1.4em; }
+.bs-theme-xbox360 svg.bs-bl-mark.cur { width: 4.5em; height: 1.53em; color: #fff; cursor: default; filter: drop-shadow(0 .04em .12em rgba(0, 60, 0, .5)); }
+.bs-theme-xbox360 svg.bs-bl-mark.cur text { font-weight: 300; stroke-width: .5px; }
 .bs-theme-xbox360 .bs-bl-l svg.bs-bl-lab.bs-bl-mark, .bs-theme-xbox360 .bs-bl-r svg.bs-bl-lab.bs-bl-mark, .bs-theme-xbox360 .bs-bl-l svg.bs-bl-lab.bs-bl-mark.cur { transform: translate(-50%, -50%) rotate(90deg); }
+
 .bs-theme-xbox360 .bs-bl-lab.alt { display: none; }
 .bs-theme-xbox360 img.bs-bl-lab.logo.sq { display: none; }
 .bs-theme-xbox360 img.bs-bl-lab.logo.sq + .bs-bl-lab.alt { display: block; }
