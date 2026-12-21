@@ -8,6 +8,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 import { landChips } from './chip-motion.js';
 import { useLogos, familyLogoHtml, platformLogoHtml, chipFace } from './chip-face.js';   // platform logos instead of chips, when chosen
+import { mountReels } from './reels.js';
 const ICON_BASE = '/modern/icons/';
 const cache = new Map();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -225,12 +226,14 @@ async function renderHome() {
       <button type="submit" class="mb-btn" id="mh-go" title="Search" aria-label="Search">${hi['arrow-right']}</button>
     </form>
     <div class="mh-results hidden" id="mh-results" aria-live="polite"></div>
+    <div class="mh-reels" id="mh-reels"></div>
     <div class="strips mh-strips">
       <div class="strip" data-strip="played"><button type="button" class="strip-head" data-strip-toggle="played" aria-expanded="true" title="Show or hide this row"><span class="strip-caret">▾</span><span class="section-label" style="margin:0">Continue playing</span></button><div class="recent-row" id="mh-played"></div></div>
       <div class="strip" data-strip="recent"><button type="button" class="strip-head" data-strip-toggle="recent" aria-expanded="true" title="Show or hide this row"><span class="strip-caret">▾</span><span class="section-label" style="margin:0">Recently added</span></button><div class="recent-row" id="mh-recent"></div></div>
     </div>
     <div class="mh-notices hidden" id="mh-notices"></div>`;
   ctx.applyStrips?.(host, false);
+  mountReels($('#mh-reels'));
   fillHomePlatforms();
   $('#mh-search')?.addEventListener('submit', (e) => { e.preventDefault(); submitHomeSearch(); });
   try {
@@ -872,7 +875,7 @@ const TEXT_CANDIDATES = '.btn, button.link, #ph-man-open, #ph-man-upload';
 const TEXT_FORCE = '#view-settings .btn, #view-tools .btn, #view-sources .btn, #emu-upload-form .btn, #ph-man-open, #ph-man-upload, #ph-add .btn, #dg-add .btn, #modal-ok, #modal-cancel';
 // The first match wins. A button not listed here keeps the icon ICON_MAP gave it, else a tick (a bin when it destroys something).
 const TEXT_ICONS = [
-  ['#attract-preview', 'preview'], ['[data-tour="skip"]', 'close'], ['[data-tour="back"]', 'arrow-left'], ['[data-tour="next"][data-last]', 'tick'], ['[data-tour="next"]', 'arrow-right'],
+  ['#attract-preview', 'preview'], ['.rl-spin', 'scan-again'], ['[data-tour="skip"]', 'close'], ['[data-tour="back"]', 'arrow-left'], ['[data-tour="next"][data-last]', 'tick'], ['[data-tour="next"]', 'arrow-right'],
   ['[data-hw-act="import"]', 'import'], ['[data-hw-act="export"]', 'export'], ['[data-hw-act="add"]', 'plus'],
   ['#ph-man-upload', 'add-roms'],
   ['#drawer form button.btn-primary[type="submit"]', 'save'], ['label.btn:has(#cover-input)', 'upload-cover'], ['.vid-find', 'search'], ['.vid-toggle', 'preview'], ['[data-rom-manual], [data-msg-act="open-rom"]', 'arrow-right'],

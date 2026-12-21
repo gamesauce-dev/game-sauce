@@ -660,6 +660,54 @@ router.get('/attract', (req, res) => {
   res.json({ count, items });
 });
 
+/* The random pick on Home (public/reels.js): games with a cover that this person may see and has not hidden, narrowed by platform, genre
+ * and "playable in the browser". `items` is a random handful: the first three are the picks, the rest fill the spinning reels. `total` is
+ * how many games match. `platforms` and `genres` are what the two drop-downs can offer, so no offered choice comes up empty. */
+router.get('/random', (req, res) => {
+  flushRecords();
+  const admin = req.user?.role === 'admin';
+  const uid = req.user ? Number(req.user.id) : -1;
+  const playable = req.query.playable === '1' || Boolean(req.user?.play_only);
+  const base = [admin ? notHiddenSql() : visibleSql(req.user), 'r.is_system = 0', 'r.missing = 0',
+    'NOT EXISTS (SELECT 1 FROM hidden_roms hr WHERE hr.rom_id = r.id AND hr.user_id = @uid)',
+    "(r.cover_path IS NOT NULL OR COALESCE(r.cover_url, '') <> '')"];
+  if (playable) base.push(`(${playableSql()})`);
+  const from = 'FROM roms r JOIN platforms p ON p.id = r.platform_id';
+  const platforms = db.prepare(`SELECT p.slug, p.name, COUNT(*) AS count ${from} WHERE ${base.join(' AND ')} GROUP BY p.id ORDER BY p.name`).all({ uid });
+
+  const where = [...base], params = { uid };
+  const platform = String(req.query.platform || '');
+  if (platform) { where.push('p.slug = @platform'); params.platform = platform; }
+  // one game can carry several genres in one field ("Shooter, Arcade"): each counts on its own
+  const found = new Map();
+  const bind = platform ? { uid, platform } : { uid };
+  for (const row of db.prepare(`SELECT r.genre, COUNT(*) AS n ${from} WHERE ${where.join(' AND ')} AND COALESCE(r.genre, '') <> '' GROUP BY r.genre`).all(bind)) {
+    for (const name of new Set(row.genre.split(',').map((g) => g.trim()).filter(Boolean))) {
+      const key = name.toLowerCase();
+      const have = found.get(key) || { name, count: 0 };
+      have.count += row.n;
+      found.set(key, have);
+    }
+  }
+  const genre = String(req.query.genre || '').replace(/[%_]/g, '').trim();
+  if (genre) { where.push("(',' || REPLACE(r.genre, ', ', ',') || ',') LIKE @genre"); params.genre = `%,${genre},%`; }
+  const whereSql = `WHERE ${where.join(' AND ')}`;
+  const total = db.prepare(`SELECT COUNT(*) AS n ${from} ${whereSql}`).get(params).n;
+  const rows = db.prepare(`
+    SELECT r.id, CASE WHEN ${NAME_LONG_SQL} THEN r.long_title ELSE r.title END AS title, p.name AS platform_name, r.release_year, r.cover_path, r.cover_url
+    ${from} ${whereSql} ORDER BY random() LIMIT 24
+  `).all(params);
+  res.json({
+    total,
+    items: rows.map((r) => ({
+      id: r.id, title: r.title, platform_name: r.platform_name, release_year: r.release_year,
+      cover_url: r.cover_path ? `/api/roms/${r.id}/cover?v=${encodeURIComponent(path.basename(r.cover_path))}` : r.cover_url
+    })),
+    platforms,
+    genres: [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
+  });
+});
+
 router.get('/facets', (req, res) => {
   // Members' counts leave out games an admin hid from everyone.
   const listed = listedSql(req.user);

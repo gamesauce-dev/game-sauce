@@ -3445,5 +3445,12 @@
  "Press any key or click to return": "キーを押すかクリックすると戻ります",
  "Games that qualify: {n}": "対象のゲーム: {n}",
  "Games that qualify: {n}. At least 10 are needed.": "対象のゲーム: {n}。10 本以上必要です。",
- "Full screen": "全画面表示"
+ "Full screen": "全画面表示",
+ "Any genre": "すべてのジャンル",
+ "Games that match: {n}": "条件に合うゲーム: {n}",
+ "No games match these choices.": "この条件に合うゲームはありません。",
+ "Playable here": "ここで遊べる",
+ "Random pick": "ランダムで選ぶ",
+ "Spin": "回す",
+ "Spin again": "もう一度回す"
 }

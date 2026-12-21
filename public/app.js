@@ -29,6 +29,7 @@ import { initFilePickers } from './filepick.js';   // file boxes with their word
 import { saveFile } from './savefile.js';
 import { runTour, welcomeStops, adminStops } from './tour.js';   // the guided tours
 import * as attract from './attract.js';
+import { initReels, mountReels } from './reels.js';
 import { initI18n, LANGS, chosenLanguage, setLanguage, t } from './i18n.js';   // the language of the page (public/lang/*.json)
 
 await initI18n();   // before anything is drawn, so the first screen is already in the person's language
@@ -1071,6 +1072,7 @@ function paintHomeNotice(host, stats) {
 
 async function loadHome() {
   applyStrips($('#view-home'), false);   // there is no grid below to save room for, so a short window does not fold them away
+  mountReels($('#home-reels'));
   await Promise.all([renderOverview().catch(() => {}), renderPlayedRow(), api('/stats').then((st) => paintHomeNotice($('#home-notices'), st)).catch(() => {})]);
   const any = ['#lib-played-wrap', '#lib-recent-wrap'].some((s) => $(s) && !$(s).classList.contains('hidden'));
   $('#home-empty')?.classList.toggle('hidden', any);
@@ -4679,6 +4681,7 @@ function showApp(user, { restore = false } = {}) {
   state.prefs = state.prefs || {};
   physical.initPhysical({ api, toast, confirmDialog, closeDrawer, syncPin, pinned, state, ICON, setView, showToolsModule });
   hardware.initHardware({ api, toast, confirmDialog, state, setView });
+  initReels({ api, user: () => authState.user, applyStrips, open: (id) => { state.navSnap = null; state.nav = null; openDetail(id); } });
   messages.initMessages({ api, toast, confirmDialog, state, ICON, user: () => authState.user, openRom: (id) => openDetail(id) });
   digital.initDigital({ api, toast, confirmDialog, closeDrawer, syncPin, pinned, state, ICON, setView, showSettingsModule, showToolsModule, user: () => authState.user });
   modern.initModern({ closeDrawer, resetDigital: digital.reset, resetPhysical: physical.reset, api, user: () => authState.user, state: () => state, setView, openDetail, cardHtml, paintHomeNotice, bindCards, paintAvatar, applyStrips, loadLibrary, loadPlatforms, platformIconSvg, openAccount: () => showSettingsModule('profile'), setPref: (k, v) => { state.prefs = { ...(state.prefs || {}), [k]: v }; }, resetFilters, filtersActive, openCarousel: openCarouselView, openBigScreen: openBigScreenView, openPhysicalDetail: physical.openDetail, openDigitalDetail: digital.openDigitalDetail });

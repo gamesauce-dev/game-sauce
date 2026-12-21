@@ -3445,5 +3445,12 @@
  "Press any key or click to return": "Pressione uma tecla ou clique para voltar",
  "Games that qualify: {n}": "Jogos que se qualificam: {n}",
  "Games that qualify: {n}. At least 10 are needed.": "Jogos que se qualificam: {n}. São necessários pelo menos 10.",
- "Full screen": "Tela cheia"
+ "Full screen": "Tela cheia",
+ "Any genre": "Qualquer gênero",
+ "Games that match: {n}": "Jogos correspondentes: {n}",
+ "No games match these choices.": "Nenhum jogo corresponde a essas opções.",
+ "Playable here": "Jogável aqui",
+ "Random pick": "Escolha aleatória",
+ "Spin": "Girar",
+ "Spin again": "Girar de novo"
 }

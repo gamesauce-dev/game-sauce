@@ -1,0 +1,42 @@
+/* The random pick on Home (public/reels.js): a slim fruit-machine cabinet with three reels. */
+.rl.collapsed .rl-body { display: none; }
+.rl-body { display: flex; justify-content: center; padding: .4rem 0 .2rem; }
+.rl-machine {
+  width: 100%; max-width: 34rem; box-sizing: border-box; padding: 1.4rem 1.2rem 1rem; position: relative;
+  border: 2px solid var(--accent); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow);
+}
+/* the row of lights along the top of the cabinet */
+.rl-machine::before {
+  content: ''; position: absolute; left: 1rem; right: 1rem; top: .4rem; height: .5rem;
+  background: radial-gradient(circle, var(--warn) 0 38%, transparent 45%) 0 0 / 1.6rem 100% space;
+  opacity: .85;
+}
+.rl-reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.rl-slot { display: flex; flex-direction: column; min-width: 0; text-align: center; }
+.rl-win {
+  position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: #0d0f14; color: inherit;
+  box-shadow: inset 0 1.2rem 1.2rem -1rem rgba(0, 0, 0, .8), inset 0 -1.2rem 1.2rem -1rem rgba(0, 0, 0, .8);
+}
+.rl-win:disabled { cursor: default; }
+.rl-win:not(:disabled):hover, .rl-win:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); }
+.rl-column { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.rl-column .rl-art { position: relative; }
+.rl-column.rl-fast { filter: blur(2px); }
+.rl-art { display: block; position: relative; width: 100%; height: 100%; }
+.rl-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0d0f14; }
+.rl-name { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: .4rem; font-size: .9rem; color: #e8eaf0; overflow: hidden; }
+.rl-blank { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 3rem; font-weight: 700; color: var(--accent); }
+.rl-title { margin-top: .4rem; font-size: .93rem; line-height: 1.25; min-height: 2.5em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rl-sub { font-size: .8rem; color: var(--muted); min-height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6rem; margin-top: .7rem; }
+.rl-controls .select { max-width: 13rem; min-width: 0; }
+.rl-check { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+.rl-spin { min-width: 7.5rem; font-weight: 700; }
+.rl-note { margin: .6rem 0 0; text-align: center; color: var(--muted); }
+@media (max-width: 520px) {
+  .rl-machine { padding-left: .7rem; padding-right: .7rem; }
+  .rl-reels { gap: .4rem; }
+  .rl-controls .select { flex: 1 1 8rem; max-width: none; }
+  .rl-spin { flex: 1 1 100%; }
+}

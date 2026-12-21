@@ -63,6 +63,7 @@ export const ROUTES = {
   member: [
     'GET /version',
     'GET /roms/attract',
+    'GET /roms/random',
     'GET /launch-status/:lid',
     'POST /launcher/sync-token',
     'GET /launcher/download',
