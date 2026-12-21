@@ -3951,7 +3951,7 @@ function collectionGameHtml(r) {
           ${r.cover_url ? `<img loading="lazy" src="${esc(thumb(r.cover_url))}" alt="" onload="this.previousElementSibling.hidden=true" onerror="this.hidden=true" />` : ''}
         </button>
         <button type="button" class="coll-game-remove" data-coll-remove="${r.id}" title="Remove from this collection (game stays in library)" aria-label="Remove from this collection (game stays in library)">✕</button>
-        ${r.playable ? `<button type="button" class="coll-game-play" data-coll-play="${r.id}" title="Play ${esc(r.title)} in the browser" aria-label="Play ${esc(r.title)} in the browser">▶</button>` : ''}
+        ${r.playable ? `<button type="button" class="coll-game-play" data-coll-play="${r.id}" title="Play ${esc(r.title)} in the browser" aria-label="Play ${esc(r.title)} in the browser"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>` : ''}
       </div>
       <div class="coll-game-title" translate="no">${esc(r.title)}</div>
       <div class="coll-game-sub" translate="no">${esc(r.platform_short)}${r.release_year ? ` · ${esc(r.release_year)}` : ''}</div>
