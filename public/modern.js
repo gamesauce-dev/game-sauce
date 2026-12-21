@@ -875,7 +875,7 @@ const TEXT_CANDIDATES = '.btn, button.link, #ph-man-open, #ph-man-upload';
 const TEXT_FORCE = '#view-settings .btn, #view-tools .btn, #view-sources .btn, #emu-upload-form .btn, #ph-man-open, #ph-man-upload, #ph-add .btn, #dg-add .btn, #modal-ok, #modal-cancel';
 // The first match wins. A button not listed here keeps the icon ICON_MAP gave it, else a tick (a bin when it destroys something).
 const TEXT_ICONS = [
-  ['#attract-preview', 'preview'], ['.rl-spin', 'scan-again'], ['[data-tour="skip"]', 'close'], ['[data-tour="back"]', 'arrow-left'], ['[data-tour="next"][data-last]', 'tick'], ['[data-tour="next"]', 'arrow-right'],
+  ['#attract-preview', 'preview'], ['[data-tour="skip"]', 'close'], ['[data-tour="back"]', 'arrow-left'], ['[data-tour="next"][data-last]', 'tick'], ['[data-tour="next"]', 'arrow-right'],
   ['[data-hw-act="import"]', 'import'], ['[data-hw-act="export"]', 'export'], ['[data-hw-act="add"]', 'plus'],
   ['#ph-man-upload', 'add-roms'],
   ['#drawer form button.btn-primary[type="submit"]', 'save'], ['label.btn:has(#cover-input)', 'upload-cover'], ['.vid-find', 'search'], ['.vid-toggle', 'preview'], ['[data-rom-manual], [data-msg-act="open-rom"]', 'arrow-right'],

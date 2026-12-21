@@ -58,12 +58,14 @@ function frame() {
     <button type="button" class="strip-head" data-strip-toggle="reels" aria-expanded="true" title="Show or hide this row"><span class="strip-caret">▾</span><span class="section-label" style="margin:0">Random pick</span></button>
     <div class="rl-body">
       <div class="rl-machine">
-        <div class="rl-reels">${[0, 1, 2].map((i) => `<div class="rl-slot"><button type="button" class="rl-win" data-reel="${i}" disabled aria-label="Random pick">${BLANK}</button><span class="rl-title" translate="no"></span><span class="rl-sub" translate="no"></span></div>`).join('')}</div>
+        <div class="rl-top">
+          <button type="button" class="rl-spin">Spin</button>
+          <div class="rl-reels">${[0, 1, 2].map((i) => `<div class="rl-slot"><button type="button" class="rl-win" data-reel="${i}" disabled aria-label="Random pick">${BLANK}</button><span class="rl-title" translate="no"></span><span class="rl-sub" translate="no"></span></div>`).join('')}</div>
+        </div>
         <div class="rl-controls">
           <select class="select rl-platform" aria-label="Platform"><option value="">Any platform</option></select>
           <select class="select rl-genre" aria-label="Genre"><option value="">Any genre</option></select>
           <label class="rl-check"><input type="checkbox" class="rl-playable" /> <span>Playable here</span></label>
-          <button type="button" class="btn btn-primary rl-spin">Spin</button>
         </div>
         <p class="rl-note hidden" aria-live="polite"></p>
       </div>
@@ -151,7 +153,6 @@ async function spin(el) {
       await Promise.all([0, 1, 2].map((i) => roll(el, i, picks[i], data.items, times[i])));
     } else [0, 1, 2].forEach((i) => land(el, i, picks[i]));
     last = { user: ctx.user()?.id ?? null, picks };
-    button.textContent = t('Spin again');
     button.disabled = !data.total;
   } catch (e) {
     const p = el.querySelector('.rl-note');
@@ -179,7 +180,7 @@ export async function mountReels(host) {
     ctx.applyStrips?.(host, false);
   }
   const user = ctx.user()?.id ?? null;
-  if (last.user !== user) { last = { user, picks: [] }; el.querySelector('.rl-spin').textContent = t('Spin'); }   // another person signed in
+  if (last.user !== user) last = { user, picks: [] };   // another person signed in
   [0, 1, 2].forEach((i) => land(el, i, last.picks[i]));
   try {
     const data = await ask(el);
