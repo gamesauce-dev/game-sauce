@@ -871,6 +871,7 @@ const TEXT_CANDIDATES = '.btn, button.link, #ph-man-open, #ph-man-upload';
 const TEXT_FORCE = '#view-settings .btn, #view-tools .btn, #view-sources .btn, #emu-upload-form .btn, #ph-man-open, #ph-man-upload, #ph-add .btn, #dg-add .btn, #modal-ok, #modal-cancel';
 // The first match wins. A button not listed here keeps the icon ICON_MAP gave it, else a tick (a bin when it destroys something).
 const TEXT_ICONS = [
+  ['[data-tour="skip"]', 'close'], ['[data-tour="back"]', 'arrow-left'], ['[data-tour="next"][data-last]', 'tick'], ['[data-tour="next"]', 'arrow-right'],
   ['[data-hw-act="import"]', 'import'], ['[data-hw-act="export"]', 'export'], ['[data-hw-act="add"]', 'plus'],
   ['#ph-man-upload', 'add-roms'],
   ['#drawer form button.btn-primary[type="submit"]', 'save'], ['label.btn:has(#cover-input)', 'upload-cover'], ['.vid-find', 'search'], ['.vid-toggle', 'preview'], ['[data-rom-manual], [data-msg-act="open-rom"]', 'arrow-right'],
@@ -904,7 +905,7 @@ function hideGlyph(el) {
   node.replaceWith(whole);
 }
 function textify(el) {
-  const skip = el.matches('.tile, .subtile, .mb-btn, .ph-pill, #login-submit') || el.closest('[id^="wz-"], #tour')   // sign-in and the tours keep their own look
+  const skip = el.matches('.tile, .subtile, .mb-btn, .ph-pill, #login-submit') || el.closest('[id^="wz-"]')   // sign-in and the welcome cards keep their own look
     || (el.dataset.mi && !matches(el, TEXT_FORCE)) || !/\p{L}{2}/u.test(el.textContent || '');
   if (skip) { if (el.dataset.mt) { delete el.dataset.mt; delete el.dataset.mk; } return; }
   hideGlyph(el);

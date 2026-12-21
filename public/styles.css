@@ -2153,7 +2153,7 @@ html:not([data-theme="light"]) .chip-logo-img.lib-logo.on-plate, html:not([data-
 #tour { position: fixed; inset: 0; z-index: 2000; visibility: hidden; }
 #tour.on { visibility: visible; }
 .tour-hole { position: fixed; border: 2px solid var(--accent-2); border-radius: var(--radius-sm); box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .7); pointer-events: none; transition: left .2s, top .2s, width .2s, height .2s; }
-.tour-card { position: fixed; width: min(22rem, calc(100vw - 24px)); box-sizing: border-box; padding: 1.1rem; background: var(--bg-2); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: var(--shadow); }
+.tour-card { position: fixed; width: min(22rem, calc(100vw - 24px)); box-sizing: border-box; padding: 1.1rem; background: var(--bg-2); color: var(--text); border: 2px solid var(--accent-2); border-radius: var(--radius); box-shadow: var(--shadow), 0 0 1.4rem 0.1rem color-mix(in srgb, var(--accent-2) 55%, transparent); }
 .tour-count { color: var(--dim); font-size: 0.8214rem; }
 .tour-text { margin: 0 0 1rem; color: var(--muted); line-height: 1.5; }
 .tour-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }

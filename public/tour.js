@@ -13,24 +13,31 @@ const nav = (view) => [`#modern-bar .mb-navbtn[data-mview="${view}"]`, `.nav-ite
 
 const STOPS = {
   home: { find: nav('home'), title: 'Home', text: 'What is new, and what you were playing.' },
-  library: { find: nav('library'), title: 'ROM Library', text: 'Your games appear here. Search them, filter by platform, and open one to play it.' },
+  library: { find: nav('library'), title: 'ROM Library', text: 'Your games appear here. Search them, filter by platform, play them, and more.' },
   digital: { find: nav('digital'), title: 'Digital Library', text: 'The games you own in Steam and other stores.' },
   physical: { find: nav('physical'), title: 'Physical Library', text: 'The boxed games on your shelves.' },
   collections: { find: nav('collections'), title: 'Collections', text: 'Group games into your own sets.' },
-  sources: { find: nav('sources'), title: 'Sources', text: 'Add folders of games where they already are. Your files stay where they are.' },
+  sources: { find: nav('sources'), title: 'Sources', text: 'Add game ROMs from folders where you already have them stored. They remain in-situ.' },
   upload: { find: nav('upload'), title: 'Add ROMs', text: 'Or upload games for game-sauce to store itself.' },
-  emulators: { find: nav('emulators'), title: 'Emulators', text: 'What you need to play games on your own computer, including BIOS files.' },
-  messages: { find: nav('messages'), title: 'Messages', text: 'Send a note or a game to the other people here.' },
-  tools: { find: nav('tools'), title: 'Tools', text: 'Set up playing on your PC and a controller, add games to your lists, and fill in missing covers and pictures.' },
+  emulators: { find: nav('emulators'), title: 'Emulators', text: 'A central place to store emulators and BIOS files, to download and use for playing your games on your own computer.' },
+  messages: { find: nav('messages'), title: 'Messages', text: 'Chat with other members of your game-sauce household.' },
+  tools: { find: nav('tools'), title: 'Tools', text: 'Set up playing on your PC and a controller, add games to your digital and physical libraries, and fill in missing covers and artwork.' },
   bigscreen: { find: ['#mb-bigscreen', '#open-bigscreen'], title: 'Big Screen', text: 'The library for a TV, played with a gamepad.' },
-  carousel: { find: ['#mb-carousel', '.nav-item[data-open="carousel"]'], title: 'Carousel', text: 'Browse your games as a carousel of covers.' },
-  settings: { find: ['#modern-bar .mb-navbtn[data-mview="settings"]', '#settings-gear'], title: 'Settings', text: 'Users, where game details come from, backups and more.' },
+  carousel: { find: ['#mb-carousel', '.nav-item[data-open="carousel"]'], title: 'Carousel', text: 'Browse your games as a carousel of covers and play them. Filter by platform.' },
   account: { find: ['#mb-acct-btn', '.user-row'], title: 'Your account', text: 'Your own preferences are here, and you can run this tour again at any time.' }
 };
 
-export const welcomeStops = (isAdmin) => (isAdmin
-  ? ['sources', 'upload', 'library', 'tools', 'emulators', 'collections', 'bigscreen', 'carousel', 'settings', 'account']
-  : ['home', 'library', 'collections', 'digital', 'physical', 'bigscreen', 'carousel', 'messages', 'account']).map((id) => STOPS[id]);
+// The last stop: the light/dark and look switches. Classic is dark only, so it has just the look switch and says so.
+const views = () => (document.body.classList.contains('ui-modern')
+  ? { find: ['#mb-theme'], also: '#mb-gui', title: 'Views', text: 'Change between light and dark modes, and between the Modern and Classic views.' }
+  : { find: ['#ui-modern-try'], title: 'Views', text: 'Change between the Modern and Classic views. Light and dark modes are in the Modern view.' });
+
+export function welcomeStops(isAdmin) {
+  const ids = isAdmin
+    ? ['sources', 'upload', 'library', 'tools', 'emulators', 'collections', 'bigscreen', 'carousel', 'messages', 'account']
+    : ['home', 'library', 'collections', 'digital', 'physical', 'bigscreen', 'carousel', 'messages', 'tools', 'emulators', 'account'];
+  return [...ids.map((id) => (id === 'emulators' && !isAdmin ? { ...STOPS.emulators, text: 'A central place to pick emulators and BIOS files from, to download and use for playing your games on your own computer.' } : STOPS[id])), views()];
+}
 
 /** The admin's stops are inside Settings: `open(module)` shows that setting before the stop is lit. */
 export function adminStops(open) {
@@ -109,7 +116,12 @@ export async function runTour(stops, { onFinish, onClose } = {}) {
 
   const place = () => {
     if (!target?.isConnected) return;
-    const r = target.getBoundingClientRect(), pad = 6;
+    let r = target.getBoundingClientRect();
+    const pad = 6, second = list[at]?.also && $(list[at].also);
+    if (second && shown(second)) {
+      const o = second.getBoundingClientRect();
+      r = new DOMRect(Math.min(r.left, o.left), Math.min(r.top, o.top), Math.max(r.right, o.right) - Math.min(r.left, o.left), Math.max(r.bottom, o.bottom) - Math.min(r.top, o.top));
+    }
     Object.assign(hole.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
     const w = card.offsetWidth, h = card.offsetHeight, edge = 12;
     const below = r.bottom + pad + 10, above = r.top - pad - 10 - h;
@@ -144,7 +156,8 @@ export async function runTour(stops, { onFinish, onClose } = {}) {
         $('#tour-title', layer).textContent = list[at].title;
         $('.tour-text', layer).textContent = list[at].text;
         back.classList.toggle('hidden', at === 0);
-        next.textContent = at === list.length - 1 ? 'Finish' : 'Next →';
+        next.toggleAttribute('data-last', at === list.length - 1);
+        next.textContent = at === list.length - 1 ? 'Finish' : 'Next';
         layer.classList.add('on');
         place();
         next.focus({ preventScroll: true });
