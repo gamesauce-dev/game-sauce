@@ -287,6 +287,12 @@
     const down = (i) => !!(b[i] && (b[i].pressed || b[i].value > 0.5));
     const edge = (i) => down(i) && !prev.buttons[i];
 
+    // Attract mode is up: the press that ends it (public/attract.js) is not also a press on the page.
+    if (document.body.classList.contains('attract-on')) {
+      prev = { buttons: Array.from({ length: Math.max(b.length, 16) }, (_, i) => down(i)), dirs: dirsOf(p) };
+      return;
+    }
+
     // A game is running: the pad is the game's. The only thing we watch for is the exit combo.
     const playerOpen = !!$('#player-scrim') && !$('#player-scrim').classList.contains('hidden');
     if (playerOpen) {

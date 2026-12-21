@@ -3437,5 +3437,12 @@
  "Change between light and dark modes, and between the Modern and Classic views.": "ライトとダーク、モダン表示とクラシック表示を切り替えます。",
  "Change between the Modern and Classic views. Light and dark modes are in the Modern view.": "モダン表示とクラシック表示を切り替えます。ライトとダークはモダン表示にあります。",
  "Next": "次へ",
- "Everything on the admin side is here, in Settings.": "管理者向けの項目はすべて、ここの設定にあります。"
+ "Everything on the admin side is here, in Settings.": "管理者向けの項目はすべて、ここの設定にあります。",
+ "Attract mode": "アトラクトモード",
+ "After 5 minutes without use, game videos play full screen until you press a key, click or use a controller. A game needs a video, a background picture, a clear logo and a cover. Sound follows the game music button.": "5 分間操作がないと、キーを押すかクリックするかコントローラーを使うまで、ゲーム動画が全画面で再生されます。対象は動画、背景画像、ロゴ、カバーがそろったゲームです。音はゲーム音楽ボタンに従います。",
+ "Turn on Attract mode on this device": "この端末でアトラクトモードを使う",
+ "Preview now": "今すぐ確認",
+ "Press any key or click to return": "キーを押すかクリックすると戻ります",
+ "Games that qualify: {n}": "対象のゲーム: {n}",
+ "Games that qualify: {n}. At least 10 are needed.": "対象のゲーム: {n}。10 本以上必要です。"
 }

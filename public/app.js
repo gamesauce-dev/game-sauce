@@ -28,6 +28,7 @@ import './pwreveal.js';   // the eye in password boxes
 import { initFilePickers } from './filepick.js';   // file boxes with their words in the chosen language
 import { saveFile } from './savefile.js';
 import { runTour, welcomeStops, adminStops } from './tour.js';   // the guided tours
+import * as attract from './attract.js';
 import { initI18n, LANGS, chosenLanguage, setLanguage, t } from './i18n.js';   // the language of the page (public/lang/*.json)
 
 await initI18n();   // before anything is drawn, so the first screen is already in the person's language
@@ -4314,6 +4315,7 @@ async function uploadFiles(files) {
   }
   fd.append('platform', platform);
   fd.append('enrich', $('#upload-enrich').checked ? 'true' : 'false');
+  document.body.classList.add('uploading');   // Attract mode does not start over an upload
 
   $$('.progress-item .bar i', progress).forEach((bar) => { bar.style.width = '15%'; });
 
@@ -4336,7 +4338,7 @@ async function uploadFiles(files) {
   } catch (err) {
     progress.innerHTML = '';
     toast(err.message, true);
-  }
+  } finally { document.body.classList.remove('uploading'); }
 }
 
 /* Two steps, the platform first. Until one is picked the second step is greyed out and its buttons are off; then the drop area names the platform. */
@@ -5585,7 +5587,7 @@ function showSettingsModule(id) {
   const panel = $(`#mod-${id}`);
   if (!panel) return;
   panel.classList.remove('hidden');
-  if (id === 'profile') { initProfilePanel(); loadVersionLine(); }
+  if (id === 'profile') { initProfilePanel(); loadVersionLine(); paintAttract(); }
   if (id === 'welcome') {
     $('#welcome-again').onclick = () => startWelcome();
     $('#tour-again').onclick = () => startWelcomeTour();
@@ -6644,6 +6646,23 @@ function startWelcomeTour(thenAdmin = false) {
 function startAdminTour() {
   if (!settingsIsAdmin()) return;
   runTour(adminStops((id) => { if (state.view !== 'settings') setView('settings'); showSettingsModule(id); }), { onFinish: () => setView('library') });
+}
+
+attract.initAttract({ api, signedIn: () => Boolean(authState.user) && !authState.user.play_only });
+/** Settings, My account: the switch (this device only) and how many games can be shown. */
+async function paintAttract() {
+  const box = $('#attract-on'), line = $('#attract-count'), preview = $('#attract-preview');
+  if (!box) return;
+  box.checked = attract.isOn();
+  box.onchange = () => attract.setOn(box.checked);
+  preview.onclick = () => attract.start(true);
+  preview.disabled = true;
+  line.textContent = '';
+  try {
+    const { count } = await api('/roms/attract');
+    line.textContent = count < attract.MIN ? t('Games that qualify: {n}. At least 10 are needed.', { n: count }) : t('Games that qualify: {n}', { n: count });
+    preview.disabled = count < attract.MIN;
+  } catch { /* a play-only account, or the server is away: no count */ }
 }
 
 function startWelcome() {

@@ -460,6 +460,11 @@
         <h3 style="margin-top:22px">Game names</h3>
         <p class="hint" style="margin-top:0">How a game's name shows in the ROM Library. The short name leaves out the bracketed part (Initial D Arcade Stage), the long name keeps it (Initial D Arcade Stage (Export)). A game with no long name shows its usual name either way.</p>
         <div id="namestyle-picker" class="lang-picker" role="group" aria-label="Game names"></div>
+        <h3 style="margin-top:22px">Attract mode</h3>
+        <p class="hint" style="margin-top:0">After 5 minutes without use, game videos play full screen until you press a key, click or use a controller. A game needs a video, a background picture, a clear logo and a cover. Sound follows the game music button.</p>
+        <label class="policy-row"><input type="checkbox" id="attract-on" /> <span>Turn on Attract mode on this device</span></label>
+        <p class="hint" id="attract-count"></p>
+        <button class="btn" id="attract-preview" type="button" disabled>Preview now</button>
         <h3 style="margin-top:22px">Profile picture</h3>
         <div class="profile-row">
           <div class="avatar avatar-lg" id="profile-preview">?</div>

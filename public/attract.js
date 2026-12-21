@@ -1,0 +1,126 @@
+// Attract mode: after a while without use, game videos play full screen with the game's background picture, clear logo and cover.
+// Off until switched on, per device (Settings, My account). Only games that have all four are shown, and it needs at least MIN of them.
+// Any key, click or controller button goes back to where you were. Sound follows the game music button (public/music.js).
+
+const KEY = 'gamesauce_attract';
+const IDLE_MS = 5 * 60 * 1000, CLIP_MIN_MS = 15000, CLIP_MAX_MS = 60000, CLOSE_MS = 500, SLIDE_MS = 650;
+export const MIN = 10;
+
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* not kept */ } } };
+export const isOn = () => store.get(KEY) === '1';
+export function setOn(on) { store.set(KEY, on ? '1' : '0'); last = Date.now(); document.dispatchEvent(new CustomEvent('gs-music-changed')); }
+
+let host = null;          // { api, signedIn() }
+let last = Date.now();    // when the person last did something
+let layer = null, starting = false, closing = 0;
+let queue = [], at = 0, failed = 0, shownAt = 0, clipTimer = 0, swapTimer = 0, leaving = false;
+
+const hidden = (id) => { const el = document.getElementById(id); return !el || el.classList.contains('hidden'); };
+const audibleVideo = () => [...document.querySelectorAll('video')].some((v) => !v.paused && !v.ended && !v.muted && v.volume > 0);
+/** Not while a game is being played, files are going up, a tour is running, a video is being watched, or the page is not in front. */
+const quietEnough = () => host?.signedIn() && document.visibilityState === 'visible' && document.hasFocus() && hidden('player-scrim')
+  && !document.body.classList.contains('uploading') && !document.getElementById('tour') && !document.getElementById('welcome') && !audibleVideo();
+
+function sound(video) {
+  const v = store.get('gamesauce_music_volume'), volume = v === null ? 0.5 : Number(v);
+  video.volume = volume >= 0 && volume <= 1 ? volume : 0.5;
+  video.muted = store.get('gamesauce_music_muted') === '1' || video.volume === 0;
+}
+
+const shuffle = (list) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
+
+function show() {
+  if (!layer) return;
+  clearTimeout(clipTimer);
+  leaving = false;
+  const g = queue[at % queue.length];
+  shownAt = Date.now();
+  layer.querySelector('.at-bg').src = g.backdrop_url;
+  layer.querySelector('.at-logo').src = g.logo_url;
+  layer.querySelector('.at-logo').alt = g.title;
+  layer.querySelector('.at-cover').src = g.cover_url;
+  const info = [g.platform_name, g.release_year].filter(Boolean).join('  ·  ');
+  layer.querySelector('.at-info').textContent = info;
+  const video = layer.querySelector('video');
+  video.style.removeProperty('--ar');
+  video.src = `/api/videos/file?kind=rom&id=${encodeURIComponent(g.id)}${g.theme ? '&variant=theme' : ''}`;
+  sound(video);
+  // A browser may refuse sound on a page nobody has touched: then it plays without.
+  video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+  clipTimer = setTimeout(next, CLIP_MAX_MS);
+  // The pieces start off the screen: a moment later they slide in.
+  const shown = layer;
+  setTimeout(() => shown.classList.remove('away'), 60);
+}
+/** The pieces slide out, and the next game's slide in. */
+function next() {
+  if (!layer || leaving) return;
+  leaving = true;
+  clearTimeout(clipTimer);
+  layer.classList.add('away');
+  swapTimer = setTimeout(() => { at++; show(); }, SLIDE_MS);
+}
+
+function build() {
+  layer = document.createElement('div');
+  layer.id = 'attract';
+  layer.className = 'away';
+  layer.innerHTML = `<img class="at-bg" alt="" /><img class="at-logo" alt="" />
+    <div class="at-window"><video playsinline preload="auto"></video></div>
+    <img class="at-cover" alt="" /><div class="at-info"></div><div class="at-hint">Press any key or click to return</div>`;
+  const video = layer.querySelector('video');
+  video.addEventListener('loadedmetadata', () => { if (video.videoWidth && video.videoHeight) video.style.setProperty('--ar', String(video.videoWidth / video.videoHeight)); });   // the frame takes the video's own shape
+  video.addEventListener('playing', () => { failed = 0; });
+  video.addEventListener('ended', () => { if (Date.now() - shownAt < CLIP_MIN_MS) { video.currentTime = 0; video.play().catch(next); } else next(); });
+  video.addEventListener('error', () => { if (!layer) return; if (++failed >= Math.min(5, queue.length)) stop(); else next(); });
+  (document.fullscreenElement || document.body).append(layer);   // Big Screen in full screen only draws what is inside it
+}
+
+/** Starts now. `asked` is the Preview button: it does not wait for the person to be idle. */
+export async function start(asked = false) {
+  if (layer || starting || !host) return;
+  starting = true;
+  const since = last;
+  try {
+    const data = await host.api('/roms/attract');
+    if (data.count < MIN || !data.items?.length) return;
+    if (!asked && (last !== since || !quietEnough())) return;   // the person came back while the list was being read
+    queue = shuffle(data.items); at = 0; failed = 0;
+    build();
+    clearTimeout(closing);
+    document.body.classList.add('attract-on');
+    show();
+  } catch { /* not signed in any more, or the server is away: try again after another wait */ }
+  finally { starting = false; last = Date.now(); }
+}
+
+export function stop() {
+  if (!layer) return;
+  clearTimeout(clipTimer);
+  clearTimeout(swapTimer);
+  const gone = layer;
+  layer = null;
+  const video = gone.querySelector('video');
+  video.pause(); video.removeAttribute('src'); video.load();
+  last = Date.now();
+  // Left up for a moment, so the click or the controller press that ended it does not also act on the page underneath.
+  gone.classList.add('closing');
+  closing = setTimeout(() => { gone.remove(); document.body.classList.remove('attract-on'); }, CLOSE_MS);
+}
+
+const padPressed = () => [...(navigator.getGamepads?.() || [])].some((p) => p && (p.buttons.some((b) => b.pressed || b.value > 0.5) || (p.axes || []).slice(0, 2).some((a) => Math.abs(a) > 0.6)));
+
+export function initAttract(h) {
+  host = h;
+  const act = () => { last = Date.now(); };
+  for (const ev of ['pointermove', 'pointerdown', 'wheel', 'touchstart', 'scroll']) window.addEventListener(ev, act, { passive: true, capture: true });
+  window.addEventListener('keydown', (e) => { act(); if (document.body.classList.contains('attract-on')) { e.preventDefault(); e.stopImmediatePropagation(); stop(); } }, true);
+  window.addEventListener('click', (e) => { if (e.target.closest?.('#attract')) { e.preventDefault(); e.stopImmediatePropagation(); stop(); } }, true);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') stop(); });
+  setInterval(() => {
+    if (padPressed()) { act(); stop(); }
+  }, 100);
+  setInterval(() => {
+    if (!layer && isOn() && Date.now() - last >= IDLE_MS && quietEnough()) start();
+  }, 5000);
+}

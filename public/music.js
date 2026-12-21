@@ -190,7 +190,7 @@ function place() {
 let seen = false, queued = 0;
 function check() {
   queued = 0;
-  if (!seen && (document.querySelector('[data-mus]') || fullView())) seen = true;
+  if (!seen && (document.querySelector('[data-mus]') || fullView() || store.get('gamesauce_attract') === '1')) seen = true;   // Attract mode follows this button, so it is there when that is on
   if (!seen) return;
   place();
   box.hidden = false;

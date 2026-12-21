@@ -622,6 +622,41 @@ router.get('/', (req, res) => {
 
 /* ------------------------------------------------------------ facets */
 
+/* Attract mode (public/attract.js): games this person may see that have all four of a video, a background picture, a clear logo and a
+ * cover. `count` is every one that qualifies; `items` is a random handful of them to play. */
+router.get('/attract', (req, res) => {
+  flushRecords();
+  const admin = req.user?.role === 'admin';
+  const has = (kind, media) => `(EXISTS (SELECT 1 FROM rom_files f WHERE f.rom_id = r.id AND f.kind = '${kind}') OR r.provider_media LIKE '%"${media}":%')`;
+  const rows = db.prepare(`
+    SELECT r.id, CASE WHEN ${NAME_LONG_SQL} THEN r.long_title ELSE r.title END AS title, r.title AS short_title, r.release_year,
+      p.slug AS platform, p.name AS platform_name, r.cover_path, r.cover_url,
+      EXISTS (SELECT 1 FROM rom_files f WHERE f.rom_id = r.id AND f.kind = 'logo') AS own_logo,
+      EXISTS (SELECT 1 FROM rom_files f WHERE f.rom_id = r.id AND f.kind = 'fanart') AS own_fanart
+    FROM roms r JOIN platforms p ON p.id = r.platform_id
+    WHERE ${admin ? notHiddenSql() : visibleSql(req.user)} AND r.is_system = 0 AND r.missing = 0
+      AND NOT EXISTS (SELECT 1 FROM hidden_roms hr WHERE hr.rom_id = r.id AND hr.user_id = @uid)
+      AND (r.cover_path IS NOT NULL OR COALESCE(r.cover_url, '') <> '')
+      AND ${has('logo', 'wheel')} AND ${has('fanart', 'fanart')}
+  `).all({ uid: req.user ? Number(req.user.id) : -1 });
+  // videos are kept by title, so they are matched here, the same way the tiles are
+  flagVideos(rows, (r) => r.short_title, (r) => r.platform, (title, platform) => titleWithinLimits(req.user, { title, platform }));
+  flagThemeVideos(rows, (r) => r.short_title, (r) => r.platform);
+  const all = rows.filter((r) => r.has_video || r.has_theme);
+  const count = all.length;
+  const items = [];
+  while (all.length && items.length < 60) {
+    const r = all.splice(Math.floor(Math.random() * all.length), 1)[0];
+    items.push({
+      id: r.id, title: r.title, platform_name: r.platform_name, release_year: r.release_year, theme: Boolean(r.has_theme),
+      cover_url: r.cover_path ? `/api/roms/${r.id}/cover?v=${encodeURIComponent(path.basename(r.cover_path))}` : r.cover_url,
+      logo_url: r.own_logo ? `/api/roms/${r.id}/file/logo` : `/api/roms/${r.id}/media/wheel`,
+      backdrop_url: r.own_fanart ? `/api/roms/${r.id}/file/fanart` : `/api/roms/${r.id}/media/fanart`
+    });
+  }
+  res.json({ count, items });
+});
+
 router.get('/facets', (req, res) => {
   // Members' counts leave out games an admin hid from everyone.
   const listed = listedSql(req.user);

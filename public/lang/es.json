@@ -3437,5 +3437,12 @@
  "Change between light and dark modes, and between the Modern and Classic views.": "Cambia entre el modo claro y oscuro, y entre la vista moderna y la clásica.",
  "Change between the Modern and Classic views. Light and dark modes are in the Modern view.": "Cambia entre la vista moderna y la clásica. Los modos claro y oscuro están en la vista moderna.",
  "Next": "Siguiente",
- "Everything on the admin side is here, in Settings.": "Todo lo de administración está aquí, en Ajustes."
+ "Everything on the admin side is here, in Settings.": "Todo lo de administración está aquí, en Ajustes.",
+ "Attract mode": "Modo demostración",
+ "After 5 minutes without use, game videos play full screen until you press a key, click or use a controller. A game needs a video, a background picture, a clear logo and a cover. Sound follows the game music button.": "Tras 5 minutos sin uso, los vídeos de juegos se reproducen a pantalla completa hasta que pulses una tecla, hagas clic o uses un mando. Un juego necesita un vídeo, una imagen de fondo, un logotipo transparente y una carátula. El sonido sigue el botón de música de juegos.",
+ "Turn on Attract mode on this device": "Activar el modo demostración en este dispositivo",
+ "Preview now": "Ver ahora",
+ "Press any key or click to return": "Pulsa una tecla o haz clic para volver",
+ "Games that qualify: {n}": "Juegos que cumplen: {n}",
+ "Games that qualify: {n}. At least 10 are needed.": "Juegos que cumplen: {n}. Se necesitan al menos 10."
 }

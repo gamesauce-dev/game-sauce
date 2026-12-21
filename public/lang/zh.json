@@ -3437,5 +3437,12 @@
  "Change between light and dark modes, and between the Modern and Classic views.": "在浅色与深色模式、现代与经典视图之间切换。",
  "Change between the Modern and Classic views. Light and dark modes are in the Modern view.": "在现代与经典视图之间切换。浅色和深色模式在现代视图中。",
  "Next": "下一步",
- "Everything on the admin side is here, in Settings.": "所有管理功能都在这里的设置中。"
+ "Everything on the admin side is here, in Settings.": "所有管理功能都在这里的设置中。",
+ "Attract mode": "演示模式",
+ "After 5 minutes without use, game videos play full screen until you press a key, click or use a controller. A game needs a video, a background picture, a clear logo and a cover. Sound follows the game music button.": "5 分钟无操作后，游戏视频会全屏播放，直到你按键、点击或使用手柄。游戏需要同时具备视频、背景图、透明标志和封面。声音跟随游戏音乐按钮。",
+ "Turn on Attract mode on this device": "在此设备上开启演示模式",
+ "Preview now": "立即预览",
+ "Press any key or click to return": "按任意键或点击返回",
+ "Games that qualify: {n}": "符合条件的游戏：{n}",
+ "Games that qualify: {n}. At least 10 are needed.": "符合条件的游戏：{n}。至少需要 10 个。"
 }

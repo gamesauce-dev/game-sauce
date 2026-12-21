@@ -2163,3 +2163,35 @@ body.touring .sidebar { transition: none !important; }
 /* the same switch icon as the Modern look's top bar, so the way between the two is recognisable */
 .btn.gui-switch { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; flex: none; }
 .btn.gui-switch .gui-ico { display: inline-block; width: 1.45rem; height: 1.45rem; vertical-align: middle; background: currentColor; -webkit-mask: url(/modern/icons/gui-toggle.svg) center / contain no-repeat; mask: url(/modern/icons/gui-toggle.svg) center / contain no-repeat; }
+/* Attract mode (public/attract.js): the background picture in full, the video in a window set at an angle, and the pieces slide in and out. */
+#attract { position: fixed; inset: 0; z-index: 3000; background: #000; color: #fff; overflow: hidden; cursor: none; }
+#attract.closing { opacity: 0; }
+#attract > * { position: absolute; transition: transform 0.65s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.5s ease; }
+#attract .at-bg { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#attract .at-logo { left: 4vw; top: 6vh; max-width: 32vw; max-height: 22vh; object-fit: contain; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.85)); }
+#attract .at-window { right: 6vw; top: 50%; line-height: 0; padding: 6px; background: rgba(255, 255, 255, 0.92); border-radius: 12px; box-shadow: -24px 30px 60px rgba(0, 0, 0, 0.6); transform: translateY(-50%) perspective(1400px) rotateY(-16deg) rotateZ(2deg); }
+#attract video { display: block; width: min(56vw, calc(64vh * var(--ar, 1.333))); aspect-ratio: var(--ar, 1.333); background: #000; border-radius: 7px; }
+#attract .at-cover { left: 5vw; bottom: 8vh; max-width: 18vw; max-height: 40vh; object-fit: contain; border-radius: 6px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65); transform: rotate(-4deg); }
+#attract .at-info, #attract .at-hint { padding: 0.35rem 0.9rem; border-radius: 999px; background: rgba(0, 0, 0, 0.6); }
+#attract .at-info { right: 6vw; bottom: 8vh; font-size: 1.1rem; }
+#attract .at-info:empty { display: none; }
+#attract .at-hint { left: 50%; bottom: 2vh; transform: translateX(-50%); font-size: 0.8rem; white-space: nowrap; }
+#attract.away .at-bg { opacity: 0; transform: scale(1.06); }
+#attract.away .at-logo { opacity: 0; transform: translateX(-60vw); }
+#attract.away .at-window { opacity: 0; transform: translate(70vw, -50%) perspective(1400px) rotateY(-42deg) rotateZ(6deg); }
+#attract.away .at-cover { opacity: 0; transform: translateY(70vh) rotate(-14deg); }
+#attract.away .at-info { opacity: 0; transform: translateX(40vw); }
+@media (orientation: portrait) {
+  #attract .at-logo { left: 50%; top: 5vh; max-width: 80vw; max-height: 16vh; translate: -50% 0; }
+  #attract .at-window { right: 4vw; }
+  #attract video { width: min(88vw, calc(48vh * var(--ar, 1.333))); }
+  #attract .at-cover { max-width: 30vw; max-height: 22vh; bottom: 7vh; }
+  #attract .at-info { right: 4vw; font-size: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #attract > * { transition: opacity 0.5s ease; }
+  #attract.away .at-logo { transform: none; }
+  #attract.away .at-window { transform: translateY(-50%) perspective(1400px) rotateY(-16deg) rotateZ(2deg); }
+  #attract.away .at-cover { transform: rotate(-4deg); }
+  #attract.away .at-bg, #attract.away .at-info { transform: none; }
+}
