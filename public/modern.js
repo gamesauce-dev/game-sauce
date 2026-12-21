@@ -95,6 +95,7 @@ async function doBuildBar() {
     <div class="mb-right">
       <button class="mb-btn" id="mb-bigscreen" data-mview="bigscreen" title="Big Screen: the Library for a TV, played with a gamepad" aria-label="Big Screen">${ic['big-screen']}</button>
       <button class="mb-btn" id="mb-carousel" data-mview="carousel" title="Carousel: browse your games as a carousel of covers" aria-label="Carousel">${ic.carousel}</button>
+      <button class="mb-btn" id="mb-full" data-fullscreen title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
       <button class="mb-btn" id="mb-theme" title="" aria-label="Light or dark">${ic['dark-mode']}${ic['light-mode']}</button>
       <button class="mb-btn mb-gui is-on" id="mb-gui" title="Modern look (click for Classic)" aria-label="Switch look" aria-pressed="true">${ic['gui-toggle']}</button>
       <div class="mb-acct">

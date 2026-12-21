@@ -6,7 +6,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
-- **Attract mode:** after 5 minutes without use, game videos play full screen with the game's background picture, clear logo and cover. It is off until you turn it on for a device, under Settings, My account, and needs at least 10 games that have all four.
+- **Attract mode:** after 5 minutes without use, game videos play full screen with the game's background picture, clear logo and cover. It is off until you turn it on for a device, under Settings, My account, and needs at least 10 games that have all four. Games with a theme video play first.
+- **Full screen:** a button in the top bar (Modern) or the sidebar (Classic) fills the screen with game-sauce.
 - **Guided tours:** after the welcome cards, a short tour lights up each main button in turn and says what it is for. New admins also get a tour of the admin settings. Both can be run again from Settings, under Welcome tour.
 - **Add games from inside a collection:** an open collection has an Add games button, with a search of your library and tick boxes to add several at once.
 - **Download button:** in a game's details the icon now turns while the download is being sent, and you are told if it stops or does not start.

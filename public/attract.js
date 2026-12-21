@@ -13,6 +13,7 @@ export function setOn(on) { store.set(KEY, on ? '1' : '0'); last = Date.now(); d
 let host = null;          // { api, signedIn() }
 let last = Date.now();    // when the person last did something
 let layer = null, starting = false, closing = 0;
+let wentFull = false;       // the Preview button put the page in full screen, so ending the preview takes it out again
 let queue = [], at = 0, failed = 0, shownAt = 0, clipTimer = 0, swapTimer = 0, leaving = false;
 
 const hidden = (id) => { const el = document.getElementById(id); return !el || el.classList.contains('hidden'); };
@@ -26,8 +27,6 @@ function sound(video) {
   video.volume = volume >= 0 && volume <= 1 ? volume : 0.5;
   video.muted = store.get('gamesauce_music_muted') === '1' || video.volume === 0;
 }
-
-const shuffle = (list) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
 
 function show() {
   if (!layer) return;
@@ -58,7 +57,17 @@ function next() {
   leaving = true;
   clearTimeout(clipTimer);
   layer.classList.add('away');
-  swapTimer = setTimeout(() => { at++; show(); }, SLIDE_MS);
+  swapTimer = setTimeout(async () => {
+    at++;
+    // Every game in the list has had a turn: ask for a fresh one, so a large library is not the same few hundred over and over.
+    if (at >= queue.length) {
+      const shown = layer;
+      try { const data = await host.api('/roms/attract'); if (data.items?.length) queue = data.items; } catch { /* the same list again */ }
+      if (layer !== shown) return;
+      at = 0;
+    }
+    show();
+  }, SLIDE_MS);
 }
 
 function build() {
@@ -81,17 +90,19 @@ export async function start(asked = false) {
   if (layer || starting || !host) return;
   starting = true;
   const since = last;
+  // A browser only allows full screen straight from a click, so only the Preview button can ask for it.
+  if (asked && canFull() && !document.fullscreenElement) { wentFull = true; document.documentElement.requestFullscreen().catch(() => { wentFull = false; }); }
   try {
     const data = await host.api('/roms/attract');
     if (data.count < MIN || !data.items?.length) return;
     if (!asked && (last !== since || !quietEnough())) return;   // the person came back while the list was being read
-    queue = shuffle(data.items); at = 0; failed = 0;
+    queue = data.items; at = 0; failed = 0;
     build();
     clearTimeout(closing);
     document.body.classList.add('attract-on');
     show();
   } catch { /* not signed in any more, or the server is away: try again after another wait */ }
-  finally { starting = false; last = Date.now(); }
+  finally { starting = false; last = Date.now(); if (!layer) leaveFull(); }
 }
 
 export function stop() {
@@ -103,15 +114,32 @@ export function stop() {
   const video = gone.querySelector('video');
   video.pause(); video.removeAttribute('src'); video.load();
   last = Date.now();
+  leaveFull();
   // Left up for a moment, so the click or the controller press that ended it does not also act on the page underneath.
   gone.classList.add('closing');
   closing = setTimeout(() => { gone.remove(); document.body.classList.remove('attract-on'); }, CLOSE_MS);
+}
+
+const canFull = () => Boolean(document.fullscreenEnabled);   // not on an iPhone
+function leaveFull() { if (!wentFull) return; wentFull = false; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+
+/** The full screen buttons ([data-fullscreen]): the whole app, which Attract mode then fills too. Escape leaves it, as the browser does. */
+function initFullScreen() {
+  if (!canFull()) { document.body.classList.add('no-fullscreen'); return; }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-fullscreen]')) return;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => {});
+  });
+  // Escape in full screen leaves it without the page hearing the key: the preview ends with it.
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && wentFull) { wentFull = false; stop(); } });
 }
 
 const padPressed = () => [...(navigator.getGamepads?.() || [])].some((p) => p && (p.buttons.some((b) => b.pressed || b.value > 0.5) || (p.axes || []).slice(0, 2).some((a) => Math.abs(a) > 0.6)));
 
 export function initAttract(h) {
   host = h;
+  initFullScreen();
   const act = () => { last = Date.now(); };
   for (const ev of ['pointermove', 'pointerdown', 'wheel', 'touchstart', 'scroll']) window.addEventListener(ev, act, { passive: true, capture: true });
   window.addEventListener('keydown', (e) => { act(); if (document.body.classList.contains('attract-on')) { e.preventDefault(); e.stopImmediatePropagation(); stop(); } }, true);

@@ -623,7 +623,7 @@ router.get('/', (req, res) => {
 /* ------------------------------------------------------------ facets */
 
 /* Attract mode (public/attract.js): games this person may see that have all four of a video, a background picture, a clear logo and a
- * cover. `count` is every one that qualifies; `items` is a random handful of them to play. */
+ * cover. `count` is every one that qualifies; `items` is up to 500 to play, those with a theme video first. */
 router.get('/attract', (req, res) => {
   flushRecords();
   const admin = req.user?.role === 'admin';
@@ -645,8 +645,11 @@ router.get('/attract', (req, res) => {
   const all = rows.filter((r) => r.has_video || r.has_theme);
   const count = all.length;
   const items = [];
-  while (all.length && items.length < 60) {
-    const r = all.splice(Math.floor(Math.random() * all.length), 1)[0];
+  // Games with a theme video come first, then the rest, each in a random order.
+  const themed = all.filter((r) => r.has_theme), others = all.filter((r) => !r.has_theme);
+  while ((themed.length || others.length) && items.length < 500) {
+    const from = themed.length ? themed : others;
+    const r = from.splice(Math.floor(Math.random() * from.length), 1)[0];
     items.push({
       id: r.id, title: r.title, platform_name: r.platform_name, release_year: r.release_year, theme: Boolean(r.has_theme),
       cover_url: r.cover_path ? `/api/roms/${r.id}/cover?v=${encodeURIComponent(path.basename(r.cover_path))}` : r.cover_url,

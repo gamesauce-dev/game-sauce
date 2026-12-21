@@ -70,6 +70,18 @@ test('only a game with a video, a background, a logo and a cover qualifies', asy
   assert.match(g.cover_url, new RegExp(`^/api/roms/${ids[0]}/cover`));
 });
 
+test('a game with a theme video comes first', async () => {
+  const { titleKey } = await import('../src/lib/emumovies.js');
+  const row = db.prepare('SELECT r.title, p.slug FROM roms r JOIN platforms p ON p.id = r.platform_id WHERE r.id = ?').get(ids[1]);
+  db.prepare('UPDATE roms SET cover_path = ? WHERE id = ?').run(path.join(TMP, 'cover1.png'), ids[1]);   // Beta now has all four
+  db.prepare("INSERT INTO theme_videos (platform, title_key, path, bytes) VALUES (?, ?, 'theme.mp4', 1)").run(row.slug, titleKey(row.title));
+  for (let i = 0; i < 8; i++) {
+    const res = await call('/api/roms/attract');
+    assert.deepEqual(res.body.items.map((g) => [g.id, g.theme]), [[ids[1], true], [ids[0], false]]);
+  }
+  db.prepare('UPDATE roms SET cover_path = NULL WHERE id = ?').run(ids[1]);
+});
+
 test('a hidden game is left out', async () => {
   await call(`/api/roms/${ids[0]}/hide`, { method: 'POST', body: { hidden: true } });
   const res = await call('/api/roms/attract');

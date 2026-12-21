@@ -2195,3 +2195,4 @@ body.touring .sidebar { transition: none !important; }
   #attract.away .at-cover { transform: rotate(-4deg); }
   #attract.away .at-bg, #attract.away .at-info { transform: none; }
 }
+body.no-fullscreen [data-fullscreen] { display: none !important; }   /* an iPhone cannot put a page in full screen */
