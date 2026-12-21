@@ -6,10 +6,12 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
+- **Download button:** in a game's details the icon now turns while the download is being sent, and you are told if it stops or does not start.
 - **Move to System from a game's details:** the ⋯ More menu can now mark a game as System (BIOS, devices, computers), or move a System entry back to the library. Admin only, like the same action in Select.
 
 ### Fixed
 
+- **Rescanning a source** now shows its progress (which folder, and how far through). The server used to answer nothing until the scan was over, so no progress could show. Scan all also says which source it is on.
 - **Platform buttons:** the game counts no longer sit slightly lower than the platform names.
 
 ## [0.31.1] - 2026-12-20

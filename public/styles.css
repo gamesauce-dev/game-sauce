@@ -920,6 +920,9 @@ button.result-row:hover { border-color: var(--accent); }
 .scan-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 999px; transition: width .4s ease; }
 .scan-meta { display: flex; flex-wrap: wrap; gap: 0.2857rem 0.9286rem; margin-top: 0.4286rem; font-size: 0.8214rem; color: var(--muted); }
 .scan-meta b { color: var(--text); font-weight: 600; }
+.scan-bar.is-unknown { position: relative; }
+.scan-bar.is-unknown i { position: absolute; width: 40%; animation: lc-slide 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .scan-bar.is-unknown i { animation: none; left: 0; width: 100%; opacity: .5; } }
 .scan-meta .scan-file { flex: 1 1 100%; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ───────────────────────── provider picker (identify) ───────────────────────── */
@@ -1321,6 +1324,7 @@ body.gp-active .card:focus::before, .card:focus-visible::before {
 .more-menu .mi:hover, .more-menu .mi:focus-visible { background: rgba(255, 255, 255, .07); outline: none; }
 .more-menu .mi.on svg { color: #4ade80; }
 .ibtn.spin svg, .mi.spin svg { animation: ibspin .8s linear infinite; transform-origin: 50% 50%; transform-box: fill-box; will-change: transform; }   /* turns about the icon's own middle, on its own layer, so it does not jitter on a fractional pixel */
+.ibtn.is-downloading svg { animation: ibspin .9s linear infinite; transform-origin: 50% 50%; transform-box: fill-box; will-change: transform; }
 .ibtn-more.is-on { color: var(--text); border-color: var(--accent); }
 .ibtn-more[aria-expanded="true"]::after { display: none; }
 

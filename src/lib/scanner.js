@@ -150,6 +150,14 @@ export function sourceRoots(source) {
  * skippedTypes counts the files left out because of their type.
  */
 export function walkSource(source, { keep = new Set() } = {}) {
+  const walk = walkRoots(source, { keep });
+  let step = walk.next();
+  while (!step.done) step = walk.next();
+  return step.value;
+}
+
+/** walkSource one folder at a time: says which folder comes next, so a scan can report it and let the server answer in between. */
+function* walkRoots(source, { keep }) {
   const roots = sourceRoots(source).map((p) => path.resolve(p));
   const found = [];
   const seen = [];
@@ -159,10 +167,11 @@ export function walkSource(source, { keep = new Set() } = {}) {
   for (const root of roots) {
     if (done.has(root)) continue; // the same folder listed twice, or one folder inside another: walked once
     done.add(root);
+    yield { root, index: done.size, count: new Set(roots).size };
     const part = walkOneRoot(source, root, { types, keep, skippedTypes });
     // A file reachable from two of the folders is one game.
     const have = new Set(found.map((f) => f.path));
-    for (const f of part.found) if (!have.has(f.path)) found.push(f);
+    for (const f of part.found) if (!have.has(f.path)) found.push({ ...f, root });
     seen.push(...part.errors);
   }
   return { found, errors: seen, skippedTypes };
@@ -322,11 +331,16 @@ export function getAllScanProgress() {
 
 import { clearDuplicateCache } from './duplicates.js';
 
+// A scan reads folders and writes the database without ever waiting, which would leave the server unable to answer anything (the progress bar's
+// own questions included) until it finished. So it stops for a moment a few times a second.
+const BREATHE_MS = 100;
+const breathe = () => new Promise((resolve) => setImmediate(resolve));
+
 export async function scanSource(sourceId, opts = {}) {
   try { return await scanSourceInner(sourceId, opts); } finally { clearDuplicateCache(); }
 }
 
-async function scanSourceInner(sourceId, { hash = true, deferHash = false, enrich = null, onProgress = null } = {}) {
+async function scanSourceInner(sourceId, { hash = true, deferHash = false, enrich = null, onProgress = null, run = null } = {}) {
   const source = db.prepare('SELECT * FROM sources WHERE id = ?').get(sourceId);
   if (!source) throw new Error('Source not found');
 
@@ -335,7 +349,7 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
   // inside enrich() keeps provider quotas safe.
   const enrichNew = async (ids) => {
     if (!ids.length || !enrich) return { updated: 0, failed: 0, skipped: 0 };
-    prog.phase = 'enriching'; prog.total = ids.length; prog.done = 0;
+    prog.phase = 'enriching'; prog.total = ids.length; prog.done = 0; prog.folder = null;
     try {
       const { enrich: enrichImpl } = await import('./providers.js');
       const out = { updated: 0, failed: 0, skipped: 0 };
@@ -365,7 +379,7 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
   const started = Date.now();
   const existingRun = PROGRESS.get(Number(sourceId));
   if (existingRun && existingRun.phase !== 'done') throw Object.assign(new Error('A scan of this source is already running'), { status: 409 });
-  const prog = { source_id: Number(sourceId), source: source.name, phase: 'finding', total: 0, done: 0, added: 0, skipped: 0, failed: 0, file: '', started_at: started };
+  const prog = { source_id: Number(sourceId), source: source.name, phase: 'finding', total: 0, done: 0, added: 0, skipped: 0, failed: 0, file: '', started_at: started, run, folder: null };
   PROGRESS.set(Number(sourceId), prog);
   try {
   const log = db.prepare('INSERT INTO scan_log (source_id) VALUES (?)').run(sourceId);
@@ -394,7 +408,17 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
   }
 
   const inLibrary = db.prepare('SELECT source_path FROM roms WHERE source_path IS NOT NULL AND (source_id = ? OR (source_id IS NULL AND in_place = 1))').all(sourceId);
-  const { found, errors, skippedTypes } = walkSource(source, { keep: new Set(inLibrary.map((r) => r.source_path)) });
+  const walk = walkRoots(source, { keep: new Set(inLibrary.map((r) => r.source_path)) });
+  const folders = new Map();   // folder → its place in the source ("2 of 3"), and how many files were found in it
+  let step = walk.next();
+  while (!step.done) {
+    folders.set(step.value.root, { path: step.value.root, index: step.value.index, count: step.value.count, done: 0, total: 0 });
+    prog.folder = { ...folders.get(step.value.root) };
+    await breathe();
+    step = walk.next();
+  }
+  const { found, errors, skippedTypes } = step.value;
+  for (const f of found) folders.get(f.root).total++;
   const unlisted = [...skippedTypes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([ext, count]) => ({ ext, count }));
   for (const d of extraDown) errors.push({ dir: d, error: 'folder not reachable' });
   prog.phase = 'importing'; prog.total = found.length;
@@ -409,8 +433,12 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
   let added = 0, updated = 0, skipped = 0, failed = 0, firstFailure = null;
   const touched = new Set();
   const addedRoms = [];
+  let breathed = Date.now();
 
   for (const file of found) {
+    if (Date.now() - breathed >= BREATHE_MS) { await breathe(); breathed = Date.now(); }
+    prog.folder = folders.get(file.root);
+    prog.folder.done++;
    // One bad file (e.g. a UNIQUE clash on identical content) must never abort
    // the other hundreds: count it, remember the first message, carry on.
    try {
@@ -587,10 +615,10 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
 export async function scanAll({ hash = true, deferHash = false, enrich = false, onSource = null } = {}) {
   const sources = db.prepare('SELECT id, name FROM sources WHERE enabled = 1').all();
   const results = [];
-  for (const s of sources) {
+  for (const [i, s] of sources.entries()) {
     // Sequential on purpose: hashing many large files in parallel thrashes disks.
     onSource?.({ id: s.id, name: s.name });
-    results.push({ source_id: s.id, source: s.name, ...(await scanSource(s.id, { hash, deferHash, enrich })) });
+    results.push({ source_id: s.id, source: s.name, ...(await scanSource(s.id, { hash, deferHash, enrich, run: { index: i + 1, count: sources.length } })) });
   }
   return results;
 }

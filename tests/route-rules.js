@@ -68,6 +68,7 @@ export const ROUTES = {
     'PUT /prefs/:key',
     'GET /locale',
     'POST /roms/bulk/hide',
+    'GET /roms/download-status/:track',
     'GET /roms/:id/download',
     'POST /roms/:id/launch',
     'POST /roms/:id/hide',

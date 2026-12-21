@@ -3389,5 +3389,12 @@
  "Or type a platform, then press Enter": "Ou saisissez une plateforme, puis appuyez sur Entrée",
  "Move to System": "Déplacer vers Système",
  "Shows it in the main library again": "Le réaffiche dans la bibliothèque principale",
- "For BIOS, devices and computers: kept out of the main library": "Pour les BIOS, périphériques et ordinateurs : hors de la bibliothèque principale"
+ "For BIOS, devices and computers: kept out of the main library": "Pour les BIOS, périphériques et ordinateurs : hors de la bibliothèque principale",
+ "Importing": "Importation",
+ "Finishing…": "Finalisation…",
+ "Downloading…": "Téléchargement…",
+ "The download did not start.": "Le téléchargement n'a pas démarré.",
+ "The download stopped before it finished.": "Le téléchargement s'est arrêté avant la fin.",
+ "Folder {n} of {count}: {path}": "Dossier {n} sur {count} : {path}",
+ "Source {n} of {count}: {name}": "Source {n} sur {count} : {name}"
 }

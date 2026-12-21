@@ -3389,5 +3389,12 @@
  "Or type a platform, then press Enter": "O escribe una plataforma y pulsa Intro",
  "Move to System": "Mover a Sistema",
  "Shows it in the main library again": "Vuelve a mostrarlo en la biblioteca principal",
- "For BIOS, devices and computers: kept out of the main library": "Para BIOS, dispositivos y ordenadores: fuera de la biblioteca principal"
+ "For BIOS, devices and computers: kept out of the main library": "Para BIOS, dispositivos y ordenadores: fuera de la biblioteca principal",
+ "Importing": "Importando",
+ "Finishing…": "Terminando…",
+ "Downloading…": "Descargando…",
+ "The download did not start.": "La descarga no ha empezado.",
+ "The download stopped before it finished.": "La descarga se detuvo antes de terminar.",
+ "Folder {n} of {count}: {path}": "Carpeta {n} de {count}: {path}",
+ "Source {n} of {count}: {name}": "Fuente {n} de {count}: {name}"
 }

@@ -3389,5 +3389,12 @@
  "Or type a platform, then press Enter": "或输入平台名称后按回车",
  "Move to System": "移至系统",
  "Shows it in the main library again": "重新显示在主游戏库中",
- "For BIOS, devices and computers: kept out of the main library": "用于 BIOS、设备和电脑：不在主游戏库中显示"
+ "For BIOS, devices and computers: kept out of the main library": "用于 BIOS、设备和电脑：不在主游戏库中显示",
+ "Importing": "正在导入",
+ "Finishing…": "正在完成…",
+ "Downloading…": "正在下载…",
+ "The download did not start.": "下载未能开始。",
+ "The download stopped before it finished.": "下载在完成前中断了。",
+ "Folder {n} of {count}: {path}": "文件夹 {n}/{count}：{path}",
+ "Source {n} of {count}: {name}": "来源 {n}/{count}：{name}"
 }

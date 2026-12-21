@@ -3389,5 +3389,12 @@
  "Or type a platform, then press Enter": "または プラットフォーム名を入力して Enter を押す",
  "Move to System": "システムに移動",
  "Shows it in the main library again": "メインライブラリに再び表示します",
- "For BIOS, devices and computers: kept out of the main library": "BIOS・デバイス・コンピューター用：メインライブラリには表示しません"
+ "For BIOS, devices and computers: kept out of the main library": "BIOS・デバイス・コンピューター用：メインライブラリには表示しません",
+ "Importing": "インポート中",
+ "Finishing…": "仕上げ中…",
+ "Downloading…": "ダウンロード中…",
+ "The download did not start.": "ダウンロードが開始されませんでした。",
+ "The download stopped before it finished.": "ダウンロードは完了する前に中断されました。",
+ "Folder {n} of {count}: {path}": "フォルダー {n}/{count}：{path}",
+ "Source {n} of {count}: {name}": "ソース {n}/{count}：{name}"
 }
