@@ -779,7 +779,7 @@ const ICON_MAP = [
   // Library selection bar
   ['#bulk-addcoll', 'add-collection'], ['#bulk-rate-btn', 'security'], ['#bulk-md-btn', 'disc'], ['#bulk-delete-btn', 'delete'], ['#bulk-system-btn', 'system'], ['#bulk-clearmatch-btn', 'clear-reset'], ['#bulk-lock-btn', 'lock'], ['#bulk-cancel', 'done'],
   // Settings: account
-  ['#profile-upload', 'upload-cover'], ['#profile-remove', 'delete'], ['#welcome-again', 'welcome-tour-2'], ['#revoke-others', 'sign-out-devices'],
+  ['#profile-upload', 'upload-cover'], ['#profile-remove', 'delete'], ['#welcome-again', 'welcome-tour-2'], ['#tour-again, #tour-admin', 'welcome-tour-2'], ['#revoke-others', 'sign-out-devices'],
   // Settings: health, tools, maintenance
   ['#health-refresh, #dup-refresh', 'scan-again'], ['#health-repair-covers', 'recheck'], ['#check-ss-systems', 'recheck'], ['[data-pid-use], #pid-apply-all', 'tick'],
   ['#db-health-refresh', 'database-check'], ['#db-show-orphans', 'show-orphans'], ['#db-purge-orphans', 'delete'], ['#storage-check', 'database-check'], ['#storage-clear', 'delete'], ['#storage-reattach', 'emulators-refresh'], ['#db-clear-covers', 'clear-covers'],
@@ -904,7 +904,7 @@ function hideGlyph(el) {
   node.replaceWith(whole);
 }
 function textify(el) {
-  const skip = el.matches('.tile, .subtile, .mb-btn, .ph-pill, #login-submit') || el.closest('[id^="wz-"]')   // sign-in and the welcome tour keep their own look
+  const skip = el.matches('.tile, .subtile, .mb-btn, .ph-pill, #login-submit') || el.closest('[id^="wz-"], #tour')   // sign-in and the tours keep their own look
     || (el.dataset.mi && !matches(el, TEXT_FORCE)) || !/\p{L}{2}/u.test(el.textContent || '');
   if (skip) { if (el.dataset.mt) { delete el.dataset.mt; delete el.dataset.mk; } return; }
   hideGlyph(el);

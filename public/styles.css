@@ -2148,3 +2148,15 @@ html:not([data-theme="light"]) .chip-logo-img.lib-logo.on-plate, html:not([data-
 /* Jump links inside Platforms: stop under the pinned Settings tiles, not behind them */
 #plat-ids { scroll-margin-top: calc(var(--settings-anchor-h, 9rem) + 1rem); }
 .plat-jump { color: var(--accent, #7c5cff); text-decoration: underline; cursor: pointer; font-size: 0.9286rem; margin-left: 0.5rem; }
+
+/* The guided tours (public/tour.js): the lit button is a hole in a dark sheet, with its note beside it. */
+#tour { position: fixed; inset: 0; z-index: 2000; visibility: hidden; }
+#tour.on { visibility: visible; }
+.tour-hole { position: fixed; border: 2px solid var(--accent-2); border-radius: var(--radius-sm); box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .7); pointer-events: none; transition: left .2s, top .2s, width .2s, height .2s; }
+.tour-card { position: fixed; width: min(22rem, calc(100vw - 24px)); box-sizing: border-box; padding: 1.1rem; background: var(--bg-2); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: var(--shadow); }
+.tour-count { color: var(--dim); font-size: 0.8214rem; }
+.tour-text { margin: 0 0 1rem; color: var(--muted); line-height: 1.5; }
+.tour-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.tour-spacer { flex: 1; }
+.tour-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+body.touring .sidebar { transition: none !important; }

@@ -27,6 +27,7 @@ import { initDescScroll } from './descscroll.js';   // a long description scroll
 import './pwreveal.js';   // the eye in password boxes
 import { initFilePickers } from './filepick.js';   // file boxes with their words in the chosen language
 import { saveFile } from './savefile.js';
+import { runTour, welcomeStops, adminStops } from './tour.js';   // the guided tours
 import { initI18n, LANGS, chosenLanguage, setLanguage, t } from './i18n.js';   // the language of the page (public/lang/*.json)
 
 await initI18n();   // before anything is drawn, so the first screen is already in the person's language
@@ -5585,7 +5586,12 @@ function showSettingsModule(id) {
   if (!panel) return;
   panel.classList.remove('hidden');
   if (id === 'profile') { initProfilePanel(); loadVersionLine(); }
-  if (id === 'welcome') $('#welcome-again').onclick = () => startWelcome();
+  if (id === 'welcome') {
+    $('#welcome-again').onclick = () => startWelcome();
+    $('#tour-again').onclick = () => startWelcomeTour();
+    $('#tour-admin').classList.toggle('hidden', !settingsIsAdmin());
+    $('#tour-admin').onclick = () => startAdminTour();
+  }
   if (id === 'saves') loadMySaves().catch((err) => toast(err.message, true));
   if (id === 'names') initNamesPanel();
   if (id === 'gamevideos') paintGameVideos();
@@ -6629,8 +6635,20 @@ async function finishWelcome(done = true) {
   if (done && authState.user?.role === 'admin') { try { await api('/locale/question', { method: 'DELETE' }); } catch { /* it only decides how the country card starts */ } }
 }
 
+/** The stops around the screen that follow the setup cards. A new admin is then shown round the admin's side of Settings. */
+function startWelcomeTour(thenAdmin = false) {
+  setView('library');
+  runTour(welcomeStops(settingsIsAdmin()), { onFinish: () => (thenAdmin ? startAdminTour() : setView('library')) });
+}
+
+function startAdminTour() {
+  if (!settingsIsAdmin()) return;
+  runTour(adminStops((id) => { if (state.view !== 'settings') setView('settings'); showSettingsModule(id); }), { onFinish: () => setView('library') });
+}
+
 function startWelcome() {
   if (WELCOME.open || !authState.user) return;
+  WELCOME.firstRun = authState.user.welcomed === false;
   const isAdmin = authState.user.role === 'admin';
   WELCOME.cards = welcomeCards(isAdmin);
   WELCOME.step = 0;
@@ -6655,7 +6673,11 @@ function startWelcome() {
     if (WELCOME.cards[WELCOME.step]?.id === 'country' && WELCOME.country?.changed()) {   // what was chosen is not lost by moving on
       try { await WELCOME.country.save(); } catch (err) { toast(err.message, true); return; }
     }
-    if (WELCOME.step >= WELCOME.cards.length - 1) return finishWelcome(true);
+    if (WELCOME.step >= WELCOME.cards.length - 1) {   // Finish goes on to the tour of the screen; Skip tour does not
+      const thenAdmin = WELCOME.firstRun && isAdmin;
+      await finishWelcome(true);
+      return startWelcomeTour(thenAdmin);
+    }
     WELCOME.step++; paintWelcome();
   };
   paintWelcome();
