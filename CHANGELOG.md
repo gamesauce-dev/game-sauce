@@ -10,7 +10,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Changed
 
-- **Game details videos:** a game with both a gameplay video and a theme video now plays them in turn, gameplay first. Hovering a tile still plays the theme video.
+- **Game details videos:** a game with both a gameplay video and a theme video now plays them in turn, gameplay first, and a game with only a theme video now plays that (before, it showed no video). Hovering a tile still plays the theme video.
 
 ### Fixed
 

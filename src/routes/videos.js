@@ -50,7 +50,8 @@ router.get('/status', (req, res) => {
   const game = resolveGame(req);
   if (!game) return notFound(res);
   const have = videoFile(game, mayBorrow(req, game));
-  res.json({ available: Boolean(have), bytes: have?.bytes || null, source: have ? videoSourceLabel(have.source) : null, can_fetch: videoSourcesEnabled().length > 0 && (String(req.query.kind) !== 'rom' || req.user?.role === 'admin'), missed: !have && recentlyMissed(game), theme: Boolean(have && themeVideoFile(game)) });   // theme: the window plays it in turn with the gameplay video
+  const theme = themeVideoFile(game);   // the window plays it after the gameplay video, or by itself when there is no other
+  res.json({ available: Boolean(have || theme), gameplay: Boolean(have), theme: Boolean(theme), bytes: (have || theme)?.bytes || null, source: have ? videoSourceLabel(have.source) : null, can_fetch: videoSourcesEnabled().length > 0 && (String(req.query.kind) !== 'rom' || req.user?.role === 'admin'), missed: !have && recentlyMissed(game) });
 });
 
 // Ask EmuMovies for this game's video now (the person pressed the button). { force: true } asks again after a "none found".

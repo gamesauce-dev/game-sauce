@@ -69,8 +69,12 @@ test('an admin can copy a video to a game that has none, and a member then sees 
   // the details window is told there is a theme video to play after the gameplay one
   const status = async () => (await call(`/api/videos/status?kind=rom&id=${game}`, { token: member })).body;
   assert.equal((await status()).theme, true);
+  // with only a theme video the window still has something to play
+  db.prepare('DELETE FROM game_videos').run();
+  const only = await status();
+  assert.deepEqual([only.available, only.gameplay, only.theme], [true, false, true]);
   db.prepare('DELETE FROM theme_videos').run();
-  assert.equal((await status()).theme, false);
+  assert.equal((await status()).available, false);
 });
 
 test('a member cannot add, move, replace, or change a video, whatever they send', async () => {

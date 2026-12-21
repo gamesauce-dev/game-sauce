@@ -1,7 +1,7 @@
 // Game videos (kept by src/lib/emumovies.js) in the interface:
 //  * the details window (Library, Physical, Digital): a game's page puts an empty
 //      <div class="vid-slot" data-kind="rom|physical|digital" data-id="…" [data-store="xbox"]></div>
-//    in it. If the game has a video it plays, looping, in place of the cover at the top (a game with a theme video as well plays the two in turn); if not and EmuMovies is set up, a "Find video"
+//    in it. If the game has a video it plays, looping, in place of the cover at the top (a game with a theme video as well plays the two in turn, and one with only a theme video plays that); if not and EmuMovies is set up, a "Find video"
 //    button asks for it. Nothing is downloaded by opening a window.
 //  * tiles: a tile of a game that already has a video carries data-vid="rom:12" / "physical:7" / "digital:xbox:halo-infinite-xone"; hovering it
 //    for a moment opens a small pop-out window beside it with the video playing: the game's theme video when it has one (data-theme="1"), else its gameplay video. Tiles never download anything: only videos already kept play.
@@ -137,7 +137,7 @@ function show(slot, s) {
   const finder = (label, cls = 'btn') => `<button class="${cls} vid-find" type="button" title="${esc(FIND_TIP)}">${label}</button> <span class="hint vid-msg" role="status"></span>`;
   if (s.available) {
     const src = `/api/videos/file?${query(slot)}`;
-    const clips = s.theme ? [src, `${src}&variant=theme`] : [src];
+    const clips = [s.gameplay && src, s.theme && `${src}&variant=theme`].filter(Boolean);
     const inCover = playInCover(slot, clips);
     slot.innerHTML = inCover
       ? `<p class="hint vid-note">${esc(t('Video'))}${s.bytes ? ` (${esc(mb(s.bytes))})` : ''}${s.source ? ` · ${esc(s.source)}` : ''} <button type="button" class="btn btn-sm vid-toggle">Show cover</button> ${s.can_fetch ? finder('Find missing assets', 'btn btn-sm') : ''}</p>`
