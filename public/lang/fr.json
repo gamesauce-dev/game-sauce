@@ -2244,7 +2244,7 @@
  "Choose…": "Choisir…",
  "Block this game": "Bloquer ce jeu",
  "Whoever is ticked cannot see this game anywhere, nor its other versions on this platform.": "Les personnes et groupes cochés ne voient ce jeu nulle part, ni ses autres versions sur cette plateforme.",
- "There is nobody to block yet: add a member or a group under Settings.": "Il n'y a encore personne à bloquer : ajoutez un membre ou un groupe dans les Paramètres.",
+ "There is nobody to block yet: add a member or a group under Settings.": "Il n'y a encore personne à bloquer : ajoutez un membre ou un groupe dans les Réglages.",
  "People": "Personnes",
  "Choose an age limit from the list.": "Choisissez une limite d'âge dans la liste.",
  "Give the group a name of up to 40 characters.": "Donnez au groupe un nom de 40 caractères au plus.",
@@ -3436,5 +3436,6 @@
  "Views": "Affichage",
  "Change between light and dark modes, and between the Modern and Classic views.": "Passez du mode clair au mode sombre, et de la vue moderne à la vue classique.",
  "Change between the Modern and Classic views. Light and dark modes are in the Modern view.": "Passez de la vue moderne à la vue classique. Les modes clair et sombre sont dans la vue moderne.",
- "Next": "Suivant"
+ "Next": "Suivant",
+ "Everything on the admin side is here, in Settings.": "Tout ce qui concerne l’administration est ici, dans les Réglages."
 }

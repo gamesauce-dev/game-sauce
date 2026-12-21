@@ -44,6 +44,7 @@ export function adminStops(open) {
   const tab = (id, title, text) => ({ before: () => open(id), find: [`#settings-subtiles [data-mod="${id}"]`, `#mod-${id} h3`], title, text });
   const group = (id, module, title, text) => ({ before: () => open(module), find: [`#settings-tiles [data-group="${id}"]`], title, text });
   return [
+    { before: () => open('users'), find: ['#modern-bar .mb-navbtn[data-mview="settings"]', '#settings-gear'], title: 'Settings', text: 'Everything on the admin side is here, in Settings.' },
     tab('users', 'User accounts', 'Add people here, and choose who may download games.'),
     tab('groups', 'Groups and age limits', 'Limit what some people can see, by age rating or game by game.'),
     tab('providers', 'Metadata providers', 'Add keys so game-sauce can fetch covers and game details.'),
