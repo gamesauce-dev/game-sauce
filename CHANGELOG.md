@@ -11,6 +11,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 ### Fixed
 
 - **Platform buttons:** the game counts no longer sit slightly lower than the platform names.
+- **CSV exports in the Mac desktop app:** exporting games, hardware or a collection report, and the blank game data CSV, now save a file to Downloads. Before, the app showed the CSV text in place of game-sauce, with no way back.
 
 ## [0.31.1] - 2026-12-20
 

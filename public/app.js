@@ -25,6 +25,7 @@ import { trackLaunch } from './launch-progress.js';   // the progress card for P
 import { initDescScroll } from './descscroll.js';   // a long description scrolls itself
 import './pwreveal.js';   // the eye in password boxes
 import { initFilePickers } from './filepick.js';   // file boxes with their words in the chosen language
+import { saveFile } from './savefile.js';
 import { initI18n, LANGS, chosenLanguage, setLanguage, t } from './i18n.js';   // the language of the page (public/lang/*.json)
 
 await initI18n();   // before anything is drawn, so the first screen is already in the person's language
@@ -5238,7 +5239,7 @@ function initExportBox() {
   const refresh = async () => { try { const c = await api('/roms/export/summary?' + qs()); sum.textContent = `${c.games.toLocaleString()} game${c.games === 1 ? '' : 's'}, ${c.covers.toLocaleString()} with a cover.`; } catch { sum.textContent = ''; } };
   sel.onchange = refresh; hid.onchange = refresh; refresh();
   // A plain download link: the browser's own downloader handles a big file, and the sign-in cookie goes with it.
-  $('#export-csv').onclick = () => { location.href = '/api/roms/export/games.csv?' + qs(); };
+  $('#export-csv').onclick = () => saveFile('/api/roms/export/games.csv?' + qs());
   $('#export-covers').onclick = () => { location.href = '/api/roms/export/covers.zip?' + qs(); };
 }
 
@@ -5400,7 +5401,7 @@ function initNamesPanel() {
       if (apply) { toast(`Renamed ${r.matched} games${r.covers ? `, ${r.covers.set || 0} covers` : ''}`); loadLibrary(); }
     } catch (err) { out.textContent = err.message; toast(err.message, true); }
   };
-  $('#names-template').onclick = () => { location.href = '/api/roms/export/names-template.csv'; };   // a plain download: the sign-in cookie goes with it
+  $('#names-template').onclick = () => saveFile('/api/roms/export/names-template.csv');   // a plain download: the sign-in cookie goes with it
   $('#names-preview').onclick = () => run(false);
   applyBtn.onclick = () => run(true);
   $('#names-file').onchange = () => { applyBtn.disabled = true; out.textContent = ''; };

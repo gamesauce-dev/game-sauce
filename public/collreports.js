@@ -1,5 +1,6 @@
 // Tools > Collection Reports: five views of the signed-in person's own Physical shelf and Hardware list (src/lib/collectionreports.js), on screen, as a CSV, or printed.
 import { t } from './i18n.js';
+import { saveFile } from './savefile.js';
 import { loadLocale, showDate, money, conditionText } from './collect.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -37,7 +38,7 @@ export async function renderCollectionReports(context, host) {
     host.addEventListener('click', (e) => {
       const tab = e.target.closest('[data-cr]');
       if (tab) { state.report = tab.dataset.cr; draw(); return; }
-      if (e.target.closest('[data-cr-csv]')) { location.href = `/api/physical/reports/${state.report}/csv${query()}`; return; }
+      if (e.target.closest('[data-cr-csv]')) { saveFile(`/api/physical/reports/${state.report}/csv${query()}`); return; }
       if (e.target.closest('[data-cr-print]')) printReport();
     });
   }
