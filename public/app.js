@@ -21,10 +21,12 @@ import { ageLine, fillAgePicker, rateMany, initRatingsPanel } from './ratings-ui
 import { initCountryPanel, mountCountryCard } from './country-ui.js';
 import { renderCollectionReports } from './collreports.js';
 import { initGroupsPanel, userRestrictions, bindUserRestrictions, fillNewUserGroup, fillBlockPicker } from './groups-ui.js';   // age limits, groups and blocks
+import { initDownloadWatch } from './download-watch.js';
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
 import { initDescScroll } from './descscroll.js';   // a long description scrolls itself
 import './pwreveal.js';   // the eye in password boxes
 import { initFilePickers } from './filepick.js';   // file boxes with their words in the chosen language
+import { saveFile } from './savefile.js';
 import { initI18n, LANGS, chosenLanguage, setLanguage, t } from './i18n.js';   // the language of the page (public/lang/*.json)
 
 await initI18n();   // before anything is drawn, so the first screen is already in the person's language
@@ -104,6 +106,8 @@ function toast(msg, bad = false, { busy = false } = {}) {
   clearTimeout(toast._t);
   if (!busy) toast._t = setTimeout(() => el.classList.remove('show'), 7600);   // long enough to read a message that says what was added (it was 2.6 s)
 }
+
+const downloads = initDownloadWatch({ api: (...args) => api(...args), toast, t });
 
 class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status; }
@@ -1331,44 +1335,71 @@ document.addEventListener('keydown', (e) => {
 
 /* ─────────────────────────── scan progress bar ─────────────────────────── */
 
-let scanPollTimer = null;
+let scanPollTimer = null, scanItems = [];
+const scansAsked = new Map();   // the scans this page has asked for and not heard back from (a source id, or 'all') → has the server reported them yet
 const PHASE_LABEL = { finding: 'Finding files…', importing: 'Importing', enriching: 'Fetching metadata', done: 'Finishing…' };
 
+/** Call before asking for a scan; call what it returns once the answer (or the error) is in. */
+function beginScan(id) {
+  const asked = { seen: false };
+  scansAsked.set(id, asked);
+  startScanPolling();
+  return () => { if (scansAsked.get(id) === asked) scansAsked.delete(id); renderScanProgress(scanItems); };
+}
+
+function drawScanBar(el, p, heading = '') {
+  if (!p) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  // Drawn once and then only updated, so the moving bar does not start again at every answer.
+  if (!el.firstElementChild) el.innerHTML = '<div class="scan-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="scan-meta" role="status"></div>';
+  el.classList.remove('hidden');
+  const pct = p.total ? Math.min(100, Math.round((p.done / p.total) * 100)) : 0;
+  const [bar, meta] = el.children;
+  const unknown = p.phase === 'finding';
+  bar.classList.toggle('is-unknown', unknown);
+  if (unknown) bar.removeAttribute('aria-valuenow'); else bar.setAttribute('aria-valuenow', pct);
+  bar.firstElementChild.style.width = unknown ? '' : `${pct}%`;
+  const f = p.folder;
+  meta.innerHTML = `
+    ${heading ? `<span class="scan-file" translate="no"><b>${esc(heading)}</b></span>` : ''}
+    <b>${esc(t(PHASE_LABEL[p.phase] || p.phase))}</b>
+    ${p.total ? `<span>${p.done} / ${p.total} (${pct}%)</span>` : ''}
+    ${p.phase === 'importing' || p.phase === 'enriching' ? `<span>${p.added || 0} added</span><span>${p.skipped || 0} unchanged</span>` : ''}
+    ${p.failed ? `<span style="color:var(--warn)">${p.failed} failed</span>` : ''}
+    ${f ? `<span class="scan-file" translate="no" title="${esc(f.path)}">${esc(t('Folder {n} of {count}: {path}', { n: f.index, count: f.count, path: f.path }))}${p.phase === 'importing' && f.count > 1 ? ` · ${esc(f.done)} / ${esc(f.total)}` : ''}</span>` : ''}
+    ${p.file && p.phase === 'importing' ? `<span class="scan-file" translate="no">${esc(p.file)}</span>` : ''}`;
+}
+
 function renderScanProgress(items) {
+  scanItems = items;
   const byId = new Map(items.map((p) => [p.source_id, p]));
+  for (const [id, asked] of scansAsked) if (byId.get(id) && byId.get(id).phase !== 'done') asked.seen = true;
   $$('[data-progress]').forEach((el) => {
-    const p = byId.get(Number(el.dataset.progress));
-    if (!p || p.phase === 'idle') { el.classList.add('hidden'); el.innerHTML = ''; return; }
-    const pct = p.total ? Math.min(100, Math.round((p.done / p.total) * 100)) : 0;
-    el.classList.remove('hidden');
-    el.innerHTML = `
-      <div class="scan-bar"><i style="width:${p.phase === 'finding' ? 4 : pct}%"></i></div>
-      <div class="scan-meta">
-        <b>${esc(PHASE_LABEL[p.phase] || p.phase)}</b>
-        ${p.total ? `<span>${p.done} / ${p.total} (${pct}%)</span>` : ''}
-        <span>${p.added || 0} added</span><span>${p.skipped || 0} unchanged</span>
-        ${p.failed ? `<span style="color:var(--warn)">${p.failed} failed</span>` : ''}
-        ${p.file && p.phase === 'importing' ? `<span class="scan-file">${esc(p.file)}</span>` : ''}
-      </div>`;
+    const id = Number(el.dataset.progress);
+    const asked = scansAsked.get(id);
+    let p = byId.get(id);
+    // Asked for but not reported yet (or all that is there is the end of the scan before): say it is starting.
+    if (asked && (!p || (p.phase === 'done' && !asked.seen))) p = { phase: 'finding' };
+    drawScanBar(el, p && (asked || p.phase !== 'done') ? p : null);
   });
+  // Scan all also reports under its own button: the source being scanned may be further down the list, or folded away.
+  const overall = $('#scan-all-progress');
+  if (!overall) return;
+  const current = items.find((p) => p.run && p.phase !== 'done');
+  drawScanBar(overall, current || (scansAsked.has('all') ? { phase: 'finding' } : null),
+    current ? t('Source {n} of {count}: {name}', { n: current.run.index, count: current.run.count, name: current.source }) : '');
 }
 
 function startScanPolling() {
-  if (scanPollTimer) return;
+  if (scanPollTimer) { renderScanProgress(scanItems); return; }
   const tick = async () => {
-    let items = [];
+    let items = scanItems;
     try { items = (await api('/sources/scan/progress')).items || []; } catch { /* transient */ }
     renderScanProgress(items);
-    const running = items.some((p) => p.phase !== 'done');
-    if (!running && !scanClicksPending()) { clearInterval(scanPollTimer); scanPollTimer = null; renderScanProgress([]); }
+    if (!scansAsked.size && !items.some((p) => p.phase !== 'done')) { clearInterval(scanPollTimer); scanPollTimer = null; renderScanProgress([]); }
   };
   scanPollTimer = setInterval(tick, 800);
+  renderScanProgress(scanItems);
   tick();
-}
-// A scan POST may not have registered progress yet in the first poll; keep polling
-// while any Scan button still shows its busy label.
-function scanClicksPending() {
-  return $$('[data-act="scan"]').some((b) => b.disabled) || $('#scan-all')?.disabled;
 }
 
 /* ─────────────────────────── bulk select + delete ─────────────────────────── */
@@ -1738,6 +1769,7 @@ const ICON = {
   keep: _ic('<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
   keepOn: _ic('<rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.4" fill="#0b0c10" stroke="none"/>'),
   more: _ic('<circle cx="5.5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor"/>'),
+  system: _ic('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/><path d="M10 3v3.5M14 3v3.5M10 17.5V21M14 17.5V21M3 10h3.5M3 14h3.5M17.5 10H21M17.5 14H21"/>'),
   trash: _ic('<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>')
 };
 
@@ -1810,7 +1842,7 @@ async function openDetail(id) {
     </div>
 
     <div class="detail-actions">
-      ${authState.user?.can_download === false ? '' : `<a class="ibtn ibtn-primary" href="/api/roms/${rom.id}/download" download data-tip="Download ROM" aria-label="Download ROM">${ICON.download}</a>`}
+      ${authState.user?.can_download === false ? '' : `<a class="ibtn ibtn-primary" href="/api/roms/${rom.id}/download" download data-rom="${rom.id}" data-tip="Download ROM" aria-label="Download ROM">${ICON.download}</a>`}
       ${authState.user?.can_download === false ? '' : `<button class="ibtn${rom.multidisc ? ' is-off' : ''}" data-act="launch-local" ${rom.multidisc ? 'aria-disabled="true" data-tip="Part of a multi-disc set: Play on this PC cannot start it (download the files for an emulator that handles sets)"' : 'data-tip="Play with the emulator installed on this PC"'} aria-label="Play locally">${ICON.desktop}</button>`}
       ${rom.playable ? `<button class="ibtn ibtn-play" data-act="play" data-tip="Play in browser${rom.platform === 'mame' ? ' (best effort)' : ''}" aria-label="Play in browser">${ICON.play}</button>` : ''}
       <button class="ibtn${rom.favorite ? ' is-on fav' : ''}" data-act="favorite" data-tip="${rom.favorite ? 'Remove from favourites' : 'Add to favourites'}" aria-label="Favourite">${rom.favorite ? ICON.starFill : ICON.star}</button>
@@ -1819,6 +1851,7 @@ async function openDetail(id) {
         <div class="more-menu hidden" id="more-menu" role="menu">
           ${authState.user?.role === 'admin' ? `<button class="mi${rom.keep_override === 1 ? ' on' : ''}" role="menuitem" data-act="keep" aria-pressed="${rom.keep_override === 1}">${rom.keep_override === 1 ? ICON.keepOn : ICON.keep}<span><b>${rom.keep_override === 1 ? 'Locked: click to unlock' : 'Lock this game'}</b><small>Protects it from deletion and prefers it in the duplicate finder</small></span></button>` : ''}
           <button class="mi" role="menuitem" data-act="addcoll">${ICON.collection}<span><b>Add to a collection</b></span></button>
+          ${authState.user?.role === 'admin' ? `<button class="mi" role="menuitem" data-act="system">${rom.is_system ? ICON.undo : ICON.system}<span><b>${rom.is_system ? 'Back to library' : 'Move to System'}</b><small>${rom.is_system ? 'Shows it in the main library again' : 'For BIOS, devices and computers: kept out of the main library'}</small></span></button>` : ''}
           ${rom.play_capable && authState.user?.role === 'admin' ? `<button class="mi${rom.playable ? ' on' : ''}" role="menuitem" data-act="playtoggle">${rom.playable ? ICON.gamepad : ICON.gamepadOff}<span><b>Browser play: ${rom.playable ? 'on' : 'off'}</b><small>${t('Click to switch for this game')}${rom.play_override !== null && rom.play_override !== undefined ? ` ${t('(overrides the default)')}` : ''}</small></span></button>` : ''}
           ${authState.user?.role === 'admin' ? `<button class="mi${rom.multidisc ? ' on' : ''}" role="menuitem" data-act="multidisc">${ICON.disc || ICON.desktop}<span><b>Multi-disc set: ${rom.multidisc ? 'yes' : 'no'}</b><small>${rom.multidisc_override == null ? 'Decided from its file name. Click to say the opposite' : 'Set by hand. Click to go by its file name again'}</small></span></button>` : ''}
           <button class="mi" role="menuitem" data-act="hide">${rom.hidden ? ICON.eye : ICON.eyeOff}<span><b>${rom.hidden ? (authState.user?.role === 'admin' && rom.hidden_all ? 'Show this game again' : 'Unhide for me') : 'Hide this game'}</b>${rom.hidden ? (authState.user?.role === 'admin' && rom.hidden_all ? '<small>Hidden from members too</small>' : '') : (authState.user?.role === 'admin' ? '<small>Members will not see it either; you find it under Hidden</small>' : '<small>Only from your view; others still see it</small>')}</span></button>
@@ -1916,6 +1949,7 @@ async function openDetail(id) {
     </form>
     ` : ''}
   `;
+  downloads.mark();   // a download of this game that is still running keeps its icon turning
   // Cover images and the pills' wrapping change heights after layout: place the nav now and again once images settle.
   placeDrawerNav();
   requestAnimationFrame(placeDrawerNav);
@@ -1996,6 +2030,20 @@ async function openDetail(id) {
 
   $('[data-act="addcoll"]', drawer)?.addEventListener('click', () => {
     openAddToCollection([id], rom.title);
+  });
+
+  $('[data-act="system"]', drawer)?.addEventListener('click', async () => {
+    const back = !!rom.is_system;
+    try {
+      await gridEdit(async () => {
+        await api('/roms/bulk/system', { method: 'POST', body: JSON.stringify({ ids: [id], system: !back }) });
+        toast(back ? '1 game back in the library' : '1 game marked as System');
+        if (!back) dropFromHomeRows(id);
+        await updateTiles([id]);
+      });
+      loadPlatforms();
+      if (state.openRomId === id && !$('#drawer').classList.contains('hidden')) openDetail(id);
+    } catch (err) { toast(err.message, true); }
   });
 
   $('[data-act="hide"]', drawer).addEventListener('click', async () => {
@@ -2446,7 +2494,7 @@ async function loadSourcesNow() {
       const btn = e.target;
       btn.disabled = true;
       btn.textContent = '↻ Scanning…';
-      startScanPolling();
+      const scanned = beginScan(id);
       try {
         // enrich=true: freshly added ROMs get metadata immediately.
         const r = await api(`/sources/${id}/scan`, {
@@ -2460,7 +2508,7 @@ async function loadSourcesNow() {
         toast(err.message, true);
         btn.disabled = false;
         btn.textContent = '↻ Scan';
-      }
+      } finally { scanned(); }
     });
 
     $('[data-act="relocate"]', card).addEventListener('click', async () => {
@@ -2480,16 +2528,18 @@ async function loadSourcesNow() {
     $('[data-act="add-folder"]', card).addEventListener('click', async () => {
       const chosen = await pickFolderDialog({ title: `Add another folder to “${card.querySelector('.source-name').textContent}”`, start: card.querySelector('.source-path').textContent.trim() });
       if (!chosen) return;
+      let scanned;
       try {
         const added = await api(`/sources/${id}/paths`, { method: 'POST', body: JSON.stringify({ path: chosen }) });
         toast(`Folder added. Scanning ${added.name}…`, false, { busy: true });
         await loadSources();
-        startScanPolling();
+        scanned = beginScan(id);
         const r = await api(`/sources/${id}/scan`, { method: 'POST', body: JSON.stringify({ enrich: true }) });
         toast(t('Added: {added}. Unchanged: {skipped}.', { added: r.added, skipped: r.skipped }) + enrichedNote(r.enriched) + unlistedNote(r));
         await Promise.all([loadSources(), loadPlatforms()]);
         loadLibrary();
       } catch (err) { toast(err.message, true); loadSources(); }
+      finally { scanned?.(); }
     });
     $$('[data-act="drop-folder"]', card).forEach((b) => b.addEventListener('click', async () => {
       const row = b.closest('[data-extra]');
@@ -2626,6 +2676,7 @@ $('#create-source').addEventListener('click', async () => {
   if (!path) return toast('Enter a folder path', true);
   const platform = $('#source-platform').value;
   if (!platform) return toast('Pick the platform for this folder', true);
+  let scanned;
   try {
     // An active folder browser shows its chosen path in the Path field; when
     // the field was filled directly the browser starts hidden — both work.
@@ -2647,7 +2698,8 @@ $('#create-source').addEventListener('click', async () => {
     if ($('#source-platform').options.length) $('#source-platform').selectedIndex = 0;
     $('#source-platform').dataset.touched = ''; $('#source-platform').dataset.auto = ''; $('#source-platform-note').textContent = '';
 
-    startScanPolling();
+    await loadSources();   // its card, where the progress shows
+    scanned = beginScan(created.id);
     const r = await api(`/sources/${created.id}/scan`, {
       method: 'POST',
       body: JSON.stringify({ enrich: true })
@@ -2657,6 +2709,8 @@ $('#create-source').addEventListener('click', async () => {
     loadLibrary();
   } catch (err) {
     toast(err.message, true);
+  } finally {
+    scanned?.();
   }
 });
 
@@ -2664,7 +2718,7 @@ $('#scan-all').addEventListener('click', async (e) => {
   const btn = e.target;
   btn.disabled = true;
   btn.textContent = '↻ Scanning…';
-  startScanPolling();
+  const scanned = beginScan('all');
   try {
     const r = await api('/sources/scan', { method: 'POST', body: JSON.stringify({ enrich: true }) });
     const added = r.sources.reduce((n, s) => n + s.added, 0);
@@ -2675,6 +2729,7 @@ $('#scan-all').addEventListener('click', async (e) => {
   } catch (err) {
     toast(err.message, true);
   } finally {
+    scanned();
     btn.disabled = false;
     btn.textContent = '↻ Scan all';
   }
@@ -5261,7 +5316,7 @@ function initExportBox() {
   const refresh = async () => { try { const c = await api('/roms/export/summary?' + qs()); sum.textContent = `${c.games.toLocaleString()} game${c.games === 1 ? '' : 's'}, ${c.covers.toLocaleString()} with a cover.`; } catch { sum.textContent = ''; } };
   sel.onchange = refresh; hid.onchange = refresh; refresh();
   // A plain download link: the browser's own downloader handles a big file, and the sign-in cookie goes with it.
-  $('#export-csv').onclick = () => { location.href = '/api/roms/export/games.csv?' + qs(); };
+  $('#export-csv').onclick = () => saveFile('/api/roms/export/games.csv?' + qs());
   $('#export-covers').onclick = () => { location.href = '/api/roms/export/covers.zip?' + qs(); };
 }
 
@@ -5423,7 +5478,7 @@ function initNamesPanel() {
       if (apply) { toast(`Renamed ${r.matched} games${r.covers ? `, ${r.covers.set || 0} covers` : ''}`); loadLibrary(); }
     } catch (err) { out.textContent = err.message; toast(err.message, true); }
   };
-  $('#names-template').onclick = () => { location.href = '/api/roms/export/names-template.csv'; };   // a plain download: the sign-in cookie goes with it
+  $('#names-template').onclick = () => saveFile('/api/roms/export/names-template.csv');   // a plain download: the sign-in cookie goes with it
   $('#names-preview').onclick = () => run(false);
   applyBtn.onclick = () => run(true);
   $('#names-file').onchange = () => { applyBtn.disabled = true; out.textContent = ''; };

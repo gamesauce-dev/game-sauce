@@ -45,6 +45,7 @@ export function dropCoverFile(coverPath, exceptId = null) {
     .get(exceptId, exceptId, coverPath, '%' + String(coverPath).replace(/[\\%_]/g, (c) => '\\' + c) + '%');
   if (!used) removeCoverFile(coverPath);
 }
+import { watchDownload, downloadState } from '../lib/downloadwatch.js';
 
 const router = express.Router();
 
@@ -876,7 +877,11 @@ router.get('/:id/media/:kind', (req, res) => {
 
 /* --------------------------------------------------------- download */
 
+// Is the download the page started still going? (The id is the one the page put on the link: see src/lib/downloadwatch.js.)
+router.get('/download-status/:track', (req, res) => res.json({ state: downloadState(req.user, req.params.track) }));
+
 router.get('/:id/download', (req, res) => {
+  watchDownload(req, res);   // before any refusal, so the page hears about a download that could not start
   // Members can play in the browser, but only download the file when an admin has allowed it.
   if (!canDownload(req.user)) {
     return res.status(403).json({ error: 'Downloads are turned off for member accounts. Ask the admin, or play it in the browser.' });

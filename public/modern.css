@@ -221,6 +221,7 @@ body.ui-modern .ibtn[data-tip]:hover::after, body.ui-modern .ibtn[data-tip]:focu
 body.ui-modern .detail-actions .ibtn[data-mi]::before { width: 1.4rem; height: 1.4rem; }
 body.ui-modern .detail-actions .ibtn[data-mi] > svg { display: none; }
 body.ui-modern .detail-actions .ibtn[data-mi].spin::before { animation: ibspin .8s linear infinite; }   /* the refresh icon turns while it works (its picture is a mask, not an svg) */
+body.ui-modern .detail-actions .ibtn[data-mi].is-downloading::before { animation: ibspin .9s linear infinite; }
 body.ui-modern .detail-actions .ibtn { color: var(--text); border-color: var(--line-2); }
 body.ui-modern .detail-actions .ibtn:hover { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border-color: var(--accent); }
 body.ui-modern .detail-actions .ibtn-primary { color: #fff; border-color: var(--apply); background: var(--apply); }
@@ -395,6 +396,7 @@ body.ui-modern .logo-edit .lib-logo { border: 1px dashed var(--line-2); border-r
 /* Family names in capitals (the family chips); the platform chips already show the short name in capitals. */
 body.ui-modern .chip[data-chip-fam] { text-transform: uppercase; letter-spacing: .06em; font-size: 0.78rem; }
 body.ui-modern .chip[data-chip-fam] small { letter-spacing: 0; }
+body.ui-modern .chip-rows .chip small { font-size: 1em; }   /* the count at the name's size: a smaller one, centred, sat lower than the name */
 
 /* Platform family logo box in Settings: small, and empty (no frame) when the family has none. */
 body.ui-modern .fam-logo-box { width: 3.6rem; height: 1.6rem; }
@@ -563,7 +565,7 @@ body.ui-modern .dg-badge .dg-badge-ico { display: block; width: 1.05rem; height:
 
 /* The details header clips whatever spills past its bottom edge, and the icon row sits right on that edge: the More menu opened below
  * the row and was cut off completely. Inside the header it opens upward, over the cover, and stays inside the window. */
-body.ui-modern .detail-hero .more-menu { top: auto; bottom: calc(100% + 0.5rem); left: auto; right: -0.2rem; max-width: min(19rem, calc(100vw - 2.4rem)); z-index: 40; }
+body.ui-modern .detail-hero .more-menu { top: auto; bottom: calc(100% + 0.5rem); left: auto; right: -0.2rem; max-width: min(19rem, calc(100vw - 2.4rem)); z-index: 40; max-height: 18rem; overflow-y: auto; }
 body.ui-modern .detail-hero > .detail-actions { position: relative; z-index: 5; }
 
 /* Modern: the Digital toolbar's icon buttons use the same icons as the Library's. */

@@ -1,7 +1,7 @@
 // Game videos (kept by src/lib/emumovies.js) in the interface:
 //  * the details window (Library, Physical, Digital): a game's page puts an empty
 //      <div class="vid-slot" data-kind="rom|physical|digital" data-id="…" [data-store="xbox"]></div>
-//    in it. If the game has a video it plays, muted and looping, in place of the cover at the top; if not and EmuMovies is set up, a "Find video"
+//    in it. If the game has a video it plays, looping, in place of the cover at the top (a game with a theme video as well plays the two in turn, and one with only a theme video plays that); if not and EmuMovies is set up, a "Find video"
 //    button asks for it. Nothing is downloaded by opening a window.
 //  * tiles: a tile of a game that already has a video carries data-vid="rom:12" / "physical:7" / "digital:xbox:halo-infinite-xone"; hovering it
 //    for a moment opens a small pop-out window beside it with the video playing: the game's theme video when it has one (data-theme="1"), else its gameplay video. Tiles never download anything: only videos already kept play.
@@ -19,6 +19,26 @@ function startWithSound(v, onBlocked = () => {}) {
   v.addEventListener('timeupdate', () => { if (!v.isConnected || !v.offsetParent) v.pause(); });   // a video that is no longer on screen (its window or page was left) stops, sound and all
   const go = v.play?.();
   if (go?.catch) go.catch(() => { if (!expected) { expected = true; v.muted = true; v.play?.().catch(() => {}); onBlocked(); } });
+}
+/** Plays the clips in turn, one after the other, on one video element (so the sound choice carries over). With one clip it just loops. */
+function playInTurn(v, clips, start = 0) {
+  v.clips = clips; v.loop = clips.length < 2;
+  let at = start;
+  v.src = clips[at];
+  if (clips.length < 2) return;
+  const next = () => {
+    at = (at + 1) % v.clips.length;
+    v.dataset.switching = '1';   // the game music stays faded out while the next clip loads (public/music.js)
+    v.src = v.clips[at]; v.play?.().catch(() => {});
+  };
+  v.addEventListener('ended', next);
+  v.addEventListener('playing', () => { delete v.dataset.switching; });
+  v.addEventListener('error', () => {   // a clip that will not play is dropped: the other one loops
+    if (v.clips.length < 2) return;
+    delete v.dataset.switching;
+    v.clips = v.clips.filter((_, i) => i !== at); at = 0; v.loop = true;
+    v.src = v.clips[0]; v.play?.().catch(() => {});
+  });
 }
 const mb = (b) => `${Math.max(1, Math.round(b / 1048576))} MB`;
 
@@ -51,14 +71,20 @@ function enlarge(small) {
   const box = document.createElement('div');
   box.className = 'vid-lightbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Game video');
   const v = document.createElement('video');
-  v.src = small.currentSrc || small.src; v.controls = true; v.loop = true; v.autoplay = true; v.playsInline = true;
-  v.addEventListener('loadedmetadata', () => { try { v.currentTime = small.currentTime; } catch { /* starts from the beginning */ } }, { once: true });
+  const clips = small.clips, shown = Math.max(0, clips.findIndex((c) => small.src.endsWith(c)));
+  playInTurn(v, clips, shown); v.controls = true; v.autoplay = true; v.playsInline = true;
+  const from = small.currentTime;
+  v.addEventListener('loadedmetadata', () => { try { v.currentTime = from; } catch { /* starts from the beginning */ } }, { once: true });
   v.addEventListener('dblclick', () => fullscreen(v));
   const x = document.createElement('button');
   x.type = 'button'; x.className = 'vid-close'; x.title = 'Close'; x.setAttribute('aria-label', 'Close'); x.textContent = '\u2715';
   box.append(backdropFrom(small.parentElement), v, x); document.body.appendChild(box);
   const onKey = (e) => { if (e.key === 'Escape' && !document.fullscreenElement) { e.stopPropagation(); close(); } };
-  const close = () => { document.removeEventListener('keydown', onKey, true); try { small.currentTime = v.currentTime; } catch { /* kept */ } v.pause(); box.remove(); if (wasPlaying) small.play?.().catch(() => {}); };
+  const close = () => { document.removeEventListener('keydown', onKey, true); const at = v.currentTime, src = v.src; v.pause(); box.remove();
+    const resume = () => { try { small.currentTime = at; } catch { /* kept */ } if (wasPlaying) small.play?.().catch(() => {}); };
+    if (small.src === src) resume();
+    else { small.clips = v.clips; small.addEventListener('loadedmetadata', resume, { once: true }); small.src = src; }   // the large player had moved on to the other video
+  };
   document.addEventListener('keydown', onKey, true);
   x.addEventListener('click', close);
   box.addEventListener('click', (e) => { if (e.target === box) close(); });
@@ -66,11 +92,11 @@ function enlarge(small) {
 }
 
 /** The video takes the cover's place at the top of the window; the button beside the note puts the cover back (and the video again). */
-function playInCover(slot, src) {
+function playInCover(slot, clips) {
   const cover = slot.closest('#drawer-body')?.querySelector('.detail-cover');
   if (!cover || cover.querySelector('.vid-cover')) return false;
   const v = document.createElement('video');
-  v.className = 'vid-cover'; v.src = src; v.autoplay = true; v.loop = true; v.controls = true; v.playsInline = true; v.preload = 'auto';
+  v.className = 'vid-cover'; playInTurn(v, clips); v.autoplay = true; v.controls = true; v.playsInline = true; v.preload = 'auto';
   v.setAttribute('aria-label', 'Game video');
   cover.classList.add('has-video'); cover.appendChild(backdropFrom(cover)); cover.appendChild(v);
   const big = document.createElement('button');
@@ -111,10 +137,13 @@ function show(slot, s) {
   const finder = (label, cls = 'btn') => `<button class="${cls} vid-find" type="button" title="${esc(FIND_TIP)}">${label}</button> <span class="hint vid-msg" role="status"></span>`;
   if (s.available) {
     const src = `/api/videos/file?${query(slot)}`;
-    const inCover = playInCover(slot, src);
+    const clips = [s.gameplay && src, s.theme && `${src}&variant=theme`].filter(Boolean);
+    const inCover = playInCover(slot, clips);
     slot.innerHTML = inCover
       ? `<p class="hint vid-note">${esc(t('Video'))}${s.bytes ? ` (${esc(mb(s.bytes))})` : ''}${s.source ? ` · ${esc(s.source)}` : ''} <button type="button" class="btn btn-sm vid-toggle">Show cover</button> ${s.can_fetch ? finder('Find missing assets', 'btn btn-sm') : ''}</p>`
-      : `<div class="section-label">Video</div><video class="vid-player" controls preload="metadata" playsinline src="${esc(src)}"></video>${s.bytes ? `<p class="hint">${esc(mb(s.bytes))}${s.source ? ` · ${esc(s.source)}` : ''}</p>` : ''}${s.can_fetch ? `<p class="hint">${finder('Find missing assets', 'btn btn-sm')}</p>` : ''}`;
+      : `<div class="section-label">Video</div><video class="vid-player" controls preload="metadata" playsinline></video>${s.bytes ? `<p class="hint">${esc(mb(s.bytes))}${s.source ? ` · ${esc(s.source)}` : ''}</p>` : ''}${s.can_fetch ? `<p class="hint">${finder('Find missing assets', 'btn btn-sm')}</p>` : ''}`;
+    const player = slot.querySelector('.vid-player');
+    if (player) playInTurn(player, clips);
     const tg = slot.querySelector('.vid-toggle');
     tg?.addEventListener('click', () => {
       const cover = slot.closest('#drawer-body')?.querySelector('.detail-cover'), v = cover?.querySelector('.vid-cover'); if (!cover || !v) return;
@@ -154,7 +183,7 @@ let hoverTile = null, hoverTimer = 0, hoverVideo = null;
 function srcFor(id, theme = false) {
   const [kind, a, b] = String(id).split(':');
   const q = new URLSearchParams(kind === 'digital' ? { kind, store: a, id: b } : { kind, id: a });
-  if (theme) q.set('variant', 'theme');   // the game's theme video; the details window never asks for it
+  if (theme) q.set('variant', 'theme');   // the game's theme video
   return `/api/videos/file?${q}`;
 }
 function stopPreview() {
