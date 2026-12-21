@@ -1,6 +1,7 @@
 // Hardware: the consoles, controllers and other equipment a person owns. Their own list (nobody else sees it): a tile for each thing, the details and the form in
 // a window of their own, and an optional receipt kept as a file on the server. The server side is src/lib/hardware.js.
 import { t } from './i18n.js';
+import { saveFile } from './savefile.js';
 import { loadLocale, label, listField, purchaseFields, amountField, wireCollect, formBody, purchaseRows, rememberCurrency, money, showDate } from './collect.js';
 import { platformOptions } from './identify.js';
 import { groupedOptions } from './platform-order.js';
@@ -128,7 +129,8 @@ function paint() {
     empty.classList.add('hidden');
     const plat = (key, label, count, own) => `<button type="button" class="hw-plat${own ? ' own' : ''}" data-hw-plat="${esc(key)}" title="${esc(label)}">${platLogo(key) ? `${platLogo(key)}<b class="hw-plat-label" translate="no">${esc(label)}</b>` : `<span class="hw-plat-name" translate="no">${esc(label)}</span>`}<span class="hw-plat-count">${esc(t('Items: {count}', { count: n(count) }))}</span></button>`;
     grid.innerHTML = S.platforms.map((p) => plat(p.key, p.label, p.n, p.key.startsWith('~'))).join('')
-      + (S.notSpecific ? `<button type="button" class="hw-plat any" data-hw-plat="${NOT_SPECIFIC}"><span class="hw-plat-name">${esc(t('Not platform specific'))}</span><span class="hw-plat-count">${esc(t('Items: {count}', { count: n(S.notSpecific) }))}</span></button>` : '');
+      + (S.notSpecific ? `<button type="button" class="hw-plat any" data-hw-plat="${NOT_SPECIFIC}"><span class="hw-plat-name">${esc(t('Not platform specific'))}</span><span class="hw-plat-count">${esc(t('Items: {count}', { count: n(S.notSpecific) }))}</span></button>` : '')
+;
     return;
   }
   // Inside one platform (or the results of a search over all of them): a way back, the types, and the tiles.
@@ -169,7 +171,7 @@ function onClick(e) {
   const act = e.target.closest('[data-hw-act]');
   if (act?.dataset.hwAct === 'add') return openForm(null, prefill());
   if (act?.dataset.hwAct === 'import') return openImport();
-  if (act?.dataset.hwAct === 'export') { location.href = '/api/hardware/export.csv'; return; }
+  if (act?.dataset.hwAct === 'export') { saveFile('/api/hardware/export.csv'); return; }
   const ty = e.target.closest('[data-hw-type]');
   if (ty) { S.type = ty.dataset.hwType; return load(true); }
   const pl = e.target.closest('[data-hw-plat]');

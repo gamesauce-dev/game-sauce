@@ -85,7 +85,7 @@ const drawerOpen = () => { const d = document.getElementById('drawer'); return B
 /** True while a game is being played in the browser: its own sound is what the person wants. */
 const playerOpen = () => { const p = document.getElementById('player-scrim'); return Boolean(p && !p.classList.contains('hidden')); };
 /** True while a video is playing with its sound on (a hover preview is always muted). */
-const videoAudible = () => [...document.querySelectorAll('video')].some((v) => !v.paused && !v.ended && !v.muted && v.volume > 0 && v.readyState >= 2 && !v.closest('.vid-pop'));
+const videoAudible = () => [...document.querySelectorAll('video')].some((v) => !v.paused && !v.ended && !v.muted && v.volume > 0 && (v.readyState >= 2 || v.dataset.switching) && !v.closest('.vid-pop'));
 
 let restTimer = 0, restKey = null, committed = false;
 function rest(key, hold) {

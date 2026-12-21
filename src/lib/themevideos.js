@@ -1,6 +1,6 @@
 // Theme videos: a short looping video that shows a game off (arcade theme videos), kept apart from the gameplay video (game_videos, src/lib/emumovies.js) so neither replaces the other.
 // They are brought into the video folder by Game Videos (src/lib/videoimport.js) from a "theme" folder per platform.
-// A tile's hover preview plays the theme video when the game has one and the gameplay video otherwise; the details window keeps playing the gameplay video.
+// A tile's hover preview plays the theme video when the game has one and the gameplay video otherwise; the details window plays the gameplay video and then the theme video (or whichever one there is).
 import db from '../db.js';
 import { titleKey } from './emumovies.js';
 import { resolveVideoPath, fileThere } from './videostore.js';

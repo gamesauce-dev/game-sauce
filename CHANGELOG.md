@@ -9,10 +9,15 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 - **Download button:** in a game's details the icon now turns while the download is being sent, and you are told if it stops or does not start.
 - **Move to System from a game's details:** the ⋯ More menu can now mark a game as System (BIOS, devices, computers), or move a System entry back to the library. Admin only, like the same action in Select.
 
+### Changed
+
+- **Game details videos:** a game with both a gameplay video and a theme video now plays them in turn, gameplay first, and a game with only a theme video now plays that (before, it showed no video). Hovering a tile still plays the theme video.
+
 ### Fixed
 
 - **Rescanning a source** now shows its progress (which folder, and how far through). The server used to answer nothing until the scan was over, so no progress could show. Scan all also says which source it is on.
 - **Platform buttons:** the game counts no longer sit slightly lower than the platform names.
+- **CSV exports in the Mac desktop app:** exporting games, hardware or a collection report, and the blank game data CSV, now save a file to Downloads. Before, the app showed the CSV text in place of game-sauce, with no way back.
 
 ## [0.31.1] - 2026-12-20
 
