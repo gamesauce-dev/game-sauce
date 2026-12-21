@@ -1,5 +1,7 @@
 /* The random pick on Home (public/reels.js): a slim fruit-machine cabinet with three reels. */
 .rl.collapsed .rl-body { display: none; }
+/* no box round the whole row, as the other rows of Home have: the machine's own lit border is enough */
+.strip.rl { border: 0; background: none; box-shadow: none; padding-left: 0; padding-right: 0; }
 .rl-body { display: flex; justify-content: center; padding: .4rem 0 .2rem; }
 .rl-machine {
   width: 100%; max-width: 42rem; box-sizing: border-box; padding: 1.1rem 1.2rem 1rem; position: relative;

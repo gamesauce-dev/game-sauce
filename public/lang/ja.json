@@ -3450,6 +3450,6 @@
  "Games that match: {n}": "条件に合うゲーム: {n}",
  "No games match these choices.": "この条件に合うゲームはありません。",
  "Playable here": "ここで遊べる",
- "Random pick": "ランダムで選ぶ",
+ "Random game picker": "ランダムゲームピッカー",
  "Spin": "回す"
 }

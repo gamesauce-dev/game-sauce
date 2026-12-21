@@ -6,7 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
-- **Random pick:** a fruit-machine row on Home. Press Spin and three games from your library fall into place; choose one to open it. Narrow it by platform, genre or what can be played in the browser.
+- **Random game picker:** a fruit-machine row on Home. Press Spin and three games from your library fall into place; choose one to open it. Narrow it by platform, genre or what can be played in the browser.
 
 ## [0.32.0] - 2026-12-21
 

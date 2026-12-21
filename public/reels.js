@@ -55,12 +55,12 @@ const art = (g) => `<span class="rl-art"><span class="rl-name" translate="no">${
 
 function frame() {
   return `
-    <button type="button" class="strip-head" data-strip-toggle="reels" aria-expanded="true" title="Show or hide this row"><span class="strip-caret">▾</span><span class="section-label" style="margin:0">Random pick</span></button>
+    <button type="button" class="strip-head" data-strip-toggle="reels" aria-expanded="true" title="Show or hide this row"><span class="strip-caret">▾</span><span class="section-label" style="margin:0">Random game picker</span></button>
     <div class="rl-body">
       <div class="rl-machine">
         <div class="rl-top">
           <button type="button" class="rl-spin">Spin</button>
-          <div class="rl-reels">${[0, 1, 2].map((i) => `<div class="rl-slot"><button type="button" class="rl-win" data-reel="${i}" disabled aria-label="Random pick">${BLANK}</button><span class="rl-title" translate="no"></span><span class="rl-sub" translate="no"></span></div>`).join('')}</div>
+          <div class="rl-reels">${[0, 1, 2].map((i) => `<div class="rl-slot"><button type="button" class="rl-win" data-reel="${i}" disabled aria-label="Random game picker">${BLANK}</button><span class="rl-title" translate="no"></span><span class="rl-sub" translate="no"></span></div>`).join('')}</div>
         </div>
         <div class="rl-controls">
           <select class="select rl-platform" aria-label="Platform"><option value="">Any platform</option></select>
@@ -103,7 +103,7 @@ function land(el, i, g) {
   win.innerHTML = g ? art(g) : BLANK;
   win.disabled = !g;
   win.dataset.id = g ? g.id : '';
-  win.setAttribute('aria-label', g ? g.title : t('Random pick'));
+  win.setAttribute('aria-label', g ? g.title : t('Random game picker'));
   win.title = g ? g.title : '';
   slot.querySelector('.rl-title').textContent = g ? g.title : '';
   slot.querySelector('.rl-sub').textContent = g ? [g.platform_name, g.release_year].filter(Boolean).join(' · ') : '';
