@@ -4102,9 +4102,8 @@ function openCollectionPicker(collection) {
     list.innerHTML = found.items.length ? found.items.map((r) => `
       <label class="result-row collpick-row">
         <input type="checkbox" value="${r.id}" ${inside.has(r.id) || picked.has(r.id) ? 'checked' : ''} ${inside.has(r.id) ? 'disabled' : ''} />
-        <span class="name" translate="no">${esc(r.title)}</span>
+        <span class="name" translate="no"><span class="collpick-plat">${esc(r.platform_short)}:</span> ${esc(r.title)}</span>
         ${inside.has(r.id) ? '<span class="note">In this collection</span>' : ''}
-        <span class="note" translate="no">${esc(r.platform_short)}</span>
       </label>`).join('') : '<div class="side-empty">No games found</div>';
     list.scrollTop = 0;
     note.textContent = found.total > found.items.length ? t('Showing {n} of {total} games. Search to narrow it down.', { n: found.items.length, total: found.total }) : '';
