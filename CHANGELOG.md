@@ -4,6 +4,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-21
+
 ### Added
 
 - **Attract mode:** after 5 minutes without use, game videos play full screen with the game's background picture, clear logo and cover. It is off until you turn it on for a device, under Settings, My account, and needs at least 10 games that have all four. Games with a theme video play first.
