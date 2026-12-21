@@ -473,10 +473,43 @@ body:has(#bulk-bar:not(.hidden)) .card-playbtn { display: none; }
   transition: border-color .12s, transform .12s;
 }
 .collection-card:hover { border-color: var(--line-2); transform: translateY(-0.1429rem); }
-.collection-covers { display: none; }
+/* The covers, fanned: fanHtml() in app.js gives each its place (--o) and distance from the middle (--d). */
+.collection-covers { position: relative; height: 11.5rem; margin-bottom: 0.4rem; overflow: hidden; }
+.collection-covers img, .fan-empty {
+  position: absolute; left: calc(50% - 3.25rem); top: 0.9rem; width: 6.5rem; height: 9rem; object-fit: cover; display: block;
+  border-radius: 0.5rem; border: 2px solid var(--panel); background: var(--panel);
+  transform-origin: 50% 100%; transform: translate(calc(var(--o, 0) * 2.9rem), calc(var(--d, 0) * 0.35rem)) rotate(calc(var(--o, 0) * 6deg));
+  transition: transform .16s;
+}
+.fan-empty { border: 2px dashed var(--line-2); background: none; }
+.collection-card:hover .collection-covers img, .collection-card:focus-visible .collection-covers img { transform: translate(calc(var(--o) * 3.5rem), calc(var(--d) * 0.35rem - 0.25rem)) rotate(calc(var(--o) * 7deg)); }
 .collection-name { font-weight: 600; font-size: 1.0714rem; }
 .collection-desc { font-size: 0.8929rem; color: var(--dim); line-height: 1.45; }
 .collection-count { margin-top: auto; font-size: 0.8571rem; color: var(--accent-2); padding-top: 0.5714rem; }
+
+/* One collection, open as a page of covers. */
+.collection-page > .empty { margin-top: 2rem; }
+.coll-head { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; margin-bottom: 1.25rem; }
+.coll-back { background: none; border: 0; padding: 0.3rem 0; color: var(--dim); cursor: pointer; font: inherit; }
+.coll-back:hover { color: var(--text); }
+.coll-head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; width: 100%; }
+.coll-title { font-size: 1.75rem; margin: 0; }
+.coll-desc { color: var(--dim); margin: 0.3rem 0 0; }
+.coll-number { color: var(--accent-2); font-size: 0.8929rem; margin-top: 0.4rem; }
+.coll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1.25rem 1rem; align-content: start; }
+.coll-game { min-width: 0; }
+.coll-game-art { position: relative; aspect-ratio: 3 / 4; }
+.coll-game-cover { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; cursor: pointer; transition: border-color .12s, transform .12s; }
+.coll-game-cover:hover { border-color: var(--accent); transform: translateY(-0.15rem); }
+.coll-game-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.coll-game-initials { font-size: 2rem; font-weight: 700; color: var(--dim); }
+.coll-game-play, .coll-game-remove { position: absolute; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%; color: #fff; background: rgba(0, 0, 0, .72); cursor: pointer; opacity: 0; transition: opacity .12s; }
+.coll-game-play { right: 0.5rem; bottom: 0.5rem; background: var(--accent); }
+.coll-game-remove { right: 0.5rem; top: 0.5rem; }
+.coll-game-art:hover button, .coll-game-art:focus-within button { opacity: 1; }
+@media (hover: none) { .coll-game-play, .coll-game-remove { opacity: 1; } }
+.coll-game-title { margin-top: 0.5rem; font-weight: 600; font-size: 0.9286rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coll-game-sub { font-size: 0.8214rem; color: var(--dim); }
 
 /* ───────────────────────── upload ───────────────────────── */
 /* Two steps in one centred column: the platform, then the files. */

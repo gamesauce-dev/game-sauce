@@ -775,7 +775,7 @@ const ICON_MAP = [
   ['#emu-refresh-latest', 'emulators-refresh'], ['#view-upload form button[type="submit"]', 'add-roms'], ['#emu-upload-form button[type="submit"]', 'save-to-vault-2'],
   ['[data-save-release]', 'save-to-vault'], ['.emu-dl', 'download'], ['[data-vault-del]', 'delete'],
   // Collections
-  ['#new-collection', 'add-collection'], ['[data-act="delete-collection"]', 'delete'], ['[data-rom-remove]', 'cancel'], ['[data-rom-play]', 'play'],
+  ['#new-collection', 'add-collection'], ['[data-act="delete-collection"]', 'delete'],
   // Library selection bar
   ['#bulk-addcoll', 'add-collection'], ['#bulk-rate-btn', 'security'], ['#bulk-md-btn', 'disc'], ['#bulk-delete-btn', 'delete'], ['#bulk-system-btn', 'system'], ['#bulk-clearmatch-btn', 'clear-reset'], ['#bulk-lock-btn', 'lock'], ['#bulk-cancel', 'done'],
   // Settings: account

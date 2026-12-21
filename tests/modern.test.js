@@ -491,7 +491,7 @@ test('collections say which games can be played, and offer Play on them', async 
   const d = (await call(`/api/collections/${mk.body.id}`)).body;
   assert.equal(d.items.find((r) => r.id === snes.id).playable, true, 'a SNES game has a browser core');
   assert.equal(d.items.find((r) => r.id === ps1.id).playable, false, 'a PS1 game needs a BIOS: no Play button');
-  assert.match(read('public/app.js'), /data-rom-play=/); assert.match(read('public/app.js'), /\.then\(openPlayer\)/);
+  assert.match(read('public/app.js'), /data-coll-play=/); assert.match(read('public/app.js'), /\.then\(openPlayer\)/);
 });
 
 test('play-only: platform pills count only playable games; no Add ROMs offered; CSV tools rename; checkbox rows aligned', async () => {

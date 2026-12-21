@@ -238,8 +238,6 @@ body.ui-modern .more-menu .mi:hover, body.ui-modern .more-menu .mi:focus-visible
 body.ui-modern .collections { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.1rem; }
 body.ui-modern .collection-card { padding: 0.9rem; gap: 0.55rem; background: var(--panel); border-color: var(--line-2); }
 body.ui-modern .collection-card:hover { border-color: var(--accent); }
-body.ui-modern .collection-covers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
-body.ui-modern .collection-covers img, body.ui-modern .collection-covers i { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 0.5rem; background: var(--panel-2); border: 1px solid var(--line); display: block; }
 body.ui-modern .collection-name { font-size: 1.1rem; font-weight: 600; color: var(--text); }
 body.ui-modern .collection-desc { color: var(--muted); }
 body.ui-modern .collection-count { align-self: flex-start; margin-top: 0.2rem; padding: 0.2rem 0.65rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-2); font-weight: 500; }
@@ -351,8 +349,6 @@ html[data-theme="light"] body.ui-modern .health-row.warn .health-ico { backgroun
 html[data-theme="light"] body.ui-modern .hint[style*="warn"] { color: #8a5a00 !important; }
 
 /* Collections: the play button on a game in the list is green like the tile's, icon only. */
-body.ui-modern .btn-play[data-rom-play] { color: #5fe3a1; border-color: color-mix(in srgb, #5fe3a1 45%, transparent); }
-html[data-theme="light"] body.ui-modern .btn-play[data-rom-play] { color: #0f7a46; border-color: #2f9e66; }
 
 /* CSV tools: icon buttons in the Export / Import rows are as tall as the framed tick boxes beside them, so everything sits on one line. */
 body.ui-modern .export-row .btn[data-mi] { height: 2.4rem; }

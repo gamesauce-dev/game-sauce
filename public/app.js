@@ -57,6 +57,7 @@ const state = {
   selectMode: false,
   selected: new Set(),
   collections: [],
+  openCollectionId: null,
   openRomId: null,
   families: {},
   browsePath: null
@@ -340,7 +341,7 @@ function setView(view, { restore = false } = {}) {
   paintLibBack();
   if (view === 'home') loadHome();
   if (view === 'library') loadLibrary();
-  if (view === 'collections') loadCollections();
+  if (view === 'collections') { state.openCollectionId = null; loadCollections(); }
   if (view === 'upload') loadUploadPlatforms();
   if (view === 'sources') loadSources();
   if (view === 'settings') loadSettings();
@@ -3902,69 +3903,105 @@ async function initSteamPanel() {
   };
 }
 
+// The covers on a collection's card are fanned out like a hand of cards: the newest in the middle and on top, the rest
+// alternating to each side. --o is how many places a cover sits from the middle, --d the same without the side.
+function fanHtml(covers = []) {
+  if (!covers.length) return '<i class="fan-empty"></i>';
+  const n = covers.length;
+  const places = Array.from({ length: n }, (_, i) => i - (n - 1) / 2).sort((a, b) => Math.abs(a) - Math.abs(b) || a - b);
+  return covers.map((url, i) => `<img loading="lazy" src="${esc(thumb(url))}" alt="" style="--o:${places[i]};--d:${Math.abs(places[i])};z-index:${10 - Math.round(Math.abs(places[i]) * 2)}" />`).join('');
+}
+
+/** The list of collections, or the one that is open (state.openCollectionId), redrawn after anything changes it. */
 async function loadCollections() {
+  if (state.openCollectionId) return openCollection(state.openCollectionId);
   const { items } = await api('/collections');
+  if (state.openCollectionId) return;   // one was opened while the list was on its way
+  showCollectionPage(false);
   const wrap = $('#collections');
   wrap.innerHTML = items.length ? items.map((c) => `
-    <div class="collection-card" data-collection="${c.id}">
-      <div class="collection-covers">${[0, 1, 2, 3].map((i) => (c.covers || [])[i] ? `<img loading="lazy" src="${esc(c.covers[i])}" alt="" />` : '<i></i>').join('')}</div>
-      <div class="collection-name">${esc(c.name)}</div>
-      <div class="collection-desc">${esc(c.description || 'No description')}</div>
+    <div class="collection-card" data-collection="${c.id}" role="button" tabindex="0">
+      <div class="collection-covers">${fanHtml(c.covers)}</div>
+      <div class="collection-name" translate="no">${esc(c.name)}</div>
+      ${c.description ? `<div class="collection-desc" translate="no">${esc(c.description)}</div>` : ''}
       <div class="collection-count">${c.count ? `${c.count} ${c.count === 1 ? 'game' : 'games'} →` : 'No games yet →'}</div>
     </div>
   `).join('') : '<div class="empty"><h2>No collections yet</h2><p>Group ROMs into sets like “Co-op nights”.</p></div>';
 
-  $$('[data-collection]', wrap).forEach((el) => el.addEventListener('click', () => openCollection(Number(el.dataset.collection))));
+  $$('[data-collection]', wrap).forEach((el) => {
+    const open = () => openCollection(Number(el.dataset.collection));
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+}
+
+function showCollectionPage(on) {
+  $('#collection-page').classList.toggle('hidden', !on);
+  $('#collections').classList.toggle('hidden', on);
+  $('#view-collections > .toolbar').classList.toggle('hidden', on);
+}
+
+function collectionGameHtml(r) {
+  const initials = r.title.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  return `
+    <div class="coll-game">
+      <div class="coll-game-art">
+        <button type="button" class="coll-game-cover" data-rom-open="${r.id}" aria-label="${esc(r.title)}">
+          <span class="coll-game-initials">${esc(initials)}</span>
+          ${r.cover_url ? `<img loading="lazy" src="${esc(thumb(r.cover_url))}" alt="" onload="this.previousElementSibling.hidden=true" onerror="this.hidden=true" />` : ''}
+        </button>
+        <button type="button" class="coll-game-remove" data-coll-remove="${r.id}" title="Remove from this collection (game stays in library)" aria-label="Remove from this collection (game stays in library)">✕</button>
+        ${r.playable ? `<button type="button" class="coll-game-play" data-coll-play="${r.id}" title="Play ${esc(r.title)} in the browser" aria-label="Play ${esc(r.title)} in the browser">▶</button>` : ''}
+      </div>
+      <div class="coll-game-title" translate="no">${esc(r.title)}</div>
+      <div class="coll-game-sub" translate="no">${esc(r.platform_short)}${r.release_year ? ` · ${esc(r.release_year)}` : ''}</div>
+    </div>`;
 }
 
 async function openCollection(id) {
-  const c = await api(`/collections/${id}`);
-  state.openRomId = null;
-  $('#scrim').classList.remove('hidden');
-  const drawer = $('#drawer');
-  drawer.classList.remove('hidden');
-
-  $('#drawer-body').innerHTML = `
-    <h2 class="detail-title">${esc(c.name)}</h2>
-    <p class="detail-desc">${esc(c.description || '')}</p>
-    <div class="section-label">${c.items.length} ${c.items.length === 1 ? 'game' : 'games'}</div>
-    <div class="results">
-      ${c.items.map((r) => `
-        <div style="display:flex;gap:6px;align-items:stretch;margin-bottom:4px">
-          <button class="result-row ok" style="flex:1;margin:0" data-rom-open="${r.id}">
-            <span class="status"></span>
-            <span class="name">${esc(r.title)}</span>
-            <span class="note">${esc(r.platform_short)}${r.release_year ? ` · ${esc(r.release_year)}` : ''}</span>
-          </button>
-          ${r.playable ? `<button class="btn btn-sm btn-play" data-rom-play="${r.id}" title="Play ${esc(r.title)} in the browser" aria-label="Play ${esc(r.title)} in the browser">▶ Play</button>` : ''}
-          <button class="btn btn-sm" data-rom-remove="${r.id}" title="Remove from this collection (game stays in library)">✕ Remove</button>
-        </div>`).join('') || '<div class="side-empty">Empty collection</div>'}
-    </div>
-    <div style="margin-top:16px">
-      <button class="btn btn-danger btn-sm" data-act="delete-collection">Delete collection</button>
-    </div>
+  state.openCollectionId = id;
+  let c;
+  try { c = await api(`/collections/${id}`); }
+  catch (err) { state.openCollectionId = null; toast(err.message, true); return loadCollections(); }
+  if (state.openCollectionId !== id) return;   // the person has moved on
+  const page = $('#collection-page');
+  const fresh = page.dataset.collection !== String(id) || page.classList.contains('hidden');
+  page.dataset.collection = id;
+  page.innerHTML = `
+    <header class="coll-head">
+      <button type="button" class="coll-back" data-act="all-collections"><span aria-hidden="true">←</span> <span>Collections</span></button>
+      <div class="coll-head-row">
+        <div>
+          <h1 class="coll-title" translate="no">${esc(c.name)}</h1>
+          ${c.description ? `<p class="coll-desc" translate="no">${esc(c.description)}</p>` : ''}
+          <div class="coll-number">${c.items.length} ${c.items.length === 1 ? 'game' : 'games'}</div>
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" data-act="delete-collection">Delete collection</button>
+      </div>
+    </header>
+    ${c.items.length ? `<div class="coll-grid">${c.items.map(collectionGameHtml).join('')}</div>` : '<div class="empty"><h2>Empty collection</h2></div>'}
   `;
+  showCollectionPage(true);
+  if (fresh) $('#view-collections').scrollTop = page.scrollTop = 0;
 
-  $('#drawer-nav')?.classList.add('hidden');
-  $$('[data-rom-open]', drawer).forEach((b) => b.addEventListener('click', () => {
+  $('[data-act="all-collections"]', page).addEventListener('click', () => { state.openCollectionId = null; loadCollections(); });
+  $$('[data-rom-open]', page).forEach((b) => b.addEventListener('click', () => {
     state.navSnap = null; state.nav = { ids: c.items.map((r) => r.id) };
     openDetail(Number(b.dataset.romOpen));
   }));
   // Play straight from the collection. Fullscreen must be asked for inside this click, so the player opens first (as on a tile).
-  $$('[data-rom-play]', drawer).forEach((b) => b.addEventListener('click', (e) => {
-    e.stopPropagation();
-    api(`/roms/${b.dataset.romPlay}`).then(openPlayer).catch((err) => toast(err.message, true));
+  $$('[data-coll-play]', page).forEach((b) => b.addEventListener('click', () => {
+    api(`/roms/${b.dataset.collPlay}`).then(openPlayer).catch((err) => toast(err.message, true));
   }));
-  $$('[data-rom-remove]', drawer).forEach((b) => b.addEventListener('click', async () => {
+  $$('[data-coll-remove]', page).forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     try {
-      await api(`/collections/${id}/roms/${b.dataset.romRemove}`, { method: 'DELETE' });
+      await api(`/collections/${id}/roms/${b.dataset.collRemove}`, { method: 'DELETE' });
       toast('Removed from collection');
       loadCollections();
-      openCollection(id);
     } catch (err) { toast(err.message, true); b.disabled = false; }
   }));
-  $('[data-act="delete-collection"]', drawer).addEventListener('click', async () => {
+  $('[data-act="delete-collection"]', page).addEventListener('click', async () => {
     const ok = await confirmDialog({
       title: `Delete collection “${c.name}”?`,
       body: 'ROMs stay in the library.',
@@ -3973,7 +4010,7 @@ async function openCollection(id) {
     });
     if (!ok) return;
     await api(`/collections/${id}`, { method: 'DELETE' });
-    closeDrawer();
+    state.openCollectionId = null;
     loadCollections();
     toast('Collection deleted');
   });
