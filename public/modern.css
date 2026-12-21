@@ -567,7 +567,7 @@ body.ui-modern .dg-badge .dg-badge-ico { display: block; width: 1.05rem; height:
 
 /* The details header clips whatever spills past its bottom edge, and the icon row sits right on that edge: the More menu opened below
  * the row and was cut off completely. Inside the header it opens upward, over the cover, and stays inside the window. */
-body.ui-modern .detail-hero .more-menu { top: auto; bottom: calc(100% + 0.5rem); left: auto; right: -0.2rem; max-width: min(19rem, calc(100vw - 2.4rem)); z-index: 40; }
+body.ui-modern .detail-hero .more-menu { top: auto; bottom: calc(100% + 0.5rem); left: auto; right: -0.2rem; max-width: min(19rem, calc(100vw - 2.4rem)); z-index: 40; max-height: 18rem; overflow-y: auto; }
 body.ui-modern .detail-hero > .detail-actions { position: relative; z-index: 5; }
 
 /* Modern: the Digital toolbar's icon buttons use the same icons as the Library's. */

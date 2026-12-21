@@ -3386,5 +3386,8 @@
  "Nothing on your list works with this platform yet.": "Nada na sua lista funciona ainda com esta plataforma.",
  "Choose a platform from the list…": "Escolha uma plataforma da lista…",
  "Choose a platform from the list": "Escolha uma plataforma da lista",
- "Or type a platform, then press Enter": "Ou escreva uma plataforma e pressione Enter"
+ "Or type a platform, then press Enter": "Ou escreva uma plataforma e pressione Enter",
+ "Move to System": "Mover para Sistema",
+ "Shows it in the main library again": "Volta a mostrá-lo na biblioteca principal",
+ "For BIOS, devices and computers: kept out of the main library": "Para BIOS, dispositivos e computadores: fora da biblioteca principal"
 }

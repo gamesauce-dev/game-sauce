@@ -3386,5 +3386,8 @@
  "Nothing on your list works with this platform yet.": "您的列表中还没有适用于此平台的物品。",
  "Choose a platform from the list…": "从列表中选择平台…",
  "Choose a platform from the list": "从列表中选择平台",
- "Or type a platform, then press Enter": "或输入平台名称后按回车"
+ "Or type a platform, then press Enter": "或输入平台名称后按回车",
+ "Move to System": "移至系统",
+ "Shows it in the main library again": "重新显示在主游戏库中",
+ "For BIOS, devices and computers: kept out of the main library": "用于 BIOS、设备和电脑：不在主游戏库中显示"
 }

@@ -1737,6 +1737,7 @@ const ICON = {
   keep: _ic('<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
   keepOn: _ic('<rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.4" fill="#0b0c10" stroke="none"/>'),
   more: _ic('<circle cx="5.5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor"/>'),
+  system: _ic('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/><path d="M10 3v3.5M14 3v3.5M10 17.5V21M14 17.5V21M3 10h3.5M3 14h3.5M17.5 10H21M17.5 14H21"/>'),
   trash: _ic('<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>')
 };
 
@@ -1818,6 +1819,7 @@ async function openDetail(id) {
         <div class="more-menu hidden" id="more-menu" role="menu">
           ${authState.user?.role === 'admin' ? `<button class="mi${rom.keep_override === 1 ? ' on' : ''}" role="menuitem" data-act="keep" aria-pressed="${rom.keep_override === 1}">${rom.keep_override === 1 ? ICON.keepOn : ICON.keep}<span><b>${rom.keep_override === 1 ? 'Locked: click to unlock' : 'Lock this game'}</b><small>Protects it from deletion and prefers it in the duplicate finder</small></span></button>` : ''}
           <button class="mi" role="menuitem" data-act="addcoll">${ICON.collection}<span><b>Add to a collection</b></span></button>
+          ${authState.user?.role === 'admin' ? `<button class="mi" role="menuitem" data-act="system">${rom.is_system ? ICON.undo : ICON.system}<span><b>${rom.is_system ? 'Back to library' : 'Move to System'}</b><small>${rom.is_system ? 'Shows it in the main library again' : 'For BIOS, devices and computers: kept out of the main library'}</small></span></button>` : ''}
           ${rom.play_capable && authState.user?.role === 'admin' ? `<button class="mi${rom.playable ? ' on' : ''}" role="menuitem" data-act="playtoggle">${rom.playable ? ICON.gamepad : ICON.gamepadOff}<span><b>Browser play: ${rom.playable ? 'on' : 'off'}</b><small>${t('Click to switch for this game')}${rom.play_override !== null && rom.play_override !== undefined ? ` ${t('(overrides the default)')}` : ''}</small></span></button>` : ''}
           ${authState.user?.role === 'admin' ? `<button class="mi${rom.multidisc ? ' on' : ''}" role="menuitem" data-act="multidisc">${ICON.disc || ICON.desktop}<span><b>Multi-disc set: ${rom.multidisc ? 'yes' : 'no'}</b><small>${rom.multidisc_override == null ? 'Decided from its file name. Click to say the opposite' : 'Set by hand. Click to go by its file name again'}</small></span></button>` : ''}
           <button class="mi" role="menuitem" data-act="hide">${rom.hidden ? ICON.eye : ICON.eyeOff}<span><b>${rom.hidden ? (authState.user?.role === 'admin' && rom.hidden_all ? 'Show this game again' : 'Unhide for me') : 'Hide this game'}</b>${rom.hidden ? (authState.user?.role === 'admin' && rom.hidden_all ? '<small>Hidden from members too</small>' : '') : (authState.user?.role === 'admin' ? '<small>Members will not see it either; you find it under Hidden</small>' : '<small>Only from your view; others still see it</small>')}</span></button>
@@ -1995,6 +1997,20 @@ async function openDetail(id) {
 
   $('[data-act="addcoll"]', drawer)?.addEventListener('click', () => {
     openAddToCollection([id], rom.title);
+  });
+
+  $('[data-act="system"]', drawer)?.addEventListener('click', async () => {
+    const back = !!rom.is_system;
+    try {
+      await gridEdit(async () => {
+        await api('/roms/bulk/system', { method: 'POST', body: JSON.stringify({ ids: [id], system: !back }) });
+        toast(back ? '1 game back in the library' : '1 game marked as System');
+        if (!back) dropFromHomeRows(id);
+        await updateTiles([id]);
+      });
+      loadPlatforms();
+      if (state.openRomId === id && !$('#drawer').classList.contains('hidden')) openDetail(id);
+    } catch (err) { toast(err.message, true); }
   });
 
   $('[data-act="hide"]', drawer).addEventListener('click', async () => {

@@ -3386,5 +3386,8 @@
  "Nothing on your list works with this platform yet.": "このプラットフォームで使える物はまだリストにありません。",
  "Choose a platform from the list…": "リストからプラットフォームを選ぶ…",
  "Choose a platform from the list": "リストからプラットフォームを選ぶ",
- "Or type a platform, then press Enter": "または プラットフォーム名を入力して Enter を押す"
+ "Or type a platform, then press Enter": "または プラットフォーム名を入力して Enter を押す",
+ "Move to System": "システムに移動",
+ "Shows it in the main library again": "メインライブラリに再び表示します",
+ "For BIOS, devices and computers: kept out of the main library": "BIOS・デバイス・コンピューター用：メインライブラリには表示しません"
 }
