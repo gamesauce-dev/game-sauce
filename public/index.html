@@ -1307,6 +1307,20 @@
   </div>
 </div>
 
+<!-- ───────────── add games to the open collection ───────────── -->
+<div class="modal-scrim hidden" id="collpick-scrim">
+  <div class="modal collpick" role="dialog" aria-modal="true" aria-labelledby="collpick-title">
+    <h3 class="modal-title" id="collpick-title">Add games</h3>
+    <input type="search" id="collpick-q" class="search" placeholder="Search your library…" aria-label="Search your library…" autocomplete="off" />
+    <div class="results collpick-list" id="collpick-list"></div>
+    <p class="hint" id="collpick-note"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="collpick-cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="collpick-add" disabled>Add to collection</button>
+    </div>
+  </div>
+</div>
+
 <!-- ───────────── new collection dialog ───────────── -->
 <div class="modal-scrim hidden" id="collection-scrim">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="collection-modal-title">

@@ -3396,5 +3396,11 @@
  "The download did not start.": "ダウンロードが開始されませんでした。",
  "The download stopped before it finished.": "ダウンロードは完了する前に中断されました。",
  "Folder {n} of {count}: {path}": "フォルダー {n}/{count}：{path}",
- "Source {n} of {count}: {name}": "ソース {n}/{count}：{name}"
+ "Source {n} of {count}: {name}": "ソース {n}/{count}：{name}",
+ "Add games": "ゲームを追加",
+ "＋ Add games": "＋ ゲームを追加",
+ "Search your library…": "ライブラリを検索…",
+ "In this collection": "このコレクションに追加済み",
+ "No games found": "ゲームが見つかりません",
+ "Showing {n} of {total} games. Search to narrow it down.": "{total} 件中 {n} 件を表示しています。検索して絞り込んでください。"
 }

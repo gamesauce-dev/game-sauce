@@ -3396,5 +3396,11 @@
  "The download did not start.": "下载未能开始。",
  "The download stopped before it finished.": "下载在完成前中断了。",
  "Folder {n} of {count}: {path}": "文件夹 {n}/{count}：{path}",
- "Source {n} of {count}: {name}": "来源 {n}/{count}：{name}"
+ "Source {n} of {count}: {name}": "来源 {n}/{count}：{name}",
+ "Add games": "添加游戏",
+ "＋ Add games": "＋ 添加游戏",
+ "Search your library…": "搜索你的游戏库…",
+ "In this collection": "已在此合集中",
+ "No games found": "未找到游戏",
+ "Showing {n} of {total} games. Search to narrow it down.": "显示 {total} 个游戏中的 {n} 个。请搜索以缩小范围。"
 }

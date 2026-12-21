@@ -3407,5 +3407,11 @@
  "The download did not start.": "Il download non è partito.",
  "The download stopped before it finished.": "Il download si è interrotto prima della fine.",
  "Folder {n} of {count}: {path}": "Cartella {n} di {count}: {path}",
- "Source {n} of {count}: {name}": "Sorgente {n} di {count}: {name}"
+ "Source {n} of {count}: {name}": "Sorgente {n} di {count}: {name}",
+ "Add games": "Aggiungi giochi",
+ "＋ Add games": "＋ Aggiungi giochi",
+ "Search your library…": "Cerca nella tua libreria…",
+ "In this collection": "In questa raccolta",
+ "No games found": "Nessun gioco trovato",
+ "Showing {n} of {total} games. Search to narrow it down.": "{n} giochi mostrati su {total}. Cerca per restringere l’elenco."
 }

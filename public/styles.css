@@ -489,6 +489,10 @@ body:has(#bulk-bar:not(.hidden)) .card-playbtn { display: none; }
 
 /* One collection, open as a page of covers. */
 .collection-page > .empty { margin-top: 2rem; }
+.coll-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.collpick .search { width: 100%; }
+.collpick-list { margin-top: 10px; max-height: 45vh; overflow-y: auto; }
+.collpick-row { cursor: pointer; }
 .coll-head { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; margin-bottom: 1.25rem; }
 .coll-back { background: none; border: 0; padding: 0.3rem 0; color: var(--dim); cursor: pointer; font: inherit; }
 .coll-back:hover { color: var(--text); }

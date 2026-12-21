@@ -4031,7 +4031,10 @@ async function openCollection(id) {
           ${c.description ? `<p class="coll-desc" translate="no">${esc(c.description)}</p>` : ''}
           <div class="coll-number">${c.items.length} ${c.items.length === 1 ? 'game' : 'games'}</div>
         </div>
-        <button type="button" class="btn btn-danger btn-sm" data-act="delete-collection">Delete collection</button>
+        <div class="coll-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-act="add-games">＋ Add games</button>
+          <button type="button" class="btn btn-danger btn-sm" data-act="delete-collection">Delete collection</button>
+        </div>
       </div>
     </header>
     ${c.items.length ? `<div class="coll-grid">${c.items.map(collectionGameHtml).join('')}</div>` : '<div class="empty"><h2>Empty collection</h2></div>'}
@@ -4040,6 +4043,7 @@ async function openCollection(id) {
   if (fresh) $('#view-collections').scrollTop = page.scrollTop = 0;
 
   $('[data-act="all-collections"]', page).addEventListener('click', () => { state.openCollectionId = null; loadCollections(); });
+  $('[data-act="add-games"]', page).addEventListener('click', () => openCollectionPicker(c));
   $$('[data-rom-open]', page).forEach((b) => b.addEventListener('click', () => {
     state.navSnap = null; state.nav = { ids: c.items.map((r) => r.id) };
     openDetail(Number(b.dataset.romOpen));
@@ -4069,6 +4073,65 @@ async function openCollection(id) {
     loadCollections();
     toast('Collection deleted');
   });
+}
+
+/* ─────────────────────────── add games from inside a collection ─────────────────────────── */
+
+/** Search the library and tick the games to put in this collection. Ticks are kept from one search to the next. */
+function openCollectionPicker(collection) {
+  const scrim = $('#collpick-scrim'), box = $('#collpick-q'), list = $('#collpick-list'), note = $('#collpick-note'), add = $('#collpick-add');
+  const inside = new Set(collection.items.map((r) => r.id));
+  const picked = new Set();
+  let asked = 0, timer = null;
+
+  const close = () => {
+    scrim.classList.add('hidden');
+    clearTimeout(timer);
+    asked++;   // a search still on its way is not drawn
+    scrim.onclick = box.oninput = list.onchange = add.onclick = $('#collpick-cancel').onclick = null;
+    document.removeEventListener('keydown', onKey);
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+
+  const search = async () => {
+    const mine = ++asked;
+    let found;
+    try { found = await api(`/roms?${new URLSearchParams({ q: box.value.trim(), limit: '50' })}`); }
+    catch (err) { if (mine === asked) note.textContent = err.message; return; }
+    if (mine !== asked) return;
+    list.innerHTML = found.items.length ? found.items.map((r) => `
+      <label class="result-row collpick-row">
+        <input type="checkbox" value="${r.id}" ${inside.has(r.id) || picked.has(r.id) ? 'checked' : ''} ${inside.has(r.id) ? 'disabled' : ''} />
+        <span class="name" translate="no">${esc(r.title)}</span>
+        ${inside.has(r.id) ? '<span class="note">In this collection</span>' : ''}
+        <span class="note" translate="no">${esc(r.platform_short)}</span>
+      </label>`).join('') : '<div class="side-empty">No games found</div>';
+    list.scrollTop = 0;
+    note.textContent = found.total > found.items.length ? t('Showing {n} of {total} games. Search to narrow it down.', { n: found.items.length, total: found.total }) : '';
+  };
+
+  box.value = ''; list.innerHTML = ''; note.textContent = ''; add.disabled = true;
+  scrim.classList.remove('hidden');
+  box.focus();
+  scrim.onclick = (e) => { if (e.target === scrim) close(); };
+  $('#collpick-cancel').onclick = close;
+  document.addEventListener('keydown', onKey);
+  box.oninput = () => { clearTimeout(timer); timer = setTimeout(search, 200); };
+  list.onchange = (e) => {
+    const id = Number(e.target.value);
+    if (e.target.checked) picked.add(id); else picked.delete(id);
+    add.disabled = !picked.size;
+  };
+  add.onclick = async () => {
+    add.disabled = true;
+    try {
+      await api(`/collections/${collection.id}/roms`, { method: 'POST', body: JSON.stringify({ rom_ids: [...picked] }) });
+      close();
+      toast(`Added to “${collection.name}”`);
+      loadCollections();
+    } catch (err) { toast(err.message, true); add.disabled = false; }
+  };
+  search();
 }
 
 /* ─────────────────────────── add-to-collection ─────────────────────────── */
