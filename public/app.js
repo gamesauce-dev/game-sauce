@@ -4107,6 +4107,8 @@ function openCollectionDialog() {
   const descEl = $('#collection-desc');
 
   form.reset();
+  // The last collection made left the button switched off while it was being saved.
+  Object.assign($('#collection-create'), { disabled: false, textContent: 'Create' });
   scrim.classList.remove('hidden');
   nameEl.focus();
 

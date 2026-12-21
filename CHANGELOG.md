@@ -8,6 +8,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 - **Collections:** each card now shows its covers fanned out, and a collection opens as a full page of covers, with Play and Remove on each, instead of a list at the side.
 
+### Fixed
+
+- **New collection:** the Create button no longer stays switched off after you have made one collection.
+
 ## [0.31.1] - 2026-12-20
 
 ### Fixed
