@@ -66,6 +66,11 @@ test('an admin can copy a video to a game that has none, and a member then sees 
   const { job } = await bring(admin, {});
   assert.equal(job.failed, 0, JSON.stringify(job));
   assert.equal(await sees(), 'FIRST'); assert.equal(await sees(true), 'THEME-FIRST');
+  // the details window is told there is a theme video to play after the gameplay one
+  const status = async () => (await call(`/api/videos/status?kind=rom&id=${game}`, { token: member })).body;
+  assert.equal((await status()).theme, true);
+  db.prepare('DELETE FROM theme_videos').run();
+  assert.equal((await status()).theme, false);
 });
 
 test('a member cannot add, move, replace, or change a video, whatever they send', async () => {

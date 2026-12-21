@@ -50,7 +50,7 @@ router.get('/status', (req, res) => {
   const game = resolveGame(req);
   if (!game) return notFound(res);
   const have = videoFile(game, mayBorrow(req, game));
-  res.json({ available: Boolean(have), bytes: have?.bytes || null, source: have ? videoSourceLabel(have.source) : null, can_fetch: videoSourcesEnabled().length > 0 && (String(req.query.kind) !== 'rom' || req.user?.role === 'admin'), missed: !have && recentlyMissed(game) });
+  res.json({ available: Boolean(have), bytes: have?.bytes || null, source: have ? videoSourceLabel(have.source) : null, can_fetch: videoSourcesEnabled().length > 0 && (String(req.query.kind) !== 'rom' || req.user?.role === 'admin'), missed: !have && recentlyMissed(game), theme: Boolean(have && themeVideoFile(game)) });   // theme: the window plays it in turn with the gameplay video
 });
 
 // Ask EmuMovies for this game's video now (the person pressed the button). { force: true } asks again after a "none found".
@@ -83,7 +83,7 @@ router.post('/assets', async (req, res, next) => {
 router.get('/file', (req, res) => {
   const game = resolveGame(req);
   if (!game) return notFound(res);
-  // ?variant=theme is the game's theme video (what a tile plays on hover); without it, always the gameplay video (the details window).
+  // ?variant=theme is the game's theme video (what a tile plays on hover, and the details window after the gameplay video); without it, always the gameplay video.
   const have = (req.query.variant === 'theme' ? themeVideoFile(game) : null) || videoFile(game, mayBorrow(req, game));   // no theme video to be had: the gameplay one plays
   if (!have) return res.status(404).json({ error: 'No video for this game' });
   res.setHeader('Cache-Control', 'private, max-age=3600');
