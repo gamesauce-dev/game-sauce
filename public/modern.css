@@ -399,6 +399,7 @@ body.ui-modern .logo-edit .lib-logo { border: 1px dashed var(--line-2); border-r
 /* Family names in capitals (the family chips); the platform chips already show the short name in capitals. */
 body.ui-modern .chip[data-chip-fam] { text-transform: uppercase; letter-spacing: .06em; font-size: 0.78rem; }
 body.ui-modern .chip[data-chip-fam] small { letter-spacing: 0; }
+body.ui-modern .chip-rows .chip small { font-size: 1em; }   /* the count at the name's size: a smaller one, centred, sat lower than the name */
 
 /* Platform family logo box in Settings: small, and empty (no frame) when the family has none. */
 body.ui-modern .fam-logo-box { width: 3.6rem; height: 1.6rem; }

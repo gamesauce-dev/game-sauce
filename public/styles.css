@@ -1816,7 +1816,7 @@ input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display:
 .chip-rows { display: flex; flex-direction: column; gap: 0.45rem; margin: 0 0 0.8rem; }
 .chip-rows .chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .chip-rows .chip { display: inline-flex; align-items: center; gap: 0.4rem; height: 2rem; padding: 0 0.7rem; background: var(--panel); border: 1px solid var(--line); border-radius: 0.6rem; color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer; }
-.chip-rows .chip small { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 0.74rem; }
+.chip-rows .chip small { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 1em; }   /* same size as the name, so both sit on one line */
 .chip-rows .chip:hover { background: var(--panel-2); }
 .chip-rows .chip.on, .chip-rows .chip.open { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .chip-rows .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

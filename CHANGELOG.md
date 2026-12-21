@@ -8,6 +8,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 - **Move to System from a game's details:** the ⋯ More menu can now mark a game as System (BIOS, devices, computers), or move a System entry back to the library. Admin only, like the same action in Select.
 
+### Fixed
+
+- **Platform buttons:** the game counts no longer sit slightly lower than the platform names.
+
 ## [0.31.1] - 2026-12-20
 
 ### Fixed
