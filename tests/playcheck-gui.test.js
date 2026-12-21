@@ -139,7 +139,15 @@ test('the play check download: the folder has all it needs to run a check with i
   assert.match(fs.readFileSync(path.join(stage, 'Start play check.bat'), 'utf8'), /runtime\\node\.exe app\\scripts\\check-play-gui\.mjs/);
   const { srv, url } = await fakeServer([G(1, 'Alpha Good')]);
   const port = await freePort();
-  const child = spawn(path.join(stage, 'runtime', 'node.exe'), ['app/scripts/check-play-gui.mjs', '--port', String(port), '--no-open'], { cwd: stage, stdio: ['ignore', 'pipe', 'pipe'] });
+  // A Node.js that loads a shared library beside it (Homebrew's) cannot run once copied alone.
+  const bundled = path.join(stage, 'runtime', 'node.exe');
+  assert.ok(fs.existsSync(bundled), 'Node.js is in the folder');
+  const runs = spawnSync(bundled, ['--version']).status === 0;
+  if (!runs) {
+    assert.notEqual(process.platform, 'win32', 'the bundled Node.js starts on Windows, where the download is used');
+    t.diagnostic('the copied Node.js does not start here; running the folder with this one');
+  }
+  const child = spawn(runs ? bundled : process.execPath, ['app/scripts/check-play-gui.mjs', '--port', String(port), '--no-open'], { cwd: stage, stdio: ['ignore', 'pipe', 'pipe'] });
   let said = ''; child.stdout.on('data', (c) => { said += c; }); child.stderr.on('data', (c) => { said += c; });
   try {
     for (let i = 0; i < 160 && !/\?k=[0-9a-f]{32}/.test(said); i++) await new Promise((r) => setTimeout(r, 50));

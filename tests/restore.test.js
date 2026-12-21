@@ -95,7 +95,8 @@ test('a backup from a newer database version is refused', async () => {
   const d = new Database(path.join(dir, 'gamesauce.db'));
   d.prepare("UPDATE meta SET value = '999' WHERE key = 'schema_version'").run();
   d.pragma('wal_checkpoint(TRUNCATE)'); d.close();
-  assert.equal(spawnSync('tar', ['-czf', 'new.tar.gz', '-C', '.', 'manifest.json', 'gamesauce.db', 'secret.key'], { cwd: dir }).status, 0);
+  // Plain ustar, like real backups: the macOS tar otherwise adds PaxHeader entries, which restore rejects.
+  assert.equal(spawnSync('tar', ['--format=ustar', '-czf', 'new.tar.gz', '-C', '.', 'manifest.json', 'gamesauce.db', 'secret.key'], { cwd: dir }).status, 0);
   const r = await upload(fs.readFileSync(path.join(dir, 'new.tar.gz')));
   assert.equal(r.status, 400);
   assert.match(r.body.error, /newer game-sauce/);
