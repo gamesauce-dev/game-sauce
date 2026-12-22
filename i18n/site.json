@@ -2950,5 +2950,23 @@
   "de": "Jede Person wählt, ob beim Anmelden der Großbildmodus oder die normale Ansicht startet.",
   "ja": "サインイン後にビッグスクリーンと通常画面のどちらを開くか、各自で選べます。",
   "it": "Ognuno sceglie se aprire Big Screen o la schermata normale all’accesso."
+ },
+ "WebP picture tool": {
+  "fr": "Outil d’images WebP",
+  "zh": "WebP 图片工具",
+  "es": "Herramienta de imágenes WebP",
+  "pt": "Ferramenta de imagens WebP",
+  "de": "WebP-Bildwerkzeug",
+  "ja": "WebP画像ツール",
+  "it": "Strumento immagini WebP"
+ },
+ "Convert your artwork to WebP, on a schedule if you like, and save storage space.": {
+  "fr": "Convertissez vos visuels en WebP, de façon programmée si vous le souhaitez, et gagnez de la place.",
+  "zh": "把美术图转换为 WebP，节省存储空间，还可以定时执行。",
+  "es": "Convierte tus imágenes a WebP, de forma programada si quieres, y ahorra espacio.",
+  "pt": "Converta suas artes para WebP, com agendamento se quiser, e economize espaço.",
+  "de": "Wandle dein Artwork in WebP um, auf Wunsch nach Zeitplan, und spare Speicherplatz.",
+  "ja": "アートワークをWebPに変換して容量を節約。スケジュール実行もできます。",
+  "it": "Converti le immagini in WebP, anche in modo programmato, e risparmia spazio."
  }
 }
