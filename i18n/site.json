@@ -2833,5 +2833,14 @@
   "de": "Blende einzelne Spiele für eine Person oder eine Gruppe aus.",
   "ja": "特定のゲームを、個人やグループに対して非表示にできます。",
   "it": "Nascondi un singolo gioco a una persona o a un gruppo."
+ },
+ "Start games in the emulators installed on your own computer.": {
+  "fr": "Lancez vos jeux dans les émulateurs installés sur votre ordinateur.",
+  "zh": "用你电脑上已安装的模拟器启动游戏。",
+  "es": "Abre los juegos en los emuladores instalados en tu ordenador.",
+  "pt": "Abra os jogos nos emuladores instalados no seu computador.",
+  "de": "Starte Spiele in den Emulatoren, die auf deinem Computer installiert sind.",
+  "ja": "お使いのパソコンにインストールしたエミュレーターでゲームを起動します。",
+  "it": "Avvia i giochi negli emulatori installati sul tuo computer."
  }
 }
