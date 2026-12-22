@@ -2753,14 +2753,14 @@
   "ja": "コレクションはカバーが並ぶ全面ページで開き、その中からゲームを追加できます。",
   "it": "Le raccolte si aprono come una pagina intera di copertine e puoi aggiungere giochi da lì."
  },
- "A full screen button in both looks.": {
-  "fr": "Un bouton plein écran dans les deux apparences.",
-  "zh": "两种界面都有全屏按钮。",
-  "es": "Un botón de pantalla completa en los dos aspectos.",
-  "pt": "Um botão de tela cheia nos dois visuais.",
-  "de": "Eine Vollbild-Schaltfläche in beiden Designs.",
-  "ja": "どちらの見た目にも全画面表示ボタンを追加。",
-  "it": "Un pulsante a schermo intero in entrambi gli aspetti."
+ "A full screen button in both the Modern and Classic views.": {
+  "fr": "Un bouton plein écran dans les vues Moderne et Classique.",
+  "zh": "现代和经典两种视图都有全屏按钮。",
+  "es": "Un botón de pantalla completa en las vistas Moderna y Clásica.",
+  "pt": "Um botão de tela cheia nas visões Moderna e Clássica.",
+  "de": "Eine Vollbild-Schaltfläche in der modernen und der klassischen Ansicht.",
+  "ja": "モダンとクラシックの両方の表示に全画面表示ボタンを追加。",
+  "it": "Un pulsante a schermo intero nelle viste Moderna e Classica."
  },
  "Read the full release notes": {
   "fr": "Lire toutes les notes de version",
