@@ -2842,5 +2842,23 @@
   "de": "Starte Spiele in den Emulatoren, die auf deinem Computer installiert sind.",
   "ja": "お使いのパソコンにインストールしたエミュレーターでゲームを起動します。",
   "it": "Avvia i giochi negli emulatori installati sul tuo computer."
+ },
+ "Easy asset imports": {
+  "fr": "Import facile des médias",
+  "zh": "轻松导入游戏素材",
+  "es": "Importación fácil de recursos",
+  "pt": "Importação fácil de arquivos",
+  "de": "Medien einfach importieren",
+  "ja": "素材をかんたんに取り込み",
+  "it": "Importazione facile dei contenuti"
+ },
+ "Bring in your own artwork, manuals, videos and music in bulk, matched to your games.": {
+  "fr": "Importez en masse vos visuels, manuels, vidéos et musiques, associés à vos jeux.",
+  "zh": "批量导入你自己的美术图、说明书、视频和音乐，并自动匹配到游戏。",
+  "es": "Importa en bloque tus imágenes, manuales, vídeos y música, asociados a tus juegos.",
+  "pt": "Importe em massa suas artes, manuais, vídeos e músicas, ligados aos seus jogos.",
+  "de": "Eigenes Artwork, Anleitungen, Videos und Musik gesammelt importieren und den Spielen zuordnen.",
+  "ja": "お手持ちのアートワーク、マニュアル、動画、音楽をまとめて取り込み、ゲームに対応付けます。",
+  "it": "Importa in blocco immagini, manuali, video e musica, abbinati ai tuoi giochi."
  }
 }
