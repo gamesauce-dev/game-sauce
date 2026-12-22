@@ -201,7 +201,7 @@ function startPreview(tile) {
   v.src = srcFor(tile.dataset.vid, tile.dataset.theme === '1'); v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true; v.preload = 'auto';
   const cap = document.createElement('div');
   cap.className = 'vid-pop-cap'; cap.textContent = (tile.querySelector('.card-title')?.textContent || tile.getAttribute('aria-label') || '').trim();
-  pop.append(backdropFrom(tile.querySelector('.card-cover')), v, cap);
+  pop.append(backdropFrom(tile.querySelector('.card-cover, .rl-art')), v, cap);
   v.addEventListener('error', () => { if (hoverVideo === v) stopPreview(); });   // the file has gone: nothing is shown
   v.addEventListener('playing', () => pop.classList.add('on'));
   document.body.appendChild(pop); hoverVideo = v;

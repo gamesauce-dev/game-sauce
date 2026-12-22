@@ -694,13 +694,17 @@ router.get('/random', (req, res) => {
   const whereSql = `WHERE ${where.join(' AND ')}`;
   const total = db.prepare(`SELECT COUNT(*) AS n ${from} ${whereSql}`).get(params).n;
   const rows = db.prepare(`
-    SELECT r.id, CASE WHEN ${NAME_LONG_SQL} THEN r.long_title ELSE r.title END AS title, p.name AS platform_name, r.release_year, r.cover_path, r.cover_url
+    SELECT r.id, CASE WHEN ${NAME_LONG_SQL} THEN r.long_title ELSE r.title END AS title, r.title AS short_title, p.slug AS platform, p.name AS platform_name,
+      r.release_year, r.cover_path, r.cover_url
     ${from} ${whereSql} ORDER BY random() LIMIT 24
   `).all(params);
+  // for the hover video: videos are kept by title, so they are matched the same way the tiles are
+  flagVideos(rows, (r) => r.short_title, (r) => r.platform, (title, platform) => titleWithinLimits(req.user, { title, platform }));
+  flagThemeVideos(rows, (r) => r.short_title, (r) => r.platform);
   res.json({
     total,
     items: rows.map((r) => ({
-      id: r.id, title: r.title, platform_name: r.platform_name, release_year: r.release_year,
+      id: r.id, title: r.title, platform_name: r.platform_name, release_year: r.release_year, video: Boolean(r.has_video), theme: Boolean(r.has_theme),
       cover_url: r.cover_path ? `/api/roms/${r.id}/cover?v=${encodeURIComponent(path.basename(r.cover_path))}` : r.cover_url
     })),
     platforms,

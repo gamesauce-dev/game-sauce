@@ -1,16 +1,22 @@
-/* The random pick on Home (public/reels.js): a slim fruit-machine cabinet with three reels. */
+/* The random pick on Home (public/reels.js): a neon fruit-machine with three reels. The cabinet and buttons stay dark in the light theme too, so the neon reads. */
 .rl.collapsed .rl-body { display: none; }
-/* no box round the whole row, as the other rows of Home have: the machine's own lit border is enough */
+/* no box round the whole row, as the other rows of Home have: the reels' own lit border is enough */
 .strip.rl { border: 0; background: none; box-shadow: none; padding-left: 0; padding-right: 0; }
-.rl-body { display: flex; justify-content: center; padding: .4rem 0 .2rem; }
-.rl-machine {
-  width: 100%; max-width: 42rem; box-sizing: border-box; padding: 1.1rem 1.2rem 1rem; position: relative;
-  border-radius: var(--radius); background: var(--panel);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 75%, transparent), var(--shadow);
+/* the name over the reels, with the colour flow and shimmer of the game-sauce name (.brand-name, public/styles.css) */
+.rl .rl-head { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; }
+.rl .rl-head .brand-name { font-size: 1.6rem; }
+.rl-body { display: flex; justify-content: center; padding: .7rem 0 .2rem; }
+.rl-machine { width: 100%; max-width: 50rem; box-sizing: border-box; }
+
+/* spin button, cabinet, and an empty column as wide as the button's, so the reels sit in the middle under their name */
+.rl-top { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) 5.6rem; align-items: center; gap: 1.1rem; }
+.rl-cabinet {
+  position: relative; min-width: 0; padding: 1rem 1rem .7rem; border-radius: var(--radius); background: #0b0c14; color: #e8eaf0;
+  box-shadow: 0 0 0 2px var(--accent), 0 0 1.4rem color-mix(in srgb, var(--accent) 55%, transparent), inset 0 0 1.6rem color-mix(in srgb, var(--accent) 22%, transparent);
 }
 /* a bright point that runs slowly round the border, as round the middle cover in the Carousel */
 @property --rl-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.rl-machine::after {
+.rl-cabinet::after {
   content: ''; position: absolute; inset: -2px; border-radius: inherit; padding: 3px; pointer-events: none;
   background: conic-gradient(from var(--rl-ang), transparent 0 62%, rgba(255, 255, 255, .15) 72%, #fff 90%, rgba(255, 255, 255, .15) 96%, transparent 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
@@ -18,48 +24,90 @@
   animation: rl-light 3.4s linear infinite;
 }
 @keyframes rl-light { to { --rl-ang: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .rl-machine::after { animation: none; } }
-.rl-top { display: flex; align-items: center; gap: 1.1rem; }
-.rl-top .rl-reels { flex: 1; min-width: 0; }
-/* the big round button; the margin underneath centres it on the reel windows rather than on the windows and their names */
-.rl-spin {
-  flex: none; width: 6.4rem; height: 6.4rem; margin-bottom: 3.6rem; padding: .3rem; border-radius: 50%; cursor: pointer;
-  border: 4px solid rgba(255, 255, 255, .85); color: #fff; font: inherit; font-size: 1.25rem; font-weight: 800; text-transform: uppercase; letter-spacing: .03em;
-  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--accent) 55%, #fff), var(--accent) 45%, color-mix(in srgb, var(--accent) 60%, #000));
-  box-shadow: 0 .45rem 0 color-mix(in srgb, var(--accent) 40%, #000), 0 .7rem 1.2rem rgba(0, 0, 0, .45);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .5); transition: transform .1s, box-shadow .1s, filter .15s;
+
+/* a lit line either side of the middle reel, each with its own light running up and down at its own pace */
+.rl-reels { display: grid; grid-template-columns: minmax(0, 1fr) 3px minmax(0, 1fr) 3px minmax(0, 1fr); column-gap: .85rem; }
+.rl-div { position: relative; border-radius: 3px; background: color-mix(in srgb, var(--accent) 50%, transparent); box-shadow: 0 0 .6rem color-mix(in srgb, var(--accent) 80%, transparent); }
+.rl-div::after {
+  content: ''; position: absolute; left: 0; width: 100%; height: 30%; top: 0; border-radius: inherit;
+  background: linear-gradient(transparent, #fff 50%, transparent); filter: drop-shadow(0 0 .35rem #fff);
+  animation: rl-run 2.3s ease-in-out infinite alternate;
 }
-.rl-spin:hover:not(:disabled) { filter: brightness(1.12); }
-.rl-spin:active:not(:disabled) { transform: translateY(.35rem); box-shadow: 0 .1rem 0 color-mix(in srgb, var(--accent) 40%, #000), 0 .2rem .5rem rgba(0, 0, 0, .45); }
-.rl-spin:disabled { cursor: default; filter: saturate(.5) brightness(.8); }
-.rl-reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.rl-div ~ .rl-div::after { animation-duration: 3.1s; animation-delay: -2.2s; animation-direction: alternate-reverse; }
+@keyframes rl-run { from { top: 0; } to { top: 70%; } }
+
+/* the big round button: its colour drifts and its glow breathes; the margin underneath centres it on the reel windows */
+@property --rl-c { syntax: '<color>'; inherits: true; initial-value: #ff3d68; }
+.rl-spin {
+  width: 5.6rem; height: 5.6rem; margin-bottom: 2.9rem; padding: .3rem; border-radius: 50%; cursor: pointer;
+  border: 3px solid rgba(255, 255, 255, .9); color: #fff; font: inherit; font-size: 1.1rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--rl-c) 45%, #fff), var(--rl-c) 48%, color-mix(in srgb, var(--rl-c) 55%, #000));
+  box-shadow: 0 0 .9rem var(--rl-c), 0 0 1.8rem color-mix(in srgb, var(--rl-c) 60%, transparent);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .7); transition: transform .1s, filter .15s;
+  animation: rl-hue 12s linear infinite, rl-pulse 2.4s ease-in-out infinite;
+}
+@keyframes rl-hue { 0%, 100% { --rl-c: #ff3d68; } 25% { --rl-c: #ff8a2b; } 50% { --rl-c: #12b5d4; } 75% { --rl-c: #a04dff; } }
+@keyframes rl-pulse {
+  50% { box-shadow: 0 0 1.4rem var(--rl-c), 0 0 2.8rem color-mix(in srgb, var(--rl-c) 75%, transparent); }
+}
+.rl-spin:hover:not(:disabled) { filter: brightness(1.15); }
+.rl-spin:active:not(:disabled) { transform: scale(.94); }
+.rl-spin:disabled { cursor: default; filter: saturate(.5) brightness(.75); animation: none; }
+
 .rl-slot { display: flex; flex-direction: column; min-width: 0; text-align: center; }
+.rl-slot { --rl-glow: #22d3ee; }
+.rl-div + .rl-slot { --rl-glow: #ff3da8; }
+.rl-div ~ .rl-div + .rl-slot { --rl-glow: #ffb020; }
 .rl-win {
   position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; cursor: pointer;
-  border: 1px solid var(--line); border-radius: var(--radius-sm); background: #0d0f14; color: inherit;
-  box-shadow: inset 0 1.2rem 1.2rem -1rem rgba(0, 0, 0, .8), inset 0 -1.2rem 1.2rem -1rem rgba(0, 0, 0, .8);
+  border: 2px solid var(--rl-glow); border-radius: var(--radius-sm); background: #0d0f14; color: inherit;
+  box-shadow: 0 0 .9rem color-mix(in srgb, var(--rl-glow) 70%, transparent), inset 0 1.2rem 1.2rem -1rem rgba(0, 0, 0, .8), inset 0 -1.2rem 1.2rem -1rem rgba(0, 0, 0, .8);
 }
-.rl-win:disabled { cursor: default; }
-.rl-win:not(:disabled):hover, .rl-win:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); }
+.rl-win:disabled { cursor: default; opacity: 1; }
+.rl-win:not(:disabled):hover, .rl-win:focus-visible { box-shadow: 0 0 1.5rem var(--rl-glow); outline: 2px solid var(--rl-glow); }
 .rl-column { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 .rl-column .rl-art { position: relative; }
 .rl-column.rl-fast { filter: blur(2px); }
 .rl-art { display: block; position: relative; width: 100%; height: 100%; }
 .rl-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #0d0f14; }
 .rl-name { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: .4rem; font-size: .9rem; color: #e8eaf0; overflow: hidden; }
-.rl-blank { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 3rem; font-weight: 700; color: var(--accent); }
-.rl-title { margin-top: .4rem; font-size: .93rem; line-height: 1.25; min-height: 2.5em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.rl-sub { font-size: .8rem; color: var(--muted); min-height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rl-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6rem; margin-top: .7rem; padding-top: .9rem; border-top: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); }
-.rl-controls .select { max-width: 13rem; min-width: 0; }
-.rl-check { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
-.rl-note { margin: .6rem 0 0; text-align: center; color: var(--muted); }
-@media (max-width: 520px) {
-  .rl-machine { padding-left: .7rem; padding-right: .7rem; }
-  /* no room beside the reels on a phone: the button sits under them */
-  .rl-top { flex-direction: column-reverse; gap: .5rem; }
-  .rl-top .rl-reels { width: 100%; }
-  .rl-spin { margin-bottom: .45rem; }
-  .rl-reels { gap: .4rem; }
-  .rl-controls .select { flex: 1 1 8rem; max-width: none; }
+.rl-blank { display: flex; align-items: center; justify-content: center; height: 100%; }
+.rl-blank svg { width: 68%; height: auto; overflow: visible; filter: drop-shadow(0 0 .3rem rgba(255, 255, 255, .35)); }
+.rl-blank svg > * { filter: drop-shadow(0 0 3px currentColor); }
+.rl-title { margin-top: .5rem; font-size: .93rem; line-height: 1.25; min-height: 2.5em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rl-sub { font-size: .8rem; color: #9aa0b4; min-height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* platform, genre and the hold button: neon buttons, a coloured inside with a bright edge */
+.rl-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem; margin-top: 1.2rem; }
+.rl-controls .rl-neon {
+  --c: #22d3ee; min-height: 3rem; min-width: 0; box-sizing: border-box; padding: .6rem 1.3rem; border: 2px solid var(--c); border-radius: .85rem; cursor: pointer;
+  color: #fff; font: inherit; font-size: 1.02rem; font-weight: 700; text-align: center; text-shadow: 0 0 .5rem var(--c);
+  background-color: color-mix(in srgb, var(--c) 26%, #10121c);
+  box-shadow: 0 0 .7rem color-mix(in srgb, var(--c) 65%, transparent), inset 0 0 .7rem color-mix(in srgb, var(--c) 50%, transparent);
 }
+.rl-controls .rl-neon:hover { filter: brightness(1.2); }
+.rl-controls select.rl-neon {
+  -webkit-appearance: none; appearance: none; max-width: 15rem; padding-right: 2.5rem; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, #fff 50%), linear-gradient(135deg, #fff 50%, transparent 50%);
+  background-position: calc(100% - 1.2rem) 52%, calc(100% - .85rem) 52%; background-size: .36rem .36rem; background-repeat: no-repeat;
+}
+.rl-controls .rl-genre { --c: #ff3da8; }
+/* hold: dark until pressed, then lit and pushed in, like the hold button of a fruit machine */
+.rl-controls .rl-playable { --c: #ffb020; display: inline-flex; align-items: center; gap: .55rem; text-transform: uppercase; letter-spacing: .03em; font-size: .93rem; }
+.rl-controls .rl-playable.hidden { display: none; }
+.rl-playable::before { content: ''; width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid var(--c); box-sizing: border-box; }
+.rl-controls .rl-playable[aria-pressed="false"] { color: #c9ccda; text-shadow: none; background-color: #14151f; border-color: color-mix(in srgb, var(--c) 60%, #14151f); box-shadow: 0 .25rem 0 color-mix(in srgb, var(--c) 30%, #000); }
+.rl-controls .rl-playable[aria-pressed="true"] { color: #1d1200; text-shadow: none; background-color: var(--c); border-color: #ffe2a3; transform: translateY(.2rem); box-shadow: 0 0 1.3rem var(--c), inset 0 0 .6rem #fff6; }
+.rl-playable[aria-pressed="true"]::before { background: #fff; border-color: #fff; box-shadow: 0 0 .5rem #fff; }
+.rl-note { margin: .6rem 0 0; text-align: center; color: var(--muted); }
+@media (max-width: 560px) {
+  /* no room beside the reels on a phone: the button sits under them */
+  .rl-top { display: flex; flex-direction: column-reverse; gap: .9rem; }
+  .rl-cabinet { width: 100%; box-sizing: border-box; padding-left: .6rem; padding-right: .6rem; }
+  .rl-spin { margin-bottom: 0; }
+  .rl-reels { column-gap: .4rem; }
+  .rl-controls { gap: .7rem; }
+  .rl-controls select.rl-neon { flex: 1 1 9rem; max-width: none; }
+  .rl .rl-head .brand-name { font-size: 1.35rem; }
+}
+@media (prefers-reduced-motion: reduce) { .rl-cabinet::after, .rl-div::after, .rl-spin { animation: none; } }
