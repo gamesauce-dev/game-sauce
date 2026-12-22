@@ -3175,5 +3175,14 @@
   "de": "Unentschlossen? Dreh die Walzen und lass drei Spiele aus deiner Bibliothek erscheinen.",
   "ja": "迷ったら、回してライブラリの3本が揃うのを待ちましょう。",
   "it": "Non sai decidere? Gira e lascia che tre giochi della tua libreria si allineino."
+ },
+ "Your shelf": {
+  "fr": "Votre étagère",
+  "zh": "你的书架",
+  "es": "Tu estantería",
+  "pt": "Sua estante",
+  "de": "Dein Regal",
+  "ja": "あなたの棚",
+  "it": "Il tuo scaffale"
  }
 }
