@@ -521,7 +521,7 @@ Details and covers are looked up in the background with the providers under **Se
 
 - **Press it again** whenever you buy something or want newer play times. It only adds games and updates play time: nothing is removed, and titles, covers, notes and platforms you have changed are kept.
 - **Xbox:** GOG Galaxy can also hold an Xbox list. It may include games you do not own, or miss some, so it is off unless you tick it. It does not say which console a game is for: a title that names one (such as *Xbox Series X|S* or *Windows*) is filed there, and the rest show as **XBOX ?**. Choose that chip and use **Change platform** (below) to file them.
-- **Play:** a game installed on that PC has a **▶** button on its tile and in its details, which starts it through GOG Galaxy or Epic. It shows only in the browser you pressed **Get my PC games** in, so each PC needs its own press. Press it again after installing or removing games. **Installed** above the list shows just those.
+- **Play:** a game installed on that PC has a green controller mark at the top left of its tile, as playable games do in the Library, and a **▶** button on the tile and in its details, which starts it through GOG Galaxy or Epic. It shows only in the browser you pressed **Get my PC games** in, so each PC needs its own press. Press it again after installing or removing games. **Installed** above the list shows just those.
 - The EA app and Ubisoft Connect are not read.
 
 ### Changing the platform of many games

@@ -3485,5 +3485,6 @@
  "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles, play time and which games are installed.": "不会登录任何账户，也不会要求输入密码。game-sauce 启动器只读取这些启动器的文件，并发送游戏名称、游戏时长以及哪些游戏已安装。",
  "Installed on this PC: {count}. Their Play buttons are on already.": "此电脑上已安装：{count}。这些游戏的“开始游戏”按钮已启用。",
  "Starting the game…": "正在启动游戏…",
- "Show installed games ({count})": "显示已安装的游戏（{count}）"
+ "Show installed games ({count})": "显示已安装的游戏（{count}）",
+ "Show installed games": "显示已安装的游戏"
 }

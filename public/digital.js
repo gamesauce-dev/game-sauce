@@ -313,6 +313,7 @@ export async function loadDigital(keep = false) {
           // A console game's badge is the same as in the Library and Physical: the platform's colour (Settings > Platforms) with its short name.
           : `<span class="card-badge ph-badge" style="background:${esc(libAccent(g.platform) || st.bg)}" title="${esc(st.label)}" aria-label="${esc(st.label)}"><span class="dg-badge-txt">${esc(customBadge(g.platform) || st.short)}</span></span>`}
         ${g.launch_url ? `<a class="card-playbtn dg-launch" href="${esc(g.launch_url)}" title="Open in Steam (works on a PC that has Steam installed)" aria-label="Open ${esc(g.name)} in Steam">▶</a>` : ''}
+        ${g.pc_play ? `<span class="card-play" title="Play on this PC" aria-label="Play on this PC">${ctx.ICON.gamepad}</span>` : ''}
         ${g.pc_play ? `<a class="card-playbtn dg-launch" data-pc-play href="${esc(pcPlayUrl(g.pc_play))}" title="Play on this PC" aria-label="Play on this PC">▶</a>` : ''}
         <button type="button" class="card-fav ${g.favourite ? 'on' : ''}" data-dg-mark="favourite" data-value="${g.favourite ? 0 : 1}" tabindex="-1" title="${g.favourite ? 'Remove from favourites' : 'Add to favourites'}" aria-label="Favourite">${g.favourite ? ctx.ICON.starFill : ctx.ICON.star}</button>
         <button type="button" class="card-hide" data-dg-mark="hidden" data-value="${g.hidden ? 0 : 1}" tabindex="-1" title="${g.hidden ? 'Unhide' : 'Hide from your Digital list'}" aria-label="${g.hidden ? 'Unhide' : 'Hide'}">${g.hidden ? ctx.ICON.eye : ctx.ICON.eyeOff}</button>

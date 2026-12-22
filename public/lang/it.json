@@ -3496,5 +3496,6 @@
  "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles, play time and which games are installed.": "Non viene effettuato alcun accesso e non viene chiesta nessuna password. Il launcher di game-sauce legge i file di quei launcher e invia titoli, tempo di gioco e quali giochi sono installati.",
  "Installed on this PC: {count}. Their Play buttons are on already.": "Installati su questo PC: {count}. I loro pulsanti Gioca sono già attivi.",
  "Starting the game…": "Avvio del gioco…",
- "Show installed games ({count})": "Mostra i giochi installati ({count})"
+ "Show installed games ({count})": "Mostra i giochi installati ({count})",
+ "Show installed games": "Mostra i giochi installati"
 }

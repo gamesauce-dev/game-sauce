@@ -475,7 +475,7 @@ const LIST_TOOLS = {
   digital: {
     q: '#dg-q', reset: '#dg-reset', sort: '#dg-sort', sortDefault: 'name', fav: '[data-dg-toggle="fav"]', hidden: '[data-dg-toggle="hidden"]', nocover: '[data-dg-toggle="nocover"]', select: '#view-digital [data-bulk-toggle]',
     nocoverTip: 'Show console games with no cover',
-    extras: [['installed', 'gamepad', '[data-dg-toggle="installed"]', 'Show installed Steam games'], ['refresh', 'fetch-games', '#dg-sync', 'Fetch my Steam games again, and look up console games that have no details', true], ['fetchcovers', 'fetch-metadata-3', '#dg-fetch', 'Fetch missing covers', true], ['add', 'game-add', '[data-dg-act="add"]', 'Add a game by hand', true]],
+    extras: [['installed', 'gamepad', '[data-dg-toggle="installed"]', 'Show installed games'], ['refresh', 'fetch-games', '#dg-sync', 'Fetch my Steam games again, and look up console games that have no details', true], ['fetchcovers', 'fetch-metadata-3', '#dg-fetch', 'Fetch missing covers', true], ['add', 'game-add', '[data-dg-act="add"]', 'Add a game by hand', true]],
     more: []
   },
   physical: {
