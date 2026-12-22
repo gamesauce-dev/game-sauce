@@ -2896,5 +2896,23 @@
   "de": "Spiele aus lokalen Ordnern oder Netzwerkfreigaben hinzufügen. Sie werden an Ort und Stelle gelesen und nie verschoben.",
   "ja": "ローカルフォルダーやネットワーク共有からゲームを追加できます。その場でスキャンし、ファイルは移動しません。",
   "it": "Aggiungi giochi da cartelle locali o condivisioni di rete. Vengono letti dove si trovano, senza spostarli."
+ },
+ "Steam built in": {
+  "fr": "Steam intégré",
+  "zh": "集成 Steam",
+  "es": "Steam integrado",
+  "pt": "Steam integrado",
+  "de": "Steam integriert",
+  "ja": "Steamと連携",
+  "it": "Steam integrato"
+ },
+ "Bring in your Steam library, and start the games installed on your PC.": {
+  "fr": "Importez votre bibliothèque Steam et lancez les jeux installés sur votre PC.",
+  "zh": "导入你的 Steam 游戏库，启动电脑上已安装的游戏。",
+  "es": "Trae tu biblioteca de Steam e inicia los juegos instalados en tu PC.",
+  "pt": "Traga sua biblioteca Steam e inicie os jogos instalados no seu PC.",
+  "de": "Hole deine Steam-Bibliothek dazu und starte die Spiele, die auf deinem PC installiert sind.",
+  "ja": "Steamライブラリを取り込み、PCにインストール済みのゲームを起動できます。",
+  "it": "Importa la tua libreria Steam e avvia i giochi installati sul tuo PC."
  }
 }
