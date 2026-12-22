@@ -2779,5 +2779,23 @@
   "de": "<strong>game-sauce ist anfangs leer.</strong> Du bringst deine eigenen Spiele und ROMs mit und erweckst sie dann mit Artwork, Videos und Musik zum Leben.",
   "ja": "<strong>game-sauceは、最初は空の状態です。</strong>ゲームとROMはご自身で用意し、アートワーク、動画、音楽で彩ることができます。",
   "it": "<strong>game-sauce all’inizio è vuoto.</strong> Sei tu a fornire i tuoi giochi e le tue ROM, per poi dare loro vita con immagini, video e musica."
+ },
+ "Carousel view": {
+  "fr": "Vue Carrousel",
+  "zh": "封面轮播视图",
+  "es": "Vista de carrusel",
+  "pt": "Visão em carrossel",
+  "de": "Karussell-Ansicht",
+  "ja": "カルーセル表示",
+  "it": "Vista a carosello"
+ },
+ "Flick through your covers, pick a game and play.": {
+  "fr": "Faites défiler vos jaquettes, choisissez un jeu et jouez.",
+  "zh": "滑动浏览封面，挑一款游戏开玩。",
+  "es": "Pasa tus carátulas, elige un juego y juega.",
+  "pt": "Passe pelas capas, escolha um jogo e jogue.",
+  "de": "Durch die Cover blättern, ein Spiel wählen und losspielen.",
+  "ja": "カバーをめくって、ゲームを選んですぐプレイ。",
+  "it": "Scorri le copertine, scegli un gioco e gioca."
  }
 }
