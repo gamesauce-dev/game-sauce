@@ -9,7 +9,7 @@ import { cleanText, parsePurchase } from './purchase.js';
 import { knownOs, readOs, osText } from './pcos.js';
 import { dlcKey, insertDlc, writePurchase, moveCollected, forgetCollected } from './digitalcollect.js';
 import { decodeEntities } from './metadata.js';
-import { titleIdentity, savedByName, placeTitle, freeAppId, withoutMarks } from './titleid.js';
+import { titleIdentity, savedByName, placeTitle, freeAppId, withoutMarks, withoutMachine } from './titleid.js';
 import { saveCover, dropCustomCover } from './storage.js';
 import { sniffImage, MAX_COVER_BYTES } from './coverzip.js';
 
@@ -260,17 +260,31 @@ function platformRow(slug) {
   return p || { slug, name: slug };
 }
 
+/** The stores whose titles may end in the machine they are for. */
+const MACHINE_STORES = new Set(['xbox', 'pc', 'gog', 'epic', 'ea', 'ubisoft']);
+
 /** Look one console game up: each of its store's platforms in turn, keeping the first match that has a cover (or else the first match). */
 export async function lookupConsoleGame(store, name, enrichImpl = enrich, platform = null) {
   let best = null, lastError = null;
   name = withoutMarks(name) || name;
-  for (const slug of platformOf(store, platform)?.meta || CONSOLE_STORES[store]?.meta || []) {
-    const meta = await enrichImpl({ title: name, platform: platformRow(slug), hashes: {}, filename: name, titleTrusted: true });
-    if (meta?.error) { lastError = String(meta.error); continue; }
-    const d = mapRecord(meta, slug);
-    if (!d) continue;
-    if (d.cover_url) return { details: d };
-    if (!best) best = d;
+  const slugs = platformOf(store, platform)?.meta || CONSOLE_STORES[store]?.meta || [];
+  // The name as it is first. Only when that finds no cover, a PC store's or Xbox game is tried without the machine it names,
+  // on that machine before the others.
+  const tries = [[name, slugs]], bare = MACHINE_STORES.has(store) ? withoutMachine(name) : name;
+  if (bare !== name) {
+    const said = name.slice(bare.length).toLowerCase();
+    const first = /series/.test(said) ? 'xboxseries' : /xbox one/.test(said) ? 'xboxone' : /win|pc/.test(said) ? 'pc' : null;
+    tries.push([bare, slugs.includes(first) ? [first, ...slugs.filter((s) => s !== first)] : slugs]);
+  }
+  for (const [title, order] of tries) {
+    for (const slug of order) {
+      const meta = await enrichImpl({ title, platform: platformRow(slug), hashes: {}, filename: title, titleTrusted: true });
+      if (meta?.error) { lastError = String(meta.error); continue; }
+      const d = mapRecord(meta, slug);
+      if (!d) continue;
+      if (d.cover_url) return { details: d };
+      if (!best) best = d;
+    }
   }
   return best ? { details: best } : { details: null, error: lastError };
 }

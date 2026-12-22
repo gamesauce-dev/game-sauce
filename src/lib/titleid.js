@@ -93,3 +93,15 @@ export const withoutMarks = (title) => String(title ?? '')
   .replace(/(?<=[\p{L}\p{N}])(?:[\u2122\u00ae\u00a9\u2120]|\((?:TM|tm|R)\))(?=[\p{L}\p{N}])/gu, ' ')
   .replace(/[\u2122\u00ae\u00a9\u2120]|\((?:TM|tm|R)\)/g, '')
   .replace(/\s+/g, ' ').trim();
+
+/* What a store adds to the end of a title to say which machine it is for: "FIFA 22 Xbox Series X|S", "Forza for Windows 10", "Ori (Win)".
+   "Xbox 360 Edition" is not here: that is part of those games' names. */
+const MACHINE = String.raw`(?:an\s+xbox\s+one\s+x\s+enhanced(?:\s+experience)?|xbox\s+series\s*x(?:\s*[|/&]\s*s)?|xbox\s+one(?:\s+edition)?|windows(?:\s*10)?(?:\s+edition)?|win\s*10|pc(?:\s+edition)?)`;
+const MACHINE_END = new RegExp(String.raw`(?:\s*[([](?:for\s+)?(?:${MACHINE}|win)[)\]]|(?:\s*[-\u2013\u2014:|,]\s*|\s+)(?:for\s+)?${MACHINE})\s*$`, 'i');
+
+/** The title without those endings (or the title itself when nothing else would be left). */
+export function withoutMachine(title) {
+  let t = String(title ?? '');
+  for (let cut = t.replace(MACHINE_END, ''); cut !== t && cut.trim(); cut = t.replace(MACHINE_END, '')) t = cut.trim();
+  return t;
+}

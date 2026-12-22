@@ -143,3 +143,16 @@ test('trade mark signs are left out of imported titles and of the cover search; 
   await consoles.lookupConsoleGame('xbox', 'Halo\u2122', async ({ title, platform }) => { asked.push([title, platform.slug]); return {}; }, 'xboxany');
   assert.deepEqual(asked, ['xboxseries', 'xboxone', 'xbox360', 'pc', 'xbox'].map((s) => ['Halo', s]));
 });
+
+test('a title that names its machine is tried as it is, then without it, on that machine first', async () => {
+  const { withoutMachine } = await import('../src/lib/titleid.js');
+  for (const end of [' Xbox Series X|S', ' Win10', ' PC', ' XBOX ONE', ' - An Xbox One X Enhanced Experience', ' Windows', ' (Win)', ' Windows Edition', ': PC Edition', ' for Windows 10']) {
+    assert.equal(withoutMachine('FIFA 22' + end), 'FIFA 22', end);
+  }
+  for (const keep of ['PC Building Simulator', 'Minecraft: Xbox 360 Edition', 'Windows', 'Must Win', 'Halo']) assert.equal(withoutMachine(keep), keep);
+  const consoles = await import('../src/lib/consoles.js');
+  const asked = [];
+  await consoles.lookupConsoleGame('xbox', 'Forza for Windows 10', async ({ title, platform }) => { asked.push(`${title}@${platform.slug}`); return {}; }, 'xboxany');
+  assert.equal(asked[0], 'Forza for Windows 10@xboxseries');
+  assert.equal(asked[5], 'Forza@pc');
+});
