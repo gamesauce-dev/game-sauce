@@ -3004,5 +3004,23 @@
   "de": "Spiele mit fehlenden Dateien finden und nicht mehr genutzte Dateien entfernen.",
   "ja": "ファイルが見つからないゲームを探し、使われていないファイルを削除します。",
   "it": "Trova i giochi con file mancanti ed elimina quelli che non servono più."
+ },
+ "Country and formats": {
+  "fr": "Pays et formats",
+  "zh": "国家/地区与格式",
+  "es": "País y formatos",
+  "pt": "País e formatos",
+  "de": "Land und Formate",
+  "ja": "国と表示形式",
+  "it": "Paese e formati"
+ },
+ "Pick your country to set the currency, date style and age ratings.": {
+  "fr": "Choisissez votre pays pour définir la devise, le format des dates et la classification par âge.",
+  "zh": "选择国家或地区，即可确定货币、日期格式和年龄分级。",
+  "es": "Elige tu país para fijar la moneda, el formato de fecha y la clasificación por edades.",
+  "pt": "Escolha seu país para definir a moeda, o formato de data e a classificação etária.",
+  "de": "Wähle dein Land, um Währung, Datumsformat und Alterseinstufung festzulegen.",
+  "ja": "国を選ぶと、通貨、日付の形式、年齢レーティングが設定されます。",
+  "it": "Scegli il tuo Paese per impostare valuta, formato della data e classificazione per età."
  }
 }
