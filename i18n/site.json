@@ -2834,14 +2834,14 @@
   "ja": "特定のゲームを、個人やグループに対して非表示にできます。",
   "it": "Nascondi un singolo gioco a una persona o a un gruppo."
  },
- "Start games in the emulators installed on your own computer.": {
-  "fr": "Lancez vos jeux dans les émulateurs installés sur votre ordinateur.",
-  "zh": "用你电脑上已安装的模拟器启动游戏。",
-  "es": "Abre los juegos en los emuladores instalados en tu ordenador.",
-  "pt": "Abra os jogos nos emuladores instalados no seu computador.",
-  "de": "Starte Spiele in den Emulatoren, die auf deinem Computer installiert sind.",
-  "ja": "お使いのパソコンにインストールしたエミュレーターでゲームを起動します。",
-  "it": "Avvia i giochi negli emulatori installati sul tuo computer."
+ "Set an emulator for each platform on your computer, with exceptions for single games.": {
+  "fr": "Choisissez un émulateur par plateforme sur votre ordinateur, avec des exceptions pour certains jeux.",
+  "zh": "为每个平台指定你电脑上的模拟器，个别游戏还可以例外设置。",
+  "es": "Elige un emulador para cada plataforma en tu ordenador, con excepciones para juegos concretos.",
+  "pt": "Defina um emulador para cada plataforma no seu computador, com exceções para jogos específicos.",
+  "de": "Lege für jede Plattform einen Emulator auf deinem Computer fest, mit Ausnahmen für einzelne Spiele.",
+  "ja": "パソコンのエミュレーターをプラットフォームごとに設定し、ゲーム単位の例外も指定できます。",
+  "it": "Imposta un emulatore per ogni piattaforma sul tuo computer, con eccezioni per singoli giochi."
  },
  "Easy asset imports": {
   "fr": "Import facile des médias",
