@@ -2860,5 +2860,41 @@
   "de": "Eigenes Artwork, Anleitungen, Videos und Musik gesammelt importieren und den Spielen zuordnen.",
   "ja": "お手持ちのアートワーク、マニュアル、動画、音楽をまとめて取り込み、ゲームに対応付けます。",
   "it": "Importa in blocco immagini, manuali, video e musica, abbinati ai tuoi giochi."
+ },
+ "Platforms ready to go": {
+  "fr": "Plateformes prêtes à l’emploi",
+  "zh": "平台开箱即用",
+  "es": "Plataformas listas para usar",
+  "pt": "Plataformas prontas para usar",
+  "de": "Plattformen startklar",
+  "ja": "プラットフォームは設定済み",
+  "it": "Piattaforme pronte all’uso"
+ },
+ "Consoles, handhelds, computers and arcade are already set up. Add your own or tailor them.": {
+  "fr": "Consoles, portables, ordinateurs et arcade sont déjà configurés. Ajoutez les vôtres ou adaptez-les.",
+  "zh": "主机、掌机、电脑和街机平台都已预设好，也可以自行添加或调整。",
+  "es": "Consolas, portátiles, ordenadores y arcade ya vienen configurados. Añade las tuyas o adáptalas.",
+  "pt": "Consoles, portáteis, computadores e arcade já vêm configurados. Adicione os seus ou ajuste-os.",
+  "de": "Konsolen, Handhelds, Computer und Arcade sind schon eingerichtet. Eigene hinzufügen oder anpassen.",
+  "ja": "据え置き機、携帯機、パソコン、アーケードは設定済み。追加や調整も自由です。",
+  "it": "Console, portatili, computer e arcade sono già configurati. Aggiungi le tue o adattale."
+ },
+ "Folders and network shares": {
+  "fr": "Dossiers et partages réseau",
+  "zh": "本地文件夹和网络共享",
+  "es": "Carpetas y recursos de red",
+  "pt": "Pastas e compartilhamentos de rede",
+  "de": "Ordner und Netzwerkfreigaben",
+  "ja": "フォルダーとネットワーク共有",
+  "it": "Cartelle e condivisioni di rete"
+ },
+ "Add games from local folders or network shares. They are scanned where they are, never moved.": {
+  "fr": "Ajoutez des jeux depuis des dossiers locaux ou des partages réseau. Ils sont analysés sur place, jamais déplacés.",
+  "zh": "可从本地文件夹或网络共享添加游戏。文件就地扫描，绝不移动。",
+  "es": "Añade juegos desde carpetas locales o recursos de red. Se escanean donde están y nunca se mueven.",
+  "pt": "Adicione jogos de pastas locais ou compartilhamentos de rede. Eles são lidos onde estão e nunca são movidos.",
+  "de": "Spiele aus lokalen Ordnern oder Netzwerkfreigaben hinzufügen. Sie werden an Ort und Stelle gelesen und nie verschoben.",
+  "ja": "ローカルフォルダーやネットワーク共有からゲームを追加できます。その場でスキャンし、ファイルは移動しません。",
+  "it": "Aggiungi giochi da cartelle locali o condivisioni di rete. Vengono letti dove si trovano, senza spostarli."
  }
 }
