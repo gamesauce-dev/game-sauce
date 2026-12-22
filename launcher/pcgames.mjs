@@ -1,13 +1,13 @@
 // "Get my PC games": read what the store launchers on this Windows PC already know about your games, for game-sauce's Digital page.
-// Read only. Nothing signs in anywhere. Only titles, the store's product ids, play time and last played are passed on: never account
-// names, folder paths or files. Each store is read on its own, and one that cannot be read says so rather than looking empty.
+// Read only. Nothing signs in anywhere. Only titles, the store's product ids, play time, last played and which games are installed are passed
+// on: never account names, folder paths or files. Each store is read on its own, and one that cannot be read says so rather than looking empty.
 //   GOG   : GOG Galaxy's database (also the Xbox list Galaxy holds), copied to a temporary folder and read there.
 //   Epic  : the Epic launcher's catalogue cache (newer launcher), or its older catcache.bin.
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 
 const programData = () => process.env.PROGRAMDATA || 'C:\\ProgramData';
 
@@ -82,6 +82,85 @@ export function readEpic({ root = programData(), said = epicFromRegistry() } = {
   } catch {
     return { games: [], problems: ['Epic\'s files could not be read. A newer version of the launcher may store things differently.'] };
   }
+}
+
+/* ───────────── what is installed, and starting it ───────────── */
+
+/** `reg query`'s text, or null when the key is not there. */
+const regQuery = (args) => { try { return execFileSync('reg', ['query', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; } };
+const regValue = (block, name) => new RegExp(`^\\s+${name}\\s+REG_\\w+\\s+(.+?)\\s*$`, 'mi').exec(block)?.[1] || null;
+
+/** GOG games on this PC, from the list GOG's installers keep in the registry. Null when GOG is not here at all. */
+export function installedGog({ query = regQuery, root = programData() } = {}) {
+  const all = query(['HKLM\\SOFTWARE\\GOG.com\\Games', '/s', '/reg:32']);
+  if (all === null) return fs.existsSync(path.join(root, 'GOG.com', 'Galaxy', 'storage')) ? [] : null;
+  const games = [];
+  for (const block of all.split(/\r?\n(?=HKEY_)/)) {
+    const id = regValue(block, 'gameID'), dir = regValue(block, 'path');
+    if (id && /^\d{1,20}$/.test(id) && dir && fs.existsSync(dir)) games.push({ source: 'gog', id: `gog_${id}`, productId: id, dir });
+  }
+  return games;
+}
+
+const EPIC_PART = /^[\w.-]{1,120}$/;
+const epicEntry = (e, dir, complete) => e && [e.ns, e.item, e.app].every((v) => typeof v === 'string' && EPIC_PART.test(v)) && dir && fs.existsSync(dir) && complete !== false
+  ? { source: 'epic', id: e.item, namespace: e.ns, app: e.app } : null;
+
+/** Epic games on this PC: installations.jsonl (newer launcher), or the Manifests folder (older one). Null when neither can be read. */
+export function installedEpic({ root = programData(), said = epicFromRegistry() } = {}) {
+  const data = [said, path.join(root, 'Epic', 'EpicGamesLauncher', 'Data')].find((p) => p && fs.existsSync(p));
+  if (!data) return null;
+  const found = new Map(), add = (g) => { if (g) found.set(g.id, g); };
+  const newer = path.join(data, 'installations.jsonl'), older = path.join(data, 'Manifests');
+  try {
+    if (fs.existsSync(newer)) {
+      const walk = (v) => {
+        if (!v || typeof v !== 'object') return;
+        if (typeof v.itemId === 'string') add(epicEntry({ ns: v.namespace, item: v.itemId, app: v.artifactId }, v.dir, v.complete));
+        else Object.values(v).forEach(walk);
+      };
+      for (const line of fs.readFileSync(newer, 'utf8').split(/\r?\n/).filter(Boolean)) walk(JSON.parse(line));
+    } else if (fs.existsSync(older)) {
+      for (const f of fs.readdirSync(older).filter((n) => n.endsWith('.item'))) {
+        try {
+          const m = JSON.parse(fs.readFileSync(path.join(older, f), 'utf8'));
+          add(epicEntry({ ns: m.CatalogNamespace, item: m.CatalogItemId, app: m.AppName }, m.InstallLocation, !m.bIsIncompleteInstall));
+        } catch { /* one unreadable file does not hide the others */ }
+      }
+    } else return null;
+  } catch { return null; }
+  return [...found.values()];
+}
+
+/** { installed, read }: what is on this PC, and which stores could be read (the server forgets old entries only for those). */
+export function readInstalled(options = {}) {
+  const parts = { gog: installedGog(options), epic: installedEpic(options) };
+  return { installed: Object.values(parts).flatMap((p) => p || []).map(({ source, id }) => ({ source, id })), read: Object.keys(parts).filter((k) => parts[k]) };
+}
+
+/** The program and arguments that start one installed game. Null when it is not installed here; throws when the store's program is missing. */
+export function startCommand(source, id, { query = regQuery, ...options } = {}) {
+  const game = (source === 'gog' ? installedGog({ query, ...options }) : installedEpic(options))?.find((g) => g.id === id);
+  if (!game) return null;
+  if (source === 'epic') {
+    const url = `com.epicgames.launcher://apps/${game.namespace}%3A${game.id}%3A${game.app}?action=launch&silent=true`;
+    return { command: 'rundll32.exe', args: ['url.dll,FileProtocolHandler', url] };
+  }
+  const paths = query(['HKLM\\SOFTWARE\\GOG.com\\GalaxyClient\\paths', '/reg:32']);
+  const client = paths && regValue(paths, 'client');
+  const exe = client && path.join(client, 'GalaxyClient.exe');
+  if (!exe || !fs.existsSync(exe)) throw new Error('GOG Galaxy was not found on this PC.');
+  // Galaxy reads its command line as GOG writes it, with the quotes inside /path=, so it is passed exactly so.
+  return { command: exe, args: ['/command=runGame', `/gameId=${game.productId}`, `/path="${game.dir.replace(/"/g, '')}"`], options: { argv0: `"${exe}"`, windowsVerbatimArguments: true } };
+}
+
+/** Run a start command and leave it running. */
+export function startGame({ command, args, options }) {
+  return new Promise((ok, no) => {
+    const child = spawn(command, args, { detached: true, stdio: 'ignore', ...options });
+    child.once('error', no);
+    child.once('spawn', () => { child.unref(); ok(); });
+  });
 }
 
 /** Every store this launcher can read. */

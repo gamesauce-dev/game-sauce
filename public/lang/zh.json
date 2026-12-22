@@ -3455,7 +3455,6 @@
  "PC Games": "PC 游戏",
  "Xbox (console unknown)": "Xbox（主机未知）",
  "Bring in the games your GOG Galaxy and Epic Games launchers know about, with play time where GOG records it. Only you see them. Do this on the Windows PC where those launchers are installed.": "导入 GOG Galaxy 和 Epic Games 启动器中记录的游戏，GOG 记录了游戏时长的也一并导入。只有您能看到它们。请在安装了这些启动器的 Windows 电脑上操作。",
- "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles and play time only.": "不会登录任何账户，也不会要求输入密码。game-sauce 启动器只读取这些启动器的文件，并且只发送游戏名称和游戏时长。",
  "Get my PC games": "获取我的 PC 游戏",
  "Set up this PC": "设置此电脑",
  "Choose what to add.": "请选择要添加的内容。",
@@ -3482,5 +3481,9 @@
  "Move games: {count}": "移动游戏：{count}",
  "Their platform is changed. A game already listed on that platform is left where it is.": "它们的平台将被更改。该平台上已有的游戏保持原样。",
  "Games moved: {count} ({platform})": "已移动游戏：{count}（{platform}）",
- "Left as they were: {count}": "保持原样：{count}"
+ "Left as they were: {count}": "保持原样：{count}",
+ "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles, play time and which games are installed.": "不会登录任何账户，也不会要求输入密码。game-sauce 启动器只读取这些启动器的文件，并发送游戏名称、游戏时长以及哪些游戏已安装。",
+ "Installed on this PC: {count}. Their Play buttons are on already.": "此电脑上已安装：{count}。这些游戏的“开始游戏”按钮已启用。",
+ "Starting the game…": "正在启动游戏…",
+ "Show installed games ({count})": "显示已安装的游戏（{count}）"
 }

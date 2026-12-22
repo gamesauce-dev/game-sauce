@@ -212,3 +212,57 @@ test('discs on the shelf can be moved to another platform together', async () =>
   assert.deepEqual(r.body, { changed: 1, skipped: 1 });
   assert.equal(db.prepare('SELECT platform FROM physical_games WHERE id = ?').get(id).platform, 'xboxone');
 });
+
+/* ───────────── installed games and Play ───────────── */
+
+const PCA = 'a'.repeat(32), PCB = 'b'.repeat(32);
+function fakeInstalls() {
+  const dir = path.join(TMP, 'Games', 'Blade Runner');
+  fs.mkdirSync(dir, { recursive: true });
+  const client = path.join(TMP, 'Galaxy'); fs.mkdirSync(client, { recursive: true }); fs.writeFileSync(path.join(client, 'GalaxyClient.exe'), '');
+  const data = path.join(PD, 'Epic', 'EpicGamesLauncher', 'Data');
+  const entry = (itemId, over = {}) => ({ namespace: 'ns1', itemId, artifactId: 'Heron', dir, complete: true, ...over });
+  fs.writeFileSync(path.join(data, 'installations.jsonl'), JSON.stringify({ version: 1, entries: { x: entry('e1'), y: entry('half', { complete: false }), z: entry('gone', { dir: path.join(TMP, 'no-such') }) } }) + '\n');
+  return (args) => args[0].endsWith('paths') ? `HKEY_LOCAL_MACHINE\\SOFTWARE\\GOG.com\\GalaxyClient\\paths\n    client    REG_SZ    ${client}\n`
+    : `HKEY_LOCAL_MACHINE\\SOFTWARE\\GOG.com\\Games\\1\n    gameID    REG_SZ    1\n    path    REG_SZ    ${dir}\n\nHKEY_LOCAL_MACHINE\\SOFTWARE\\GOG.com\\Games\\77\n    gameID    REG_SZ    77\n    path    REG_SZ    ${path.join(TMP, 'removed')}\n`;
+}
+
+test('installed games: only complete ones that are still on disk, with what starts them', () => {
+  const query = fakeInstalls(), options = { query, root: PD, said: null };
+  assert.deepEqual(reader.readInstalled(options), { installed: [{ source: 'gog', id: 'gog_1' }, { source: 'epic', id: 'e1' }], read: ['gog', 'epic'] });
+  assert.equal(reader.startCommand('epic', 'e1', options).args[1], 'com.epicgames.launcher://apps/ns1%3Ae1%3AHeron?action=launch&silent=true');
+  const gog = reader.startCommand('gog', 'gog_1', options);
+  assert.deepEqual(gog.args.slice(0, 2), ['/command=runGame', '/gameId=1']);
+  assert.match(gog.args[2], /^\/path=".*Blade Runner"$/);
+  assert.equal(reader.startCommand('epic', 'half', options), null);
+  assert.equal(reader.startCommand('gog', 'gog_77', options), null);
+});
+
+test('the launcher starts a game only for a listed server and only when it is installed', async () => {
+  const link = (id, server = base, store = 'epic') => `gamesauce://pcplay?${new URLSearchParams({ server, store, id })}`;
+  const started = [], deps = { configFile: config(), platform: 'win32', find: (s, id) => (id === 'e1' ? { command: 'x', args: [] } : null), start: async (c) => started.push(c) };
+  await launcher.playPcGame(link('e1'), deps);
+  assert.equal(started.length, 1);
+  await assert.rejects(launcher.playPcGame(link('e9'), deps), /not installed/);
+  await assert.rejects(launcher.playPcGame(link('e1', 'http://elsewhere.example'), deps), /not set up/);
+  for (const bad of [link('../x y'), link('e1', base, 'cmd'), link('1', base, 'gog')]) assert.throws(() => launcher.parsePlayUrl(bad), /no valid game/);
+});
+
+test('Play shows only in the browser of the PC that has the game, and a new list replaces the old', async () => {
+  const sendFrom = async (pc, installed, looked = ['gog', 'epic']) => {
+    const { token } = (await call('/api/digital/pc/link', { method: 'POST', body: { pc } })).body;
+    await call('/api/launcher/library', { method: 'POST', token: null, body: { token, games: [{ source: 'epic', id: 'p1', name: 'Play Me' }], problems: [], installed, installed_read: looked } });
+  };
+  const playable = async (pc) => (await call(`/api/digital/games?pc=${pc}&installed=1`)).body.items.map((g) => `${g.name}:${g.pc_play.store}:${g.pc_play.id}`);
+  await sendFrom(PCA, [{ source: 'epic', id: 'p1' }]);
+  await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['epic'] } });
+  assert.deepEqual(await playable(PCA), ['Play Me:epic:p1']);
+  assert.deepEqual(await playable(PCB), []);
+  assert.equal((await call(`/api/digital?pc=${PCA}`)).body.counts.installed, 1);
+  const row = (await call(`/api/digital/games?pc=${PCB}`)).body.items.find((g) => g.name === 'Play Me');
+  assert.equal(row.pc_play, null); assert.equal('source_id' in row, false);
+  await sendFrom(PCA, [], ['gog']);   // Epic could not be read this time: what it said before stays
+  assert.equal((await playable(PCA)).length, 1);
+  await sendFrom(PCA, []);
+  assert.deepEqual(await playable(PCA), []);
+});

@@ -848,6 +848,15 @@ db.exec("UPDATE digital_games SET platform = 'xboxany' WHERE store = 'xbox' AND 
 for (const g of db.prepare("SELECT id, name FROM digital_games WHERE source_id IS NOT NULL AND (instr(name, char(8482)) OR instr(name, char(174)) OR instr(name, char(169)))").all()) {
   db.prepare('UPDATE digital_games SET name = ? WHERE id = ?').run(withoutMarks(g.name) || g.name, g.id);
 }
+// Which GOG and Epic games are installed on which of a person's PCs (pc is a random id the browser on that PC keeps).
+db.exec(`CREATE TABLE IF NOT EXISTS digital_installed (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  pc TEXT NOT NULL,
+  source TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  updated INTEGER NOT NULL,
+  PRIMARY KEY (user_id, pc, source_id)
+)`);
 for (const [table, col] of [['physical_games', 'os'], ['physical_games', 'activation_code'], ['digital_games', 'os']]) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} TEXT`);
 }

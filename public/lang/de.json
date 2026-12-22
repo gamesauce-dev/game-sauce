@@ -3455,7 +3455,6 @@
  "PC Games": "PC-Spiele",
  "Xbox (console unknown)": "Xbox (Konsole unbekannt)",
  "Bring in the games your GOG Galaxy and Epic Games launchers know about, with play time where GOG records it. Only you see them. Do this on the Windows PC where those launchers are installed.": "Holen Sie die Spiele herein, die Ihre Launcher GOG Galaxy und Epic Games kennen, mit Spielzeit, wo GOG sie erfasst. Nur Sie sehen sie. Tun Sie dies auf dem Windows-PC, auf dem diese Launcher installiert sind.",
- "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles and play time only.": "Es wird nirgends angemeldet und kein Passwort verlangt. Der game-sauce-Launcher liest die Dateien dieser Launcher und sendet nur Titel und Spielzeit.",
  "Get my PC games": "Meine PC-Spiele holen",
  "Set up this PC": "Diesen PC einrichten",
  "Choose what to add.": "Wählen Sie aus, was hinzugefügt werden soll.",
@@ -3482,5 +3481,9 @@
  "Move games: {count}": "Spiele verschieben: {count}",
  "Their platform is changed. A game already listed on that platform is left where it is.": "Ihre Plattform wird geändert. Ein Spiel, das auf dieser Plattform bereits vorhanden ist, bleibt, wo es ist.",
  "Games moved: {count} ({platform})": "Spiele verschoben: {count} ({platform})",
- "Left as they were: {count}": "Unverändert gelassen: {count}"
+ "Left as they were: {count}": "Unverändert gelassen: {count}",
+ "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles, play time and which games are installed.": "Es wird nirgends angemeldet und kein Passwort verlangt. Der game-sauce-Launcher liest die Dateien dieser Launcher und sendet Titel, Spielzeit und welche Spiele installiert sind.",
+ "Installed on this PC: {count}. Their Play buttons are on already.": "Auf diesem PC installiert: {count}. Ihre Spielen-Schaltflächen sind bereits aktiv.",
+ "Starting the game…": "Spiel wird gestartet …",
+ "Show installed games ({count})": "Installierte Spiele anzeigen ({count})"
 }

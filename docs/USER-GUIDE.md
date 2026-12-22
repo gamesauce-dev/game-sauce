@@ -512,7 +512,7 @@ Details and covers are looked up in the background with the providers under **Se
 
 ### GOG and Epic games (from your Windows PC)
 
-**Tools → PC Games** brings the games your **GOG Galaxy** and **Epic Games** launchers know about into your Digital list, with play time where GOG records it. Only you see them. Nothing is signed in to and no password is asked for: the game-sauce launcher reads those launchers' files on your PC and sends the titles, the stores' own game numbers, play time and last played.
+**Tools → PC Games** brings the games your **GOG Galaxy** and **Epic Games** launchers know about into your Digital list, with play time where GOG records it. Only you see them. Nothing is signed in to and no password is asked for: the game-sauce launcher reads those launchers' files on your PC and sends the titles, the stores' own game numbers, play time, last played and which games are installed.
 
 1. On the Windows PC, install the game-sauce launcher ([how](LOCAL-LAUNCH.md#set-it-up-once-per-pc)), or use the desktop app, which has it built in. If you installed the launcher before this feature, download it again. Reading GOG Galaxy needs **Node.js 22.13 or newer**.
 2. In a browser on that PC, open game-sauce, go to **Tools → PC Games** and press **Set up this PC**, then **Save** on the page that opens.
@@ -521,7 +521,7 @@ Details and covers are looked up in the background with the providers under **Se
 
 - **Press it again** whenever you buy something or want newer play times. It only adds games and updates play time: nothing is removed, and titles, covers, notes and platforms you have changed are kept.
 - **Xbox:** GOG Galaxy can also hold an Xbox list. It may include games you do not own, or miss some, so it is off unless you tick it. It does not say which console a game is for: a title that names one (such as *Xbox Series X|S* or *Windows*) is filed there, and the rest show as **XBOX ?**. Choose that chip and use **Change platform** (below) to file them.
-- **No play button:** these games cannot be started from game-sauce yet.
+- **Play:** a game installed on that PC has a **▶** button on its tile and in its details, which starts it through GOG Galaxy or Epic. It shows only in the browser you pressed **Get my PC games** in, so each PC needs its own press. Press it again after installing or removing games. **Installed** above the list shows just those.
 - The EA app and Ubisoft Connect are not read.
 
 ### Changing the platform of many games

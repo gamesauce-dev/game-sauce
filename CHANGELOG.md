@@ -6,6 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
+- **Play installed PC games:** GOG and Epic games installed on your PC have a Play button, shown only in the browser on that PC. Needs the current launcher.
 - **PC games:** Tools, PC Games brings your GOG Galaxy and Epic Games libraries into Digital from your Windows PC, with play time where GOG records it, and optionally the Xbox list GOG Galaxy holds. Needs the current launcher.
 - **Change platform for many games:** in Digital and Physical, Select now has a Change platform button.
 

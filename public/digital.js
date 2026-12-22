@@ -9,6 +9,7 @@ import { orderStores, orderConsoles } from './platform-order.js';
 import { landChips } from './chip-motion.js';
 import { thumb } from './thumb.js';
 import { t } from './i18n.js';
+import { pcId, pcPlayUrl } from './pc-id.js';
 import { importReport } from './csvsplit.js';
 import { loadLocale, purchaseFields, wireCollect, formBody, purchaseRows, money, showDate, rememberCurrency, label, osField } from './collect.js';
 import { useLogos, familyLogoHtml, platformLogoHtml, chipFace } from './chip-face.js';   // platform logos instead of chips, when chosen
@@ -182,7 +183,7 @@ function paintToolbar() {
     <button type="button" class="ph-pill${dg.fav ? ' on' : ''}" data-dg-toggle="fav" title="Show favourites (${n(cn.favourites)})">★ Favourites <small>${n(cn.favourites)}</small></button>`
     + `<button type="button" class="ph-pill${dg.hidden ? ' on' : ''}" data-dg-toggle="hidden" title="Show hidden games">◌ Show hidden <small>${n(cn.hidden)}</small></button>`
     + `<button type="button" class="ph-pill${dg.nocover ? ' on' : ''}" data-dg-toggle="nocover" title="Show console games with no cover (${n(cn.nocover)})">▢ No cover <small>${n(cn.nocover)}</small></button>`;
-  const x = $('#dg-toggles-x'); if (x) x.innerHTML = hasSteam ? `<button type="button" class="ph-pill${dg.installed ? ' on' : ''}" data-dg-toggle="installed" title="Show installed Steam games: the ones you switched the play button on for (${n(cn.installed)})">▶ Installed <small>${n(cn.installed)}</small></button>` : '';
+  const x = $('#dg-toggles-x'); if (x) x.innerHTML = hasSteam || cn.installed ? `<button type="button" class="ph-pill${dg.installed ? ' on' : ''}" data-dg-toggle="installed" title="Show installed games (${n(cn.installed)})">▶ Installed <small>${n(cn.installed)}</small></button>` : '';
   const any = dg.picked.length || dg.q || dg.fav || dg.nocover || dg.installed || dg.hidden || dg.letter;
   $('#dg-reset')?.classList.toggle('hidden', !any);
   $$('[data-dg-density]').forEach((b) => b.classList.toggle('is-on', b.dataset.dgDensity === dg.density));
@@ -254,7 +255,7 @@ export async function loadDigital(keep = false) {
   if (keep !== true) dg.shown = 60;   // a new list starts with one screenful; a mark keeps what was drawn
   const msg = $('#dg-msg'), grid = $('#dg-grid');
   let info;
-  try { info = await ctx.api('/digital'); } catch (err) { msg.textContent = err.message; return; }
+  try { info = await ctx.api('/digital?pc=' + pcId()); } catch (err) { msg.textContent = err.message; return; }
   if (token !== dg.token) return;
   dg.info = info;
   const connected = info.steam.connected, consoleGames = info.stores.some((s) => s.store !== 'steam');
@@ -273,7 +274,7 @@ export async function loadDigital(keep = false) {
   paintSort(); paintToolbar(); renderChips();
   const job = info.details_job || {};
   msg.innerHTML = (connected && info.steam.last_error ? `<div class="dg-warn">${esc(info.steam.last_error)}</div>` : '');
-  watchLookup('Digital', job, async () => (await ctx.api('/digital')).details_job, (j) => ctx.toast(`Done: ${n(j.found)} of ${n(j.total)} found`));
+  watchLookup('Digital', job, async () => (await ctx.api('/digital?pc=' + pcId())).details_job, (j) => ctx.toast(`Done: ${n(j.found)} of ${n(j.total)} found`));
   // While the lookup runs, the page checks back every few seconds so covers appear without a reload.
   clearTimeout(dg.jobTimer);
   if (job.running) dg.jobTimer = setTimeout(() => { if (ctx.state.view === 'digital' && !$('#view-digital')?.classList.contains('hidden')) { const sc = $('#dg-grid'), keepTop = sc?.scrollTop || 0; loadDigital(true).then(() => { if (sc) sc.scrollTop = keepTop; }); } }, 4000);
@@ -288,7 +289,7 @@ export async function loadDigital(keep = false) {
   }
   empty.classList.add('hidden');
   const { stores, platforms } = picks();
-  const params = new URLSearchParams({ sort: dg.sort });
+  const params = new URLSearchParams({ sort: dg.sort, pc: pcId() });
   if (stores.length) params.set('stores', stores.join(',')); if (platforms.length) params.set('platforms', platforms.join(','));
   if (dg.q) params.set('q', dg.q); if (dg.fav) params.set('favourites', '1'); if (dg.nocover) params.set('nocover', '1'); if (dg.installed) params.set('installed', '1'); if (dg.hidden) params.set('hidden', 'show'); if (dg.letter) params.set('letter', dg.letter);
   let list;
@@ -312,6 +313,7 @@ export async function loadDigital(keep = false) {
           // A console game's badge is the same as in the Library and Physical: the platform's colour (Settings > Platforms) with its short name.
           : `<span class="card-badge ph-badge" style="background:${esc(libAccent(g.platform) || st.bg)}" title="${esc(st.label)}" aria-label="${esc(st.label)}"><span class="dg-badge-txt">${esc(customBadge(g.platform) || st.short)}</span></span>`}
         ${g.launch_url ? `<a class="card-playbtn dg-launch" href="${esc(g.launch_url)}" title="Open in Steam (works on a PC that has Steam installed)" aria-label="Open ${esc(g.name)} in Steam">▶</a>` : ''}
+        ${g.pc_play ? `<a class="card-playbtn dg-launch" data-pc-play href="${esc(pcPlayUrl(g.pc_play))}" title="Play on this PC" aria-label="Play on this PC">▶</a>` : ''}
         <button type="button" class="card-fav ${g.favourite ? 'on' : ''}" data-dg-mark="favourite" data-value="${g.favourite ? 0 : 1}" tabindex="-1" title="${g.favourite ? 'Remove from favourites' : 'Add to favourites'}" aria-label="Favourite">${g.favourite ? ctx.ICON.starFill : ctx.ICON.star}</button>
         <button type="button" class="card-hide" data-dg-mark="hidden" data-value="${g.hidden ? 0 : 1}" tabindex="-1" title="${g.hidden ? 'Unhide' : 'Hide from your Digital list'}" aria-label="${g.hidden ? 'Unhide' : 'Hide'}">${g.hidden ? ctx.ICON.eye : ctx.ICON.eyeOff}</button>
         ${!steam && g.disc_linked ? `<span class="dg-disc" title="Disc to digital" aria-label="Disc to digital"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.442 6.537 C4.844 6.537 5.17 6.184 5.17 5.75 C5.17 5.315 4.844 4.963 4.442 4.963 C4.04 4.963 3.715 5.315 3.715 5.75 C3.715 6.184 4.04 6.537 4.442 6.537 M1.047 2.339 C1.047 2.049 1.264 1.814 1.532 1.814 L12.202 1.814 C12.47 1.814 12.687 2.049 12.687 2.339 L12.687 18.081 C12.687 18.371 12.47 18.606 12.202 18.606 L1.532 18.606 C1.264 18.606 1.047 18.371 1.047 18.081 Z M4.927 9.685 L4.927 17.556 L11.717 17.556 L11.717 2.864 L2.017 2.864 L2.017 17.556 L3.957 17.556 L3.957 9.685 C3.957 9.395 4.174 9.161 4.442 9.161 C4.71 9.161 4.927 9.395 4.927 9.685" fill="currentColor"/><path d="M18.369 2.247 L17.552 2.171 L17.476 2.987 L18.293 3.063 Z M19.051 3.809 L19.115 3.126 L18.432 3.063 L18.369 3.745 Z M13.709 5.209 C13.887 6.055 14.485 6.771 15.283 7.106 C17.114 7.87 18.983 6.63 19.151 4.832 L18.089 4.733 C17.984 5.862 16.783 6.63 15.636 6.089 C15.211 5.89 14.891 5.505 14.773 5.051 C14.45 3.824 15.428 2.788 16.555 2.891 L16.556 2.888 L16.559 2.888 L16.658 1.826 C14.855 1.659 13.295 3.266 13.709 5.209 M16.727 3.066 L16.629 4.122 L17.688 4.221 L17.787 3.161 L16.731 3.063 L16.73 3.066 Z" fill="currentColor"/></svg></span>` : ''}
@@ -327,6 +329,7 @@ export async function loadDigital(keep = false) {
 /* ───────────── clicks ───────────── */
 
 async function onClick(e) {
+  if (e.target.closest('[data-pc-play]')) return void ctx.toast('Starting the game…');   // the link itself goes to the launcher
   if (chipClick(e)) return;
   const lt = e.target.closest('[data-dg-letter]');
   if (lt && !lt.disabled) { dg.letter = dg.letter === lt.dataset.dgLetter ? '' : lt.dataset.dgLetter; loadDigital(); return; }
@@ -360,7 +363,7 @@ async function onClick(e) {
   if (e.target.closest('#dg-sync')) {
     const b = $('#dg-sync'); b.disabled = true;
     let steamOn = false;
-    try { steamOn = (await ctx.api('/digital')).steam.connected; } catch { /* the sync below says what is wrong */ }
+    try { steamOn = (await ctx.api('/digital?pc=' + pcId())).steam.connected; } catch { /* the sync below says what is wrong */ }
     if (steamOn) {
       try { const r = await ctx.api('/digital/steam/sync', { method: 'POST' }); ctx.toast(`${r.count.toLocaleString()} Steam games fetched`); }
       catch (err) { ctx.toast(err.message, true); }
@@ -394,7 +397,7 @@ export async function openDigitalDetail(store, appId) {
   ctx.state.openDigital = { store, appId: String(appId) };
   syncDigitalNav();
   let r;
-  try { r = await ctx.api(gameUrl(store, appId)); }
+  try { r = await ctx.api(gameUrl(store, appId) + '?pc=' + pcId()); }
   catch (err) { if (myOpen !== ctx.state.detailToken) return; ctx.toast(err.message, true); return ctx.closeDrawer(); }
   await loadLocale(ctx);
   if (myOpen !== ctx.state.detailToken) return;
@@ -487,6 +490,7 @@ function renderConsoleDetail(g, d, store, appId, custom, bought, dlc = []) {
       <div class="detail-plat"><i style="background:${st.bg}"></i>${esc(st.label)}${d?.release ? ` · ${esc(d.release)}` : ''}</div>
     </div></div>
     <div class="detail-actions">
+      ${g.pc_play ? `<a class="ibtn ibtn-play" data-act="play" data-pc-play href="${esc(pcPlayUrl(g.pc_play))}" data-tip="Play on this PC" aria-label="Play on this PC">${I.play}</a>` : ''}
       <button class="ibtn${g.favourite ? ' is-on fav' : ''}" data-act="favorite" data-dgd="favourite" data-tip="${g.favourite ? 'Remove from favourites' : 'Add to favourites'}" aria-label="Favourite">${g.favourite ? I.starFill : I.star}</button>
       <button class="ibtn" data-act="dghide" data-dgd="hidden" data-tip="${g.hidden ? 'Unhide' : 'Hide from your Digital list'}" aria-label="${g.hidden ? 'Unhide' : 'Hide'}">${g.hidden ? I.eye : I.eyeOff}</button>
       ${g.store_url ? `<a class="ibtn" data-act="dgstore" href="${esc(g.store_url)}" target="_blank" rel="noreferrer" data-tip="Find it in the ${esc(store === 'xbox' ? 'Xbox' : 'PlayStation')} Store${g.country_name ? ' (' + esc(g.country_name) + ')' : ''}" aria-label="Open the store page"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>` : ''}
@@ -549,6 +553,7 @@ function renderConsoleDetail(g, d, store, appId, custom, bought, dlc = []) {
     try { await ctx.api(`${gameUrl(store, appId)}/cover`, { method: 'POST', body: fd }); ctx.toast('Cover updated'); await refreshAll(); } catch (err) { ctx.toast(err.message, true); }
     e.target.value = '';
   };
+  $('[data-pc-play]', body)?.addEventListener('click', () => ctx.toast('Starting the game…'));
   $('[data-d="coverreset"]', body)?.addEventListener('click', async () => {
     try { await ctx.api(`${gameUrl(store, appId)}/cover`, { method: 'DELETE' }); ctx.toast('Back to the automatic cover'); await refreshAll(); } catch (err) { ctx.toast(err.message, true); }
   });

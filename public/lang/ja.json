@@ -3455,7 +3455,6 @@
  "PC Games": "PCゲーム",
  "Xbox (console unknown)": "Xbox（本体不明）",
  "Bring in the games your GOG Galaxy and Epic Games launchers know about, with play time where GOG records it. Only you see them. Do this on the Windows PC where those launchers are installed.": "GOG Galaxy と Epic Games のランチャーが把握しているゲームを取り込みます。GOG が記録している場合はプレイ時間も取り込みます。表示されるのはあなただけです。これらのランチャーがインストールされている Windows PC で実行してください。",
- "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles and play time only.": "どこにもサインインせず、パスワードも求めません。game-sauce ランチャーは各ランチャーのファイルを読み取り、タイトルとプレイ時間だけを送信します。",
  "Get my PC games": "PCゲームを取得",
  "Set up this PC": "この PC を設定",
  "Choose what to add.": "追加するものを選んでください。",
@@ -3482,5 +3481,9 @@
  "Move games: {count}": "ゲームを移動：{count} 本",
  "Their platform is changed. A game already listed on that platform is left where it is.": "機種が変更されます。移動先の機種にすでにあるゲームはそのままになります。",
  "Games moved: {count} ({platform})": "移動したゲーム：{count} 本（{platform}）",
- "Left as they were: {count}": "そのまま：{count} 本"
+ "Left as they were: {count}": "そのまま：{count} 本",
+ "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles, play time and which games are installed.": "どこにもサインインせず、パスワードも求めません。game-sauce ランチャーは各ランチャーのファイルを読み取り、タイトル、プレイ時間、インストール済みのゲームを送信します。",
+ "Installed on this PC: {count}. Their Play buttons are on already.": "この PC にインストール済み：{count} 本。プレイボタンはすでに有効です。",
+ "Starting the game…": "ゲームを起動しています…",
+ "Show installed games ({count})": "インストール済みのゲームを表示（{count}）"
 }

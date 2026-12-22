@@ -18,6 +18,7 @@ import { mintLibraryToken, preview as pcPreview, apply as pcApply, discardHeld }
 
 const router = express.Router();
 const me = (req) => Number(req.user?.id ?? -1);
+const pcOf = (req) => String(req.query.pc || '').slice(0, 32);   // which of this person's PCs the browser is on, for what is installed there
 const knownStore = (s) => s === 'steam' || isConsoleStore(s);
 const STORE_LABELS = { steam: 'Steam', ...Object.fromEntries(Object.entries(CONSOLE_STORES).map(([k, v]) => [k, v.label])) };
 
@@ -27,7 +28,7 @@ router.get('/', (req, res) => {
   // visible = not hidden, which is what the chips show (count keeps the total, hidden games included); platforms = each console's own count.
   const seen = countStores(me(req));
   const sl = db.prepare("SELECT updated, plate FROM family_logos WHERE family = 'Steam'").get();   // the Steam logo an admin set (Settings > Platforms), for the Steam button when logos are chosen
-  res.json({ store_logos: { steam: sl ? { v: sl.updated, plate: sl.plate || 0 } : null }, steam: describeAccount(me(req)), stores: stores.map((s) => ({ ...s, visible: seen.stores[s.store] || 0, label: STORE_LABELS[s.store] || s.store })), platforms: seen.platforms.map((p) => ({ ...p, label: platformLabel(p.store, p.platform) })), counts: countGames(me(req)), details_job: detailsJobStatus() });
+  res.json({ store_logos: { steam: sl ? { v: sl.updated, plate: sl.plate || 0 } : null }, steam: describeAccount(me(req)), stores: stores.map((s) => ({ ...s, visible: seen.stores[s.store] || 0, label: STORE_LABELS[s.store] || s.store })), platforms: seen.platforms.map((p) => ({ ...p, label: platformLabel(p.store, p.platform) })), counts: countGames(me(req), pcOf(req)), details_job: detailsJobStatus() });
 });
 
 // Delete several of this person's own console games at once: { items: [{ store, app_id }] }. Steam games come from Steam and are not removed here.
@@ -44,7 +45,7 @@ router.get('/games', (req, res) => {
   const list = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 40);
   const hidden = ['show', 'only'].includes(String(req.query.hidden || '')) ? String(req.query.hidden) : '';
   const stores = list(req.query.stores).filter(knownStore), platforms = list(req.query.platforms).filter((p) => /^[a-z0-9]{2,12}$/.test(p));
-  const base = { store, stores, platforms, q: String(req.query.q || '').trim().slice(0, 100), sort, favourites: req.query.favourites === '1', nocover: req.query.nocover === '1', installed: req.query.installed === '1', hidden };
+  const base = { store, stores, platforms, q: String(req.query.q || '').trim().slice(0, 100), sort, favourites: req.query.favourites === '1', nocover: req.query.nocover === '1', installed: req.query.installed === '1', hidden, pc: pcOf(req) };
   const all = listGames(me(req), base);
   // How many games sit under each letter (# for names that start with a digit or symbol), of the list as filtered so far.
   const bucket = bucketOf;   // "The Darkness II" files under D
@@ -95,7 +96,7 @@ router.get('/games/:store/:appId', async (req, res, next) => {
   const store = String(req.params.store);
   if (isConsoleStore(store)) {
     // A console game: its own entry plus the details and cover found for it (looked up now if the background run has not got to it yet).
-    const game = listGames(me(req), { store, hidden: 'show' }).find((g) => g.app_id === String(req.params.appId));
+    const game = listGames(me(req), { store, hidden: 'show', pc: pcOf(req) }).find((g) => g.app_id === String(req.params.appId));
     if (!game) return res.status(404).json({ error: 'That game is not in your list' });
     const c = countryFor(game.country);
     const extra = { store_label: platformLabel(store, game.platform), country_name: c?.name || null, store_url: storeUrl(store, game.name, game.country), own_cover: hasOwnConsoleCover(me(req), store, game.app_id) };
@@ -104,7 +105,7 @@ router.get('/games/:store/:appId', async (req, res, next) => {
       // The person's own corrections (a hand match, edits) are laid over the shared details.
       const { details, custom } = consoleDetailsFor(me(req), store, game.app_id, shared);
       // The cover may have arrived just now: list it again so the window gets its address.
-      const fresh = details ? listGames(me(req), { store, hidden: 'show' }).find((g) => g.app_id === game.app_id) || game : game;
+      const fresh = details ? listGames(me(req), { store, hidden: 'show', pc: pcOf(req) }).find((g) => g.app_id === game.app_id) || game : game;
       return res.json({ game: { ...fresh, ...extra }, details, custom, ...collected(req, store, game.app_id) });
     } catch (err) { return next(err); }
   }
@@ -218,7 +219,7 @@ router.delete('/games/:store/:appId', (req, res) => {
 });
 
 // "Get my PC games" (src/lib/pcgames.js): a link for the launcher, the list it sent as a preview, and saving what was ticked.
-router.post('/pc/link', (req, res) => { res.json(mintLibraryToken(me(req))); });
+router.post('/pc/link', (req, res) => { res.json(mintLibraryToken(me(req), req.body?.pc)); });
 router.get('/pc', (req, res) => { res.json(pcPreview(me(req))); });
 router.post('/pc/apply', (req, res) => {
   try { const r = pcApply(me(req), req.body || {}); req.auditDetail = r; res.json(r); }

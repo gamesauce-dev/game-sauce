@@ -1,5 +1,6 @@
 // Tools > PC Games: "Get my PC games". The button opens a gamesauce://library link; the launcher on that PC reads the store launchers and sends
 // the list (src/lib/pcgames.js), which is shown here to choose from. Nothing is saved until Add is pressed.
+import { pcId } from './pc-id.js';
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n = (x) => Number(x || 0).toLocaleString();
@@ -12,7 +13,8 @@ export function initPcGames({ api, toast, onSaved }) {
     if (!p.waiting) { box.innerHTML = ''; return; }
     const problems = p.problems.map((x) => `<p class="note pc-problem">${esc(x)}</p>`).join('');
     if (!p.stores.length) { box.innerHTML = `${problems}<p class="note">No store games were found on that PC.</p>`; return; }
-    box.innerHTML = `${problems}${p.stores.map((s) => `
+    const installed = p.installed ? `<p class="note">Installed on this PC: ${n(p.installed)}. Their Play buttons are on already.</p>` : '';
+    box.innerHTML = `${problems}${installed}${p.stores.map((s) => `
       <div class="pc-store" data-source="${esc(s.source)}">
         <label class="policy-row"><input type="checkbox" class="pc-take"${s.source === 'xbox' ? '' : ' checked'} />
           <span><b>${esc(s.label)}</b>: ${n(s.new.length)} new, ${n(s.updated)} with more play time, ${n(s.unchanged)} unchanged</span></label>
@@ -44,7 +46,7 @@ export function initPcGames({ api, toast, onSaved }) {
     const mine = ++asking;
     try {
       const before = (await api('/digital/pc')).at || null;
-      const { token } = await api('/digital/pc/link', { method: 'POST' });
+      const { token } = await api('/digital/pc/link', { method: 'POST', body: JSON.stringify({ pc: pcId() }) });
       state.textContent = 'Asking the launcher on this PC…';
       box.innerHTML = '';
       location.href = 'gamesauce://library?' + new URLSearchParams({ server: location.origin, token });
@@ -52,7 +54,7 @@ export function initPcGames({ api, toast, onSaved }) {
         await new Promise((ok) => setTimeout(ok, 2000));
         if (mine !== asking || !state.isConnected) return;
         const p = await api('/digital/pc');
-        if (p.waiting && p.at !== before) { state.textContent = 'Choose what to add.'; return paint(p); }
+        if (p.waiting && p.at !== before) { state.textContent = 'Choose what to add.'; onSaved?.(); return paint(p); }
       }
       state.textContent = 'Nothing came back. Check that the launcher is installed and set up on this PC (press Set up this PC).';
     } catch (err) { state.textContent = err.message; }

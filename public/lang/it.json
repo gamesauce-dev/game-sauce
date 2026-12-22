@@ -3466,7 +3466,6 @@
  "PC Games": "Giochi PC",
  "Xbox (console unknown)": "Xbox (console sconosciuta)",
  "Bring in the games your GOG Galaxy and Epic Games launchers know about, with play time where GOG records it. Only you see them. Do this on the Windows PC where those launchers are installed.": "Importa i giochi noti ai launcher GOG Galaxy ed Epic Games, con il tempo di gioco quando GOG lo registra. Li vedi solo tu. Fallo sul PC Windows in cui sono installati quei launcher.",
- "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles and play time only.": "Non viene effettuato alcun accesso e non viene chiesta nessuna password. Il launcher di game-sauce legge i file di quei launcher e invia solo titoli e tempo di gioco.",
  "Get my PC games": "Recupera i miei giochi PC",
  "Set up this PC": "Configura questo PC",
  "Choose what to add.": "Scegli cosa aggiungere.",
@@ -3493,5 +3492,9 @@
  "Move games: {count}": "Giochi da spostare: {count}",
  "Their platform is changed. A game already listed on that platform is left where it is.": "La loro piattaforma viene cambiata. Un gioco già presente su quella piattaforma resta dov’è.",
  "Games moved: {count} ({platform})": "Giochi spostati: {count} ({platform})",
- "Left as they were: {count}": "Lasciati invariati: {count}"
+ "Left as they were: {count}": "Lasciati invariati: {count}",
+ "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles, play time and which games are installed.": "Non viene effettuato alcun accesso e non viene chiesta nessuna password. Il launcher di game-sauce legge i file di quei launcher e invia titoli, tempo di gioco e quali giochi sono installati.",
+ "Installed on this PC: {count}. Their Play buttons are on already.": "Installati su questo PC: {count}. I loro pulsanti Gioca sono già attivi.",
+ "Starting the game…": "Avvio del gioco…",
+ "Show installed games ({count})": "Mostra i giochi installati ({count})"
 }

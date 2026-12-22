@@ -1,6 +1,7 @@
 // "Get my PC games": the launcher on a person's PC reads the store launchers' own files (launcher/pcgames.mjs) and sends the list here. Nothing is
 // saved until the person has seen what would change and said yes. Saving only adds and updates: no game is ever removed, and a title, cover or note
-// the person has changed is left as it is. Only titles, the store's product ids, play time and last played arrive: no accounts, paths or files.
+// the person has changed is left as it is. Only titles, the store's product ids, play time, last
+// played and what is installed arrive: no accounts, paths or files.
 import db from '../db.js';
 import { hashToken, randomToken } from './auth.js';
 import { titleIdentity, freeAppId, withoutMarks, withoutMachine, machineNamed } from './titleid.js';
@@ -9,7 +10,8 @@ import { forgetCollected, moveCollected } from './digitalcollect.js';
 
 const LINK_MS = 5 * 60 * 1000;     // from pressing the button to the launcher's answer
 const HELD_MS = 30 * 60 * 1000;    // how long a list waits to be looked at
-const MAX_GAMES = 15000, MAX_LINKS = 200, MAX_HELD = 50;
+const MAX_GAMES = 15000, MAX_LINKS = 200, MAX_HELD = 50, MAX_INSTALLED = 3000, MAX_PCS = 10;
+const PC_ID = /^[a-f0-9]{32}$/;
 
 /** Where a sent game is filed. GOG and Epic have their own store and badge; an Xbox game's console is not known, and it is filed as that. */
 const SOURCES = { gog: { store: 'gog', platform: 'gog', label: 'GOG' }, epic: { store: 'epic', platform: 'epic', label: 'Epic Games' }, xbox: { store: 'xbox', platform: 'xboxany', label: 'Xbox' } };
@@ -24,10 +26,10 @@ const prune = (map, max) => {
 };
 
 /** A one-time token the page hands to the launcher (gamesauce://library?...). */
-export function mintLibraryToken(userId) {
+export function mintLibraryToken(userId, pc) {
   prune(links, MAX_LINKS);
   const token = randomToken(32);
-  links.set(hashToken(token), { userId: Number(userId), expires: Date.now() + LINK_MS });
+  links.set(hashToken(token), { userId: Number(userId), pc: PC_ID.test(String(pc || '')) ? String(pc) : null, expires: Date.now() + LINK_MS });
   return { token, expires_in: LINK_MS / 1000 };
 }
 
@@ -55,6 +57,32 @@ export function readGames(list) {
   return [...games.values()];
 }
 
+/**
+ * Remember what is installed on one PC. Saved as it arrives (it only decides where a Play button shows), and only for the stores the
+ * launcher could read, so a store it could not read keeps what it had. A game listed twice by a store is marked under both of its ids.
+ */
+export function saveInstalled(userId, pc, games, installed, read) {
+  const stores = (Array.isArray(read) ? read : []).filter((x) => x === 'gog' || x === 'epic');
+  if (!pc || !stores.length) return 0;
+  const list = (Array.isArray(installed) ? installed.slice(0, MAX_INSTALLED) : []).filter((g) => g && stores.includes(g.source) && /^[\w.-]{1,120}$/.test(String(g.id)));
+  const ids = new Map();
+  for (const g of list) {
+    const all = games.find((x) => x.source === g.source && x.ids.includes(String(g.id)))?.ids || [String(g.id)];
+    for (const id of all) ids.set(id, g.source);
+  }
+  const now = Date.now();
+  db.transaction(() => {
+    for (const s of stores) db.prepare('DELETE FROM digital_installed WHERE user_id = ? AND pc = ? AND source = ?').run(userId, pc, s);
+    const put = db.prepare('INSERT OR REPLACE INTO digital_installed (user_id, pc, source, source_id, updated) VALUES (?, ?, ?, ?, ?)');
+    for (const [id, source] of ids) put.run(userId, pc, source, id, now);
+    // A browser whose storage was cleared makes a new id: only the PCs heard from most recently are kept.
+    for (const old of db.prepare('SELECT pc FROM digital_installed WHERE user_id = ? GROUP BY pc ORDER BY MAX(updated) DESC LIMIT -1 OFFSET ?').all(userId, MAX_PCS)) {
+      db.prepare('DELETE FROM digital_installed WHERE user_id = ? AND pc = ?').run(userId, old.pc);
+    }
+  })();
+  return list.length;
+}
+
 /** POST /api/launcher/library: public (the one-time token is the credential): { token, games: [{ source, id, name, minutes?, last_played? }], problems: [] }. */
 export function libraryUploadHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -65,9 +93,10 @@ export function libraryUploadHandler(req, res) {
   links.delete(key);
   const games = readGames(req.body?.games);
   const problems = (Array.isArray(req.body?.problems) ? req.body.problems : []).slice(0, 10).map((p) => String(p).slice(0, 200));
+  const installed = saveInstalled(link.userId, link.pc, games, req.body?.installed, req.body?.installed_read);
   held.delete(link.userId);
   prune(held, MAX_HELD);
-  held.set(link.userId, { games, problems, at: new Date().toISOString(), expires: Date.now() + HELD_MS });
+  held.set(link.userId, { games, problems, installed, at: new Date().toISOString(), expires: Date.now() + HELD_MS });
   res.json({ ok: true, games: games.length });
 }
 
@@ -118,7 +147,7 @@ export function preview(userId) {
     return { source, label: s.label, total: mine.length, updated, unchanged: mine.length - added.length - updated,
       new: added.map((g) => ({ key: g.key, name: g.name, minutes: g.minutes })).sort((a, b) => a.name.localeCompare(b.name)) };
   }).filter((s) => s.total > 0);
-  return { waiting: true, at: h.at, stores, problems: h.problems };
+  return { waiting: true, at: h.at, stores, problems: h.problems, installed: h.installed };
 }
 
 /** Save the waiting list: only the stores ticked, leaving out any game keys given. */

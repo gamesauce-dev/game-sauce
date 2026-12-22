@@ -3455,7 +3455,6 @@
  "PC Games": "Jogos de PC",
  "Xbox (console unknown)": "Xbox (console desconhecido)",
  "Bring in the games your GOG Galaxy and Epic Games launchers know about, with play time where GOG records it. Only you see them. Do this on the Windows PC where those launchers are installed.": "Traga os jogos que os seus launchers GOG Galaxy e Epic Games conhecem, com o tempo de jogo quando o GOG o registra. Só você os vê. Faça isso no PC com Windows onde esses launchers estão instalados.",
- "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles and play time only.": "Nada é conectado e nenhuma senha é pedida. O launcher do game-sauce lê os arquivos desses launchers e envia apenas títulos e tempo de jogo.",
  "Get my PC games": "Buscar meus jogos de PC",
  "Set up this PC": "Configurar este PC",
  "Choose what to add.": "Escolha o que adicionar.",
@@ -3482,5 +3481,9 @@
  "Move games: {count}": "Mover jogos: {count}",
  "Their platform is changed. A game already listed on that platform is left where it is.": "A plataforma deles é alterada. Um jogo que já está listado nessa plataforma fica onde está.",
  "Games moved: {count} ({platform})": "Jogos movidos: {count} ({platform})",
- "Left as they were: {count}": "Mantidos como estavam: {count}"
+ "Left as they were: {count}": "Mantidos como estavam: {count}",
+ "Nothing is signed in to and no password is asked for. The game-sauce launcher reads the launchers' files and sends titles, play time and which games are installed.": "Nada é conectado e nenhuma senha é pedida. O launcher do game-sauce lê os arquivos desses launchers e envia os títulos, o tempo de jogo e quais jogos estão instalados.",
+ "Installed on this PC: {count}. Their Play buttons are on already.": "Instalados neste PC: {count}. Os botões de Jogar deles já estão ativos.",
+ "Starting the game…": "Iniciando o jogo…",
+ "Show installed games ({count})": "Mostrar os jogos instalados ({count})"
 }
