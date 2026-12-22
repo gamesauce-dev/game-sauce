@@ -2986,5 +2986,23 @@
   "de": "Geladene Bilder und Videos werden zwischen Spielen und Personen geteilt und sparen Downloads und Speicherplatz.",
   "ja": "取得した画像や動画はゲームや利用者の間で共有され、ダウンロードと容量を節約します。",
   "it": "Immagini e video scaricati sono condivisi tra giochi e persone, risparmiando download e spazio."
+ },
+ "Library maintenance": {
+  "fr": "Entretien de la bibliothèque",
+  "zh": "游戏库维护",
+  "es": "Mantenimiento de la biblioteca",
+  "pt": "Manutenção da biblioteca",
+  "de": "Bibliothekspflege",
+  "ja": "ライブラリのメンテナンス",
+  "it": "Manutenzione della libreria"
+ },
+ "Find games whose files have gone, and clear out files nothing uses any more.": {
+  "fr": "Repérez les jeux dont les fichiers ont disparu et supprimez les fichiers devenus inutiles.",
+  "zh": "找出文件已丢失的游戏，清理不再使用的文件。",
+  "es": "Encuentra los juegos cuyos archivos han desaparecido y borra los que ya no se usan.",
+  "pt": "Encontre jogos cujos arquivos sumiram e apague os que não são mais usados.",
+  "de": "Spiele mit fehlenden Dateien finden und nicht mehr genutzte Dateien entfernen.",
+  "ja": "ファイルが見つからないゲームを探し、使われていないファイルを削除します。",
+  "it": "Trova i giochi con file mancanti ed elimina quelli che non servono più."
  }
 }
