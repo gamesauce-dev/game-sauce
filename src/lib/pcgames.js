@@ -3,7 +3,7 @@
 // the person has changed is left as it is. Only titles, the store's product ids, play time and last played arrive: no accounts, paths or files.
 import db from '../db.js';
 import { hashToken, randomToken } from './auth.js';
-import { titleIdentity, freeAppId } from './titleid.js';
+import { titleIdentity, freeAppId, withoutMarks } from './titleid.js';
 import { startDetailsJob } from './consoles.js';
 import { forgetCollected } from './digitalcollect.js';
 
@@ -33,7 +33,7 @@ export function mintLibraryToken(userId) {
 
 /** GOG lists a game claimed through Amazon beside the same game bought: one game. */
 const cleanName = (source, name) => {
-  const t = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const t = withoutMarks(name).slice(0, 200);
   return source === 'gog' ? t.replace(/ - Amazon (Prime( Gaming)?|Luna)$/i, '') : t;
 };
 const whole = (v, max) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 && n <= max ? n : 0; };

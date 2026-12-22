@@ -133,3 +133,13 @@ test('imported Xbox games have their own chip, apart from the original Xbox, and
   assert.equal(r.added, 0);
   assert.equal(mine().find((g) => g.name === 'A Short Hike').platform, 'xsx');
 });
+
+test('trade mark signs are left out of imported titles and of the cover search; an unknown Xbox console is looked for on each', async () => {
+  const { withoutMarks } = await import('../src/lib/titleid.js');
+  assert.equal(withoutMarks('Call of Duty\u00ae: Modern Warfare\u2122'), 'Call of Duty: Modern Warfare');
+  assert.equal(withoutMarks('FIFA\u212223 (TM)'), 'FIFA 23');
+  const consoles = await import('../src/lib/consoles.js');
+  const asked = [];
+  await consoles.lookupConsoleGame('xbox', 'Halo\u2122', async ({ title, platform }) => { asked.push([title, platform.slug]); return {}; }, 'xboxany');
+  assert.deepEqual(asked, ['xboxseries', 'xboxone', 'xbox360', 'pc', 'xbox'].map((s) => ['Halo', s]));
+});

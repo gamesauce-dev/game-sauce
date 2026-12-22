@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { withoutMarks } from './lib/titleid.js';
 import path from 'node:path';
 import db from './db.js';
 import { decodeEntities, parseFilename, sortTitle } from './lib/metadata.js';
@@ -843,6 +844,10 @@ export function carryCollectorDetails() {
 if (!db.prepare('PRAGMA table_info(digital_games)').all().some((c) => c.name === 'source_id')) db.exec('ALTER TABLE digital_games ADD COLUMN source_id TEXT');
 // Xbox games brought in from GOG Galaxy were first saved with no console, which showed them as original Xbox.
 db.exec("UPDATE digital_games SET platform = 'xboxany' WHERE store = 'xbox' AND platform IS NULL AND source_id LIKE 'xboxone!_%' ESCAPE '!'");
+// Titles imported from a PC's launchers no longer carry trade mark signs (only those rows: a title typed by hand is left alone).
+for (const g of db.prepare("SELECT id, name FROM digital_games WHERE source_id IS NOT NULL AND (instr(name, char(8482)) OR instr(name, char(174)) OR instr(name, char(169)))").all()) {
+  db.prepare('UPDATE digital_games SET name = ? WHERE id = ?').run(withoutMarks(g.name) || g.name, g.id);
+}
 for (const [table, col] of [['physical_games', 'os'], ['physical_games', 'activation_code'], ['digital_games', 'os']]) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} TEXT`);
 }

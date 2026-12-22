@@ -9,7 +9,7 @@ import { cleanText, parsePurchase } from './purchase.js';
 import { knownOs, readOs, osText } from './pcos.js';
 import { dlcKey, insertDlc, writePurchase, moveCollected, forgetCollected } from './digitalcollect.js';
 import { decodeEntities } from './metadata.js';
-import { titleIdentity, savedByName, placeTitle, freeAppId } from './titleid.js';
+import { titleIdentity, savedByName, placeTitle, freeAppId, withoutMarks } from './titleid.js';
 import { saveCover, dropCustomCover } from './storage.js';
 import { sniffImage, MAX_COVER_BYTES } from './coverzip.js';
 
@@ -50,7 +50,7 @@ export const CONSOLE_PLATFORMS = {
   xsx: { store: 'xbox', label: 'Xbox Series X|S', badge: 'X|S', meta: ['xboxseries', 'xboxone'] },
   pc: { store: 'pc', label: 'PC', badge: 'PC', meta: ['pc'] },
   // Brought in from GOG Galaxy's Xbox list, which does not say which console: kept apart from the original Xbox until the person, or a CSV, says.
-  xboxany: { store: 'xbox', label: 'Xbox (console unknown)', badge: 'XBOX ?', meta: ['xboxseries', 'xboxone'] },
+  xboxany: { store: 'xbox', label: 'Xbox (console unknown)', badge: 'XBOX ?', meta: ['xboxseries', 'xboxone', 'xbox360', 'pc', 'xbox'] },
   gog: { store: 'gog', label: 'GOG', badge: 'GOG', meta: ['pc'] },
   epic: { store: 'epic', label: 'Epic Games', badge: 'EPIC', meta: ['pc'] },
   ea: { store: 'ea', label: 'EA', badge: 'EA', meta: ['pc'] },
@@ -263,6 +263,7 @@ function platformRow(slug) {
 /** Look one console game up: each of its store's platforms in turn, keeping the first match that has a cover (or else the first match). */
 export async function lookupConsoleGame(store, name, enrichImpl = enrich, platform = null) {
   let best = null, lastError = null;
+  name = withoutMarks(name) || name;
   for (const slug of platformOf(store, platform)?.meta || CONSOLE_STORES[store]?.meta || []) {
     const meta = await enrichImpl({ title: name, platform: platformRow(slug), hashes: {}, filename: name, titleTrusted: true });
     if (meta?.error) { lastError = String(meta.error); continue; }

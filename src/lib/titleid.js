@@ -87,3 +87,9 @@ export function placeTitle(rows, title, platform) {
   const appId = freeAppId(title, platform, (id) => at.has(id) && anotherGameAt(at.get(id), id, title));
   return { row: at.get(appId) || null, appId };
 }
+
+/** A title without its ™, ® and © signs, which stores put in names and the cover providers do not have. "FIFA™23" keeps its two words apart. */
+export const withoutMarks = (title) => String(title ?? '')
+  .replace(/(?<=[\p{L}\p{N}])(?:[\u2122\u00ae\u00a9\u2120]|\((?:TM|tm|R)\))(?=[\p{L}\p{N}])/gu, ' ')
+  .replace(/[\u2122\u00ae\u00a9\u2120]|\((?:TM|tm|R)\)/g, '')
+  .replace(/\s+/g, ' ').trim();
