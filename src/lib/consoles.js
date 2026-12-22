@@ -178,7 +178,7 @@ export function addConsoleGame(userId, { platform, title, country = '', dlc_titl
  * details and cover go with it, and the shared details are looked up again under the new name. A disc on the shelf linked to it stays linked when only the
  * title changed, and is let go when the console changed. Returns the game's new { store, app_id, name, platform }.
  */
-export function renameConsoleGame(userId, store, appId, { name, platform } = {}) {
+export function renameConsoleGame(userId, store, appId, { name, platform, keepCover = false } = {}) {
   const cur = db.prepare('SELECT name, platform FROM digital_games WHERE user_id = ? AND store = ? AND app_id = ?').get(userId, store, String(appId));
   if (!cur) throw Object.assign(new Error('That game is not in your list'), { status: 404 });
   const newName = name === undefined ? cur.name : decodeEntities(String(name || '').trim()).slice(0, 200);
@@ -202,6 +202,9 @@ export function renameConsoleGame(userId, store, appId, { name, platform } = {})
     if (!same) {
       for (const t of ['digital_marks', 'digital_user_meta']) db.prepare(`UPDATE ${t} SET store = ?, app_id = ? WHERE user_id = ? AND store = ? AND app_id = ?`).run(pf.store, newId, userId, store, String(appId));
       moveCollected(userId, store, appId, pf.store, newId);
+      // keepCover (many games moved at once): a cover already found goes along, instead of being looked up again for the new platform
+      if (keepCover) db.prepare(`INSERT OR IGNORE INTO digital_details (store, app_id, json, fetched_at, found, cover_path)
+        SELECT ?, ?, json, fetched_at, found, cover_path FROM digital_details WHERE store = ? AND app_id = ? AND COALESCE(cover_path, '') != ''`).run(pf.store, newId, store, String(appId));
       if (pf.platform !== 'pc') db.prepare('UPDATE digital_games SET os = NULL WHERE user_id = ? AND store = ? AND app_id = ?').run(userId, pf.store, newId);
       if (pf.platform === cur.platform) db.prepare('UPDATE physical_games SET digital_app_id = ? WHERE user_id = ? AND digital_app_id = ?').run(newId, userId, String(appId));
       else db.prepare('UPDATE physical_games SET digital_app_id = NULL, digital_made = 0 WHERE user_id = ? AND digital_app_id = ?').run(userId, String(appId));

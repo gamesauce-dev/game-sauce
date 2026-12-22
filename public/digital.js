@@ -3,6 +3,7 @@
 // search, sort, filters, A-Z, a heading with how many (and, for Steam, the hours), tiles, and the details window. Each person has their own list.
 import { identifyBlock, wireIdentify, comboHtml, wireCombo } from './identify.js';
 import { attachBulk } from './bulk.js';
+import { watchLookup } from './lookup-progress.js';
 import { assetWords } from './video.js';
 import { orderStores, orderConsoles } from './platform-order.js';
 import { landChips } from './chip-motion.js';
@@ -95,6 +96,10 @@ export function initDigital(c) {
     marks: {
       favourite: async (keys, value) => (await ctx.api('/digital/games/bulk-mark', { method: 'POST', body: JSON.stringify({ items: keys.map(dgItem), field: 'favourite', value }) })).changed,
       hidden: async (keys, value) => (await ctx.api('/digital/games/bulk-mark', { method: 'POST', body: JSON.stringify({ items: keys.map(dgItem), field: 'hidden', value }) })).changed
+    },
+    platform: {
+      options: consoleOptions,
+      apply: (keys, platform) => ctx.api('/digital/games/bulk-platform', { method: 'POST', body: JSON.stringify({ items: keys.map(dgItem), platform }) })
     },
     remove: async (keys) => (await ctx.api('/digital/games/bulk-delete', { method: 'POST', body: JSON.stringify({ items: keys.map((k) => { const i = k.indexOf(':'); return { store: k.slice(0, i), app_id: k.slice(i + 1) }; }) }) })).removed,
     reload: () => loadDigital()
@@ -267,8 +272,8 @@ export async function loadDigital(keep = false) {
   $('#dg-bar').classList.toggle('hidden', !hasGames); $('#dg-az').classList.toggle('hidden', !hasGames);
   paintSort(); paintToolbar(); renderChips();
   const job = info.details_job || {};
-  msg.innerHTML = (connected && info.steam.last_error ? `<div class="dg-warn">${esc(info.steam.last_error)}</div>` : '')
-    + (job.running ? `<div class="dg-note">Looking up details and covers for console games: ${n(job.done)} of ${n(job.total)} done. They appear as they are found.</div>` : '');
+  msg.innerHTML = (connected && info.steam.last_error ? `<div class="dg-warn">${esc(info.steam.last_error)}</div>` : '');
+  watchLookup('Digital', job, async () => (await ctx.api('/digital')).details_job, (j) => ctx.toast(`Done: ${n(j.found)} of ${n(j.total)} found`));
   // While the lookup runs, the page checks back every few seconds so covers appear without a reload.
   clearTimeout(dg.jobTimer);
   if (job.running) dg.jobTimer = setTimeout(() => { if (ctx.state.view === 'digital' && !$('#view-digital')?.classList.contains('hidden')) { const sc = $('#dg-grid'), keepTop = sc?.scrollTop || 0; loadDigital(true).then(() => { if (sc) sc.scrollTop = keepTop; }); } }, 4000);

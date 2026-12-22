@@ -94,6 +94,21 @@ router.post('/games/bulk-delete', (req, res) => {
 });
 
 // Favourite or hide several of this person's own games at once: { ids: [...], field: 'favourite' | 'hidden', value: true | false }.
+router.post('/games/bulk-platform', (req, res) => {
+  const platform = String(req.body?.platform || '');
+  const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map(Number))].filter(Number.isInteger).slice(0, 20000);
+  let changed = 0, skipped = 0;
+  for (const id of ids) {
+    try {
+      const before = db.prepare('SELECT platform FROM physical_games WHERE id = ? AND user_id = ?').get(id, me(req));
+      if (!before || before.platform === platform) { skipped++; continue; }
+      updatePhysical(me(req), id, { platform }); changed++;
+    } catch (err) { if (!err.status && !/UNIQUE/.test(err.message)) throw err; skipped++; }
+  }
+  req.auditDetail = `${changed} game(s)`;
+  res.json({ changed, skipped });
+});
+
 router.post('/games/bulk-mark', (req, res) => {
   const field = String(req.body?.field || '');
   if (!['favourite', 'hidden'].includes(field)) return res.status(400).json({ error: 'Unknown mark' });

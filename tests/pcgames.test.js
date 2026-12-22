@@ -183,3 +183,32 @@ test('an Xbox title that names its machine is filed there, on import and once fo
   assert.equal(db.prepare('SELECT store FROM digital_marks WHERE app_id = ?').get(forza).store, 'pc');
   assert.equal(pcgames.fileImportedByTitle(), 0);
 });
+
+test('picked games can be moved to another platform together, keep their cover, and are not imported again', async () => {
+  db.prepare('DELETE FROM digital_games').run();
+  const games = [{ source: 'gog', id: 'gog_7', name: 'Moved One' }, { source: 'xbox', id: 'xboxone_8', name: 'Moved Two' }];
+  const push = async () => {
+    const { token } = (await call('/api/digital/pc/link', { method: 'POST' })).body;
+    await call('/api/launcher/library', { method: 'POST', body: { token, games }, token: null });
+  };
+  await push();
+  await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['gog', 'xbox'] } });
+  await (await import('../src/lib/consoles.js')).detailsJobIdle();
+  const items = db.prepare('SELECT store, app_id FROM digital_games').all();
+  for (const i of items) db.prepare("INSERT OR REPLACE INTO digital_details (store, app_id, json, found, cover_path) VALUES (?, ?, '{}', 1, '/kept.jpg')").run(i.store, i.app_id);
+  const r = await call('/api/digital/games/bulk-platform', { method: 'POST', body: { items: [...items, { store: 'steam', app_id: '10' }], platform: 'x360' } });
+  assert.deepEqual(r.body, { changed: 2, skipped: 1 });
+  assert.deepEqual(mine().map((g) => [g.name, g.store, g.platform]), [['Moved One', 'xbox', 'x360'], ['Moved Two', 'xbox', 'x360']]);
+  for (const g of db.prepare('SELECT store, app_id FROM digital_games').all()) assert.equal(db.prepare('SELECT cover_path FROM digital_details WHERE store = ? AND app_id = ?').get(g.store, g.app_id).cover_path, '/kept.jpg');
+  await push();
+  assert.deepEqual((await call('/api/digital/pc')).body.stores.map((s) => s.new.length), [0, 0]);
+  assert.equal((await call('/api/digital/games/bulk-platform', { method: 'POST', body: { items, platform: 'nope' } })).status, 400);
+});
+
+test('discs on the shelf can be moved to another platform together', async () => {
+  const added = await call('/api/physical/games', { method: 'POST', body: { title: 'Shelf Game', platform: 'xbox360' } });
+  const id = added.body.id ?? added.body.game?.id;
+  const r = await call('/api/physical/games/bulk-platform', { method: 'POST', body: { ids: [id, 999999], platform: 'xboxone' } });
+  assert.deepEqual(r.body, { changed: 1, skipped: 1 });
+  assert.equal(db.prepare('SELECT platform FROM physical_games WHERE id = ?').get(id).platform, 'xboxone');
+});

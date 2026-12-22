@@ -15,6 +15,7 @@ import { importReport } from './csvsplit.js';
 import { useLogos, familyLogoHtml, platformLogoHtml, chipFace } from './chip-face.js';   // platform logos instead of chips, when chosen
 import { drawPage, mountViewer, pdfReady } from './pdfview.js';
 import { attachBulk } from './bulk.js';
+import { watchLookup } from './lookup-progress.js';
 
 let ctx = null;
 const S = {
@@ -54,6 +55,10 @@ export function initPhysical(c) {
       hidden: async (ids, value) => (await ctx.api('/physical/games/bulk-mark', { method: 'POST', body: JSON.stringify({ ids, field: 'hidden', value }) })).changed
     },
     canStart: () => { if (S.view === 'shelf') { ctx.toast('Switch to the tile view to select games', true); return false; } return true; },
+    platform: {
+      options: () => platformOptions(),
+      apply: (ids, platform) => ctx.api('/physical/games/bulk-platform', { method: 'POST', body: JSON.stringify({ ids, platform }) })
+    },
     remove: async (ids) => (await ctx.api('/physical/games/bulk-delete', { method: 'POST', body: JSON.stringify({ ids }) })).removed,
     reload: () => load(true)
   });
@@ -93,7 +98,8 @@ export async function load(keep = false) {
   }
   renderChips(); paintLetters(list.letters); paintToolbar();
   const job = info.match_job || {};
-  msg.innerHTML = job.running ? `<div class="dg-note">Looking up details and covers: ${n(job.done)} of ${n(job.total)} done. They appear as they are found.</div>` : '';
+  msg.innerHTML = '';
+  watchLookup('Physical', job, async () => (await ctx.api('/physical')).match_job, (j) => ctx.toast(`Done: ${n(j.found)} of ${n(j.total)} found`));
   watchJob(job);
   const empty = $('#ph-empty'), scroll = $('#ph-scroll');
   renderHeading(list.total);
@@ -128,8 +134,8 @@ function watchJob(job) {
       if ($('#view-physical')?.classList.contains('hidden')) return;
       try {
         const info = await ctx.api('/physical'), j = info.match_job || {};
-        if (j.running) { $('#ph-msg').innerHTML = `<div class="dg-note">Looking up details and covers: ${n(j.done)} of ${n(j.total)} done. They appear as they are found.</div>`; watchJob(j); }
-        else load(true);
+        if (j.running) watchJob(j);
+        else { S.jobWas = false; load(true); }
       } catch { /* the next visit loads again */ }
     }, 4000);
   } else if (S.jobWas) { S.jobWas = false; }

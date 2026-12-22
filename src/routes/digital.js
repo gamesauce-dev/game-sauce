@@ -8,7 +8,7 @@ import { flagThemeVideos } from '../lib/themevideos.js';
 import { flagMusic } from '../lib/gamemusic.js';
 import { titleWithinLimits } from '../lib/visibility.js';
 import { fillAfterLookup } from '../lib/assets.js';
-import { CONSOLE_STORES, isConsoleStore, importConsoleCsv, removeConsoleGame, renameConsoleGame, libSlug, getConsoleDetails, consoleCoverPath, hasOwnConsoleCover, setConsoleCover, removeConsoleCover, storeUrl, countryFor, platformLabel, startDetailsJob, detailsJobStatus, addConsoleGame, consoleDetailsFor, editConsoleGame, applyConsoleMatch, clearConsoleMatch, lookupConsoleAgain } from '../lib/consoles.js';
+import { CONSOLE_STORES, CONSOLE_PLATFORMS, isConsoleStore, importConsoleCsv, removeConsoleGame, renameConsoleGame, libSlug, getConsoleDetails, consoleCoverPath, hasOwnConsoleCover, setConsoleCover, removeConsoleCover, storeUrl, countryFor, platformLabel, startDetailsJob, detailsJobStatus, addConsoleGame, consoleDetailsFor, editConsoleGame, applyConsoleMatch, clearConsoleMatch, lookupConsoleAgain } from '../lib/consoles.js';
 import { purchaseSources } from '../lib/purchase.js';
 import { setPurchase, purchaseOf, dlcOf, addDlc, editDlc, removeDlc } from '../lib/digitalcollect.js';
 import { bucketOf, getDetails, describeAccount, saveAccount, removeAccount, syncSteam, listGames, countGames, forgetMissingConsoleCovers, countStores, setMark, parseSteamId, looksLikeKey } from '../lib/steam.js';
@@ -130,6 +130,26 @@ router.delete('/games/:store/:appId/dlc/:dlcId', record((req, store, appId) => (
 // All of it is this person's own; a Steam game's details come from Steam's store page and are not edited here.
 const consoleOnly = (req, res) => { if (!isConsoleStore(req.params.store)) { res.status(400).json({ error: 'Only console games can be edited here. A Steam game\'s details come from Steam.' }); return false; } return true; };
 const fail = (res, err) => { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; };
+// Move the picked console games to one platform. A Steam game, and one already listed on that platform, stay where they are.
+router.post('/games/bulk-platform', (req, res) => {
+  const platform = String(req.body?.platform || '');
+  if (!CONSOLE_PLATFORMS[platform]) return res.status(400).json({ error: 'Choose a platform from the list.' });
+  const items = (Array.isArray(req.body?.items) ? req.body.items : []).slice(0, 20000);
+  let changed = 0, skipped = 0;
+  for (const i of items) {
+    const store = String(i?.store || ''), appId = String(i?.app_id || '');
+    if (!isConsoleStore(store)) { skipped++; continue; }
+    try {
+      const before = db.prepare('SELECT platform FROM digital_games WHERE user_id = ? AND store = ? AND app_id = ?').get(me(req), store, appId);
+      if (!before || before.platform === platform) { skipped++; continue; }
+      renameConsoleGame(me(req), store, appId, { platform, keepCover: true });
+      changed++;
+    } catch (err) { if (!err.status) throw err; skipped++; }
+  }
+  req.auditDetail = `${changed} game(s) to ${CONSOLE_PLATFORMS[platform].label}`;
+  res.json({ changed, skipped });
+});
+
 router.patch('/games/:store/:appId', (req, res) => {
   if (!consoleOnly(req, res)) return;
   try {

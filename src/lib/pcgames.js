@@ -96,7 +96,8 @@ function place(userId, games) {
     const forPc = filedAs(g.source, g.name).store === 'pc';
     return [...mine, ...rows.get('pc').filter((r) => forPc || g.ids.includes(r.source_id))].filter((r) => !used.has(at(r)));
   };
-  for (const g of games) take(g, free(g).find((r) => r.source_id && g.ids.includes(r.source_id)));
+  const imported = db.prepare("SELECT store, app_id, name, minutes, last_played, source_id FROM digital_games WHERE user_id = ? AND store != 'steam' AND source_id IS NOT NULL").all(userId);
+  for (const g of games) take(g, imported.find((r) => g.ids.includes(r.source_id) && !used.has(at(r))));
   for (const g of games) {
     if (found.has(g.key)) continue;
     take(g, free(g).find((r) => titleIdentity(r.name) === g.identity || (r.store === 'pc' && titleIdentity(r.name) === titleIdentity(withoutMachine(g.name)))));
