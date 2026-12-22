@@ -2932,5 +2932,23 @@
   "de": "Discs eines Sets werden am Dateinamen erkannt oder von Hand markiert.",
   "ja": "セットのディスクはファイル名から判別でき、手動でも指定できます。",
   "it": "I dischi di un set vengono riconosciuti dal nome del file o segnalati a mano."
+ },
+ "Start where you like": {
+  "fr": "Démarrez où vous voulez",
+  "zh": "想从哪里开始都行",
+  "es": "Empieza donde quieras",
+  "pt": "Comece onde quiser",
+  "de": "Starte, wo du willst",
+  "ja": "好きな画面から開始",
+  "it": "Parti da dove vuoi"
+ },
+ "Each person chooses to open in Big Screen or the normal screen when they sign in.": {
+  "fr": "Chacun choisit d’ouvrir le Grand écran ou l’écran normal à la connexion.",
+  "zh": "每个人都可以选择登录后进入大屏幕还是普通界面。",
+  "es": "Cada persona elige si al iniciar sesión se abre la Pantalla grande o la pantalla normal.",
+  "pt": "Cada pessoa escolhe abrir na Tela grande ou na tela normal ao entrar.",
+  "de": "Jede Person wählt, ob beim Anmelden der Großbildmodus oder die normale Ansicht startet.",
+  "ja": "サインイン後にビッグスクリーンと通常画面のどちらを開くか、各自で選べます。",
+  "it": "Ognuno sceglie se aprire Big Screen o la schermata normale all’accesso."
  }
 }
