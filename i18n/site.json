@@ -2797,5 +2797,23 @@
   "de": "Durch die Cover blättern, ein Spiel wählen und losspielen.",
   "ja": "カバーをめくって、ゲームを選んですぐプレイ。",
   "it": "Scorri le copertine, scegli un gioco e gioca."
+ },
+ "Messages": {
+  "fr": "Messages",
+  "zh": "消息",
+  "es": "Mensajes",
+  "pt": "Mensagens",
+  "de": "Nachrichten",
+  "ja": "メッセージ",
+  "it": "Messaggi"
+ },
+ "Private chat between the people on your server, and notices from the admin.": {
+  "fr": "Discussions privées entre les utilisateurs de votre serveur, et annonces de l’administrateur.",
+  "zh": "服务器上的成员可以私下聊天，管理员还能发布通知。",
+  "es": "Chat privado entre las personas de tu servidor y avisos del administrador.",
+  "pt": "Bate-papo privado entre as pessoas do seu servidor e avisos do administrador.",
+  "de": "Private Chats zwischen den Personen auf deinem Server und Mitteilungen vom Admin.",
+  "ja": "サーバーの利用者どうしのプライベートチャットと、管理者からのお知らせ。",
+  "it": "Chat private tra le persone del tuo server e avvisi dall’amministratore."
  }
 }
