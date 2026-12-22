@@ -65,6 +65,7 @@ function frame() {
   const reel = (i) => `<div class="rl-slot"><button type="button" class="rl-win" data-reel="${i}" disabled aria-label="Random game picker">${FRUIT[i]}</button><span class="rl-title" translate="no"></span><span class="rl-sub" translate="no"></span></div>`;
   const line = '<span class="rl-div" aria-hidden="true"></span>';
   return `
+    <canvas class="rl-sky" aria-hidden="true"></canvas>
     <button type="button" class="strip-head rl-head" data-strip-toggle="reels" aria-expanded="true" title="Show or hide this row"><span class="strip-caret">▾</span><span class="brand-name notranslate" data-text="${esc(name)}"><span class="saucy">${esc(name)}</span></span></button>
     <div class="rl-body">
       <div class="rl-machine">
@@ -178,6 +179,14 @@ async function spin(el) {
   } finally { spinning = false; }
 }
 
+/** The sign-in screen's animation behind the panel (public/neon-bg.js). It runs only while the panel is on screen. */
+function sky(el) {
+  const canvas = el.querySelector('.rl-sky'), bg = window.neonBg?.create?.(canvas);
+  if (!bg) return;
+  if (!window.IntersectionObserver) { bg.start(); return; }
+  new IntersectionObserver((seen) => { if (seen[seen.length - 1].isIntersecting) bg.start(); else bg.stop(); }).observe(canvas);
+}
+
 /** Puts the panel in `host` (once) and brings its drop-downs up to date. Hidden while there is no game with a cover to pick from. */
 export async function mountReels(host) {
   if (!ctx || !host || spinning) return;
@@ -186,6 +195,7 @@ export async function mountReels(host) {
     el = host.appendChild(document.createElement('div'));
     el.className = 'strip rl hidden'; el.dataset.strip = 'reels';
     el.innerHTML = frame();
+    sky(el);
     el.querySelector('.rl-spin').onclick = () => spin(el);
     const hold = el.querySelector('.rl-playable');
     const changed = () => {

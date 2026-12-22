@@ -1,11 +1,16 @@
 /* The random pick on Home (public/reels.js): a neon fruit-machine with three reels. The cabinet and buttons stay dark in the light theme too, so the neon reads. */
 .rl.collapsed .rl-body { display: none; }
-/* no box round the whole row, as the other rows of Home have: the reels' own lit border is enough */
-.strip.rl { border: 0; background: none; box-shadow: none; padding-left: 0; padding-right: 0; }
+/* a lit box as wide as the rows of Home below it, with the sign-in screen's night sky inside */
+.strip.rl { position: relative; overflow: hidden; background: #07060f; border-color: rgba(34, 211, 238, .65); box-shadow: 0 0 .86rem rgba(34, 211, 238, .25); }
+.rl-sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.rl > :not(.rl-sky) { position: relative; }
+.rl .rl-head .strip-caret { color: #c9ccda; }
+.rl .rl-head:hover { background: transparent; }
 /* the name over the reels, with the colour flow and shimmer of the game-sauce name (.brand-name, public/styles.css) */
 .rl .rl-head { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; }
 .rl .rl-head .brand-name { font-size: 1.6rem; }
-.rl-body { display: flex; justify-content: center; padding: .7rem 0 .2rem; }
+.rl .rl-head .saucy { font-weight: 700; }   /* the same weight as the shimmer laid over it, or the two do not line up */
+.rl-body { display: flex; justify-content: center; padding: .7rem 0 .4rem; }
 .rl-machine { width: 100%; max-width: 50rem; box-sizing: border-box; }
 
 /* spin button, cabinet, and an empty column as wide as the button's, so the reels sit in the middle under their name */
@@ -99,7 +104,7 @@
 .rl-controls .rl-playable[aria-pressed="false"] { color: #c9ccda; text-shadow: none; background-color: #14151f; border-color: color-mix(in srgb, var(--c) 60%, #14151f); box-shadow: 0 .25rem 0 color-mix(in srgb, var(--c) 30%, #000); }
 .rl-controls .rl-playable[aria-pressed="true"] { color: #1d1200; text-shadow: none; background-color: var(--c); border-color: #ffe2a3; transform: translateY(.2rem); box-shadow: 0 0 1.3rem var(--c), inset 0 0 .6rem #fff6; }
 .rl-playable[aria-pressed="true"]::before { background: #fff; border-color: #fff; box-shadow: 0 0 .5rem #fff; }
-.rl-note { margin: .6rem 0 0; text-align: center; color: var(--muted); }
+.rl-note { margin: .6rem 0 0; text-align: center; color: #c9ccda; }
 @media (max-width: 560px) {
   /* no room beside the reels on a phone: the button sits under them */
   .rl-top { display: flex; flex-direction: column-reverse; gap: .9rem; }

@@ -1,17 +1,18 @@
-/* Pixel-arcade background for the sign-in screen: a dark night sky of square stars that scroll down in three layers (a vertical shooter's starfield),
+/* Pixel-arcade background for the sign-in screen and, behind the Random game picker on Home (public/reels.js): a dark night sky of square stars that scroll down in three layers (a vertical shooter's starfield),
  * little pixel coins, hearts and gems drifting up with a gentle sway, faint scanlines and a vignette that keeps the card readable. One <canvas>, no libraries,
- * no images. It runs only while the sign-in screen is visible, pauses when the tab is hidden, and shows a still frame for people who ask for reduced motion.
+ * no images. It runs only between start() and stop(), pauses when the tab is hidden, and shows a still frame for people who ask for reduced motion.
  *
- *   window.neonBg.start()  /  window.neonBg.stop()
+ *   window.neonBg.start()  /  window.neonBg.stop()     the sign-in screen
+ *   window.neonBg.create(canvas)                        another canvas, with its own start() and stop()
  */
 (function () {
   'use strict';
-  const canvas = document.getElementById('neon-bg');
-  if (!canvas || !canvas.getContext) return;
+  function create(canvas) {
+  if (!canvas || !canvas.getContext) return null;
   const ctx = canvas.getContext('2d', { alpha: false });
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  let w = 0, h = 0, dpr = 1, raf = 0, last = 0, running = false;
+  let w = 0, h = 0, dpr = 1, raf = 0, last = 0, running = false, wanted = false;
   let stars = [], bits = [];
   const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -26,12 +27,16 @@
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2); // cap: a 4K screen at 3x would be wasteful
+    const oldW = w, oldH = h;
     w = canvas.clientWidth; h = canvas.clientHeight;
     if (!w || !h) return false; // not laid out yet (hidden or just shown): the caller retries
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    stars = Array.from({ length: Math.round(Math.min(200, (w * h) / 9000)) }, () => { const l = (Math.random() * 3) | 0; return { x: Math.random() * w, y: Math.random() * h, l, sp: 12 + l * 22 }; });
-    bits = Array.from({ length: Math.round(Math.min(16, (w * h) / 90000)) + 4 }, () => ({ x: Math.random() * w, y: Math.random() * h, k: (Math.random() * SPRITES.length) | 0, ph: Math.random() * 6.28, sp: rnd(10, 26) }));
+    // a change of size moves what is there with it (a line of text appearing under the reels must not deal a new sky)
+    if (oldW && oldH) for (const p of [...stars, ...bits]) { p.x *= w / oldW; p.y *= h / oldH; }
+    const fill = (list, n, make) => { while (list.length < n) list.push(make()); list.length = n; };
+    fill(stars, Math.round(Math.min(200, (w * h) / 9000)), () => { const l = (Math.random() * 3) | 0; return { x: Math.random() * w, y: Math.random() * h, l, sp: 12 + l * 22 }; });
+    fill(bits, Math.round(Math.min(16, (w * h) / 90000)) + 4, () => ({ x: Math.random() * w, y: Math.random() * h, k: (Math.random() * SPRITES.length) | 0, ph: Math.random() * 6.28, sp: rnd(10, 26) }));
     draw(0);
     return true;
   }
@@ -75,9 +80,8 @@
     raf = requestAnimationFrame(frame);
   }
 
-  function start() {
+  function run() {
     if (running) return;
-    canvas.hidden = false;
     resize();
     if (reduce && reduce.matches) { // one still frame, no animation
       if (!w || !h) requestAnimationFrame(() => { resize(); });
@@ -86,17 +90,22 @@
     running = true; last = 0;
     raf = requestAnimationFrame(frame);
   }
-  function stop() {
+  function pause() {
     running = false;
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
   }
+  function start() { wanted = true; canvas.hidden = false; run(); }
+  function stop() { wanted = false; pause(); }
 
-  window.addEventListener('resize', () => { if (!canvas.hidden) resize(); });
+  window.addEventListener('resize', () => { if (wanted) resize(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop();
-    else if (!canvas.hidden && !(reduce && reduce.matches)) { running = true; last = 0; raf = requestAnimationFrame(frame); }
+    if (document.hidden) pause();
+    else if (wanted) run();
   });
 
-  window.neonBg = { start, stop };
+  return { start, stop };
+  }
+
+  window.neonBg = { ...create(document.getElementById('neon-bg')), create };
 })();
