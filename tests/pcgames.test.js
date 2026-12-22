@@ -156,3 +156,30 @@ test('a title that names its machine is tried as it is, then without it, on that
   assert.equal(asked[0], 'Forza for Windows 10@xboxseries');
   assert.equal(asked[5], 'Forza@pc');
 });
+
+test('an Xbox title that names its machine is filed there, on import and once for those already saved, and is not added twice', async () => {
+  const pcgames = await import('../src/lib/pcgames.js');
+  const me = db.prepare("SELECT id FROM users WHERE username = 'padmin'").get().id;
+  db.prepare('DELETE FROM digital_games').run();
+  const games = ['FIFA 22 Xbox Series X|S', 'Ori XBOX ONE', 'Forza (Win)', 'Fable'].map((name, i) => ({ source: 'xbox', id: 'xboxone_' + i, name }));
+  const push = async () => {
+    const { token } = (await call('/api/digital/pc/link', { method: 'POST' })).body;
+    await call('/api/launcher/library', { method: 'POST', body: { token, games }, token: null });
+  };
+  const filed = () => mine().map((g) => [g.name, g.store, g.platform]);
+  const want = [['Forza (Win)', 'pc', 'pc'], ['FIFA 22 Xbox Series X|S', 'xbox', 'xsx'], ['Fable', 'xbox', 'xboxany'], ['Ori XBOX ONE', 'xbox', 'xone']];
+  await push();
+  assert.deepEqual((await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['xbox'] } })).body, { added: 4, updated: 0 });
+  assert.deepEqual(filed(), want);
+  await push();
+  assert.equal((await call('/api/digital/pc')).body.stores[0].new.length, 0);
+  // as they were saved before
+  db.prepare("UPDATE digital_games SET store = 'xbox', platform = 'xboxany'").run();
+  const forza = mine().find((g) => g.name === 'Forza (Win)').app_id;
+  db.prepare("INSERT INTO digital_marks (user_id, store, app_id, favourite) VALUES (?, 'xbox', ?, 1)").run(me, forza);
+  db.prepare("DELETE FROM app_settings WHERE key = 'pcgames_filed_by_title'").run();
+  assert.equal(pcgames.fileImportedByTitle(), 3);
+  assert.deepEqual(filed(), want);
+  assert.equal(db.prepare('SELECT store FROM digital_marks WHERE app_id = ?').get(forza).store, 'pc');
+  assert.equal(pcgames.fileImportedByTitle(), 0);
+});

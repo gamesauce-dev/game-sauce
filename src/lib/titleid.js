@@ -105,3 +105,9 @@ export function withoutMachine(title) {
   for (let cut = t.replace(MACHINE_END, ''); cut !== t && cut.trim(); cut = t.replace(MACHINE_END, '')) t = cut.trim();
   return t;
 }
+
+/** The console a title's ending names: 'xsx', 'xone', 'pc', or null when it names none. */
+export function machineNamed(title) {
+  const t = String(title ?? ''), said = t.slice(withoutMachine(t).length).toLowerCase();
+  return /series/.test(said) ? 'xsx' : /xbox\s+one/.test(said) ? 'xone' : /win|pc/.test(said) ? 'pc' : null;
+}

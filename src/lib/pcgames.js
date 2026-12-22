@@ -3,9 +3,9 @@
 // the person has changed is left as it is. Only titles, the store's product ids, play time and last played arrive: no accounts, paths or files.
 import db from '../db.js';
 import { hashToken, randomToken } from './auth.js';
-import { titleIdentity, freeAppId, withoutMarks } from './titleid.js';
+import { titleIdentity, freeAppId, withoutMarks, withoutMachine, machineNamed } from './titleid.js';
 import { startDetailsJob } from './consoles.js';
-import { forgetCollected } from './digitalcollect.js';
+import { forgetCollected, moveCollected } from './digitalcollect.js';
 
 const LINK_MS = 5 * 60 * 1000;     // from pressing the button to the launcher's answer
 const HELD_MS = 30 * 60 * 1000;    // how long a list waits to be looked at
@@ -74,15 +74,33 @@ export function libraryUploadHandler(req, res) {
 const waiting = (userId) => { const h = held.get(Number(userId)); return h && h.expires > Date.now() ? h : null; };
 export const discardHeld = (userId) => { held.delete(Number(userId)); };
 
+/** Where a sent game is filed. An Xbox one whose title ends in its machine goes to that console (or to PC). */
+function filedAs(source, name) {
+  const platform = source === 'xbox' ? machineNamed(name) : null;
+  return platform ? { store: platform === 'pc' ? 'pc' : 'xbox', platform } : SOURCES[source];
+}
+
 /** Which saved game each sent one is: by the store's id first (the person may have renamed it), then by title. Each saved game is used once. */
 function place(userId, games) {
   const rows = new Map();
-  for (const { store } of Object.values(SOURCES)) rows.set(store, db.prepare('SELECT app_id, name, minutes, last_played, source_id FROM digital_games WHERE user_id = ? AND store = ?').all(userId, store));
+  for (const store of [...Object.values(SOURCES).map((x) => x.store), 'pc']) {
+    rows.set(store, db.prepare('SELECT store, app_id, name, minutes, last_played, source_id FROM digital_games WHERE user_id = ? AND store = ?').all(userId, store));
+  }
   const used = new Set(), found = new Map();
-  const take = (g, row) => { if (row) { found.set(g.key, row); used.add(SOURCES[g.source].store + '\n' + row.app_id); } };
-  const free = (g) => rows.get(SOURCES[g.source].store).filter((r) => !used.has(SOURCES[g.source].store + '\n' + r.app_id));
+  const at = (r) => r.store + '\n' + r.app_id;
+  const take = (g, row) => { if (row) { found.set(g.key, row); used.add(at(row)); } };
+  // An Xbox game may have been filed under PC: by the id it came with, or (when its title says PC) one already listed there.
+  const free = (g) => {
+    const mine = rows.get(SOURCES[g.source].store);
+    if (g.source !== 'xbox') return mine.filter((r) => !used.has(at(r)));
+    const forPc = filedAs(g.source, g.name).store === 'pc';
+    return [...mine, ...rows.get('pc').filter((r) => forPc || g.ids.includes(r.source_id))].filter((r) => !used.has(at(r)));
+  };
   for (const g of games) take(g, free(g).find((r) => r.source_id && g.ids.includes(r.source_id)));
-  for (const g of games) if (!found.has(g.key)) take(g, free(g).find((r) => titleIdentity(r.name) === g.identity));
+  for (const g of games) {
+    if (found.has(g.key)) continue;
+    take(g, free(g).find((r) => titleIdentity(r.name) === g.identity || (r.store === 'pc' && titleIdentity(r.name) === titleIdentity(withoutMachine(g.name)))));
+  }
   return { rows, found };
 }
 const changes = (g, row) => g.minutes > row.minutes || g.last_played > (row.last_played || 0);
@@ -116,7 +134,7 @@ export function apply(userId, { sources = [], skip = [] } = {}) {
     const ins = db.prepare('INSERT INTO digital_games (user_id, store, app_id, name, platform, minutes, last_played, source_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     const upd = db.prepare('UPDATE digital_games SET minutes = ?, last_played = ?, source_id = ? WHERE user_id = ? AND store = ? AND app_id = ?');
     for (const g of games) {
-      const { store, platform } = SOURCES[g.source];
+      const { store, platform } = filedAs(g.source, g.name);
       const row = found.get(g.key);
       if (!row) {
         const ids = taken.get(store), appId = freeAppId(g.name, store, (id) => ids.has(id));
@@ -128,10 +146,38 @@ export function apply(userId, { sources = [], skip = [] } = {}) {
       }
       if (changes(g, row)) updated++;
       const id = g.ids.includes(row.source_id) ? row.source_id : g.ids[0];
-      upd.run(Math.max(row.minutes, g.minutes), Math.max(row.last_played || 0, g.last_played) || null, id, userId, store, row.app_id);
+      upd.run(Math.max(row.minutes, g.minutes), Math.max(row.last_played || 0, g.last_played) || null, id, userId, row.store, row.app_id);
     }
   })();
   held.delete(Number(userId));
   if (added) startDetailsJob();
   return { added, updated };
+}
+
+/**
+ * Once: Xbox games imported before titles were read for their console are filed by it now. The game keeps its id, marks, cover and
+ * details. A console the person chooses afterwards is left alone.
+ */
+export function fileImportedByTitle() {
+  const done = 'pcgames_filed_by_title';
+  if (db.prepare('SELECT 1 FROM app_settings WHERE key = ?').get(done)) return 0;
+  let moved = 0;
+  db.transaction(() => {
+    for (const g of db.prepare("SELECT user_id, app_id, name FROM digital_games WHERE store = 'xbox' AND platform = 'xboxany' AND source_id IS NOT NULL").all()) {
+      const platform = machineNamed(g.name);
+      if (!platform) continue;
+      const store = platform === 'pc' ? 'pc' : 'xbox';
+      if (store === 'pc' && db.prepare("SELECT 1 FROM digital_games WHERE user_id = ? AND store = 'pc' AND app_id = ?").get(g.user_id, g.app_id)) continue;
+      db.prepare("UPDATE digital_games SET store = ?, platform = ? WHERE user_id = ? AND store = 'xbox' AND app_id = ?").run(store, platform, g.user_id, g.app_id);
+      if (store === 'pc') {
+        for (const t of ['digital_marks', 'digital_user_meta']) db.prepare(`UPDATE ${t} SET store = 'pc' WHERE user_id = ? AND store = 'xbox' AND app_id = ?`).run(g.user_id, g.app_id);
+        moveCollected(g.user_id, 'xbox', g.app_id, 'pc', g.app_id);
+        db.prepare(`INSERT OR IGNORE INTO digital_details (store, app_id, json, fetched_at, found, cover_path)
+          SELECT 'pc', app_id, json, fetched_at, found, cover_path FROM digital_details WHERE store = 'xbox' AND app_id = ?`).run(g.app_id);
+      }
+      moved++;
+    }
+    db.prepare("INSERT INTO app_settings (key, value) VALUES (?, '1')").run(done);
+  })();
+  return moved;
 }

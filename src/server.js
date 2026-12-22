@@ -1,5 +1,6 @@
 import './lib/restore-boot.js'; // MUST stay first: applies a staged restore before the database opens
 import { prepareApp } from './app.js';
+import { fileImportedByTitle } from './lib/pcgames.js';
 import { repairTgdbNumbers } from './lib/providers.js';
 import { startBackupScheduler } from './lib/backup.js';
 import { startUpdateNotifier } from './lib/updatenotify.js';
@@ -19,6 +20,8 @@ app.listen(PORT, HOST, () => {
   repairTgdbNumbers().then((n) => { if (n) console.log(`game-sauce: put names in place of ${n} saved genre or publisher number(s)`); }).catch(() => {});
   startConvertScheduler(); // stored pictures to WebP in the admin's window (off until switched on)
   startHashScheduler(); // fingerprints for games a scan added, in the background (or in the admin's overnight window)
+  const filed = fileImportedByTitle();
+  if (filed) console.log(`game-sauce: filed ${filed} imported game(s) under the console their title names`);
   startSnapshotTimer(); // one row of headline counts a day, for the Reports trends
   startUpdateNotifier(fetchLatestRelease); // tells the admins in Messages when a newer game-sauce is out (off with GAMESAUCE_UPDATE_CHECK=0)
 });
