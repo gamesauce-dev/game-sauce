@@ -12,7 +12,7 @@ export function initPcGames({ api, toast, onSaved }) {
   const paint = (p) => {
     if (!p.waiting) { box.innerHTML = ''; return; }
     const problems = p.problems.map((x) => `<p class="note pc-problem">${esc(x)}</p>`).join('');
-    if (!p.stores.length) { box.innerHTML = `${problems}<p class="note">No store games were found on that PC.</p>`; return; }
+    if (!p.stores.length) { box.innerHTML = `${problems}<p class="note">No games were found on that PC.</p>`; return; }
     const installed = p.installed ? `<p class="note">Installed on this PC: ${n(p.installed)}. Their Play buttons are on already.</p>` : '';
     box.innerHTML = `${problems}${installed}${p.stores.map((s) => `
       <div class="pc-store" data-source="${esc(s.source)}">

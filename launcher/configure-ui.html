@@ -31,7 +31,7 @@
 <body>
 <main>
   <h1>game-sauce launcher setup</h1>
-  <p class="hint">This page runs on your own PC and is only reachable from it. It edits <code id="file"></code>. Nothing here is sent to the server except the list of platform names, if you choose Save and tell game-sauce.</p>
+  <p class="hint">This page runs on your own PC and is only reachable from it. It edits <code id="file"></code>. Nothing here is sent to the server except the list of platform names, if you choose Save and tell game-sauce, and the names of your PC games, when you press Get my PC games.</p>
 
   <h2>Servers this launcher may download from</h2>
   <p class="hint">A safety check: a link pointing anywhere else is refused. Use the address exactly as you type it in the browser, for example <code>http://192.168.1.50:8765</code>.</p>
@@ -45,6 +45,9 @@
     <div id="emus"></div>
     <div style="margin-top:10px"><button id="addemu" type="button">+ Add a platform</button></div>
   </div>
+  <h2>Your PC games</h2>
+  <p class="hint">Games on this PC that are not from GOG or Epic. Press <b>Browse…</b> and pick the game's program or its shortcut, and check the name. Save, then in game-sauce press <b>Get my PC games</b> under Tools → PC Games. Only the name is sent to the server: the program's location stays on this PC.</p>
+  <div class="card"><div id="mygames"></div><div style="margin-top:10px"><button id="addgame" type="button">+ Add a game</button></div></div>
   <h2>Quick launch cache</h2>
   <p class="hint">A platform with <b>quick launch</b> ticked keeps its games here after the emulator closes, so the next launch of the same game needs no download and no unpacking. If the game changes on the server, the kept copy is replaced. The games played longest ago are removed when a folder passes its limit. Saves an emulator wrote next to a game are copied to <code>~/.gamesauce/rescued</code> before it is removed.</p>
   <div class="card">
@@ -66,7 +69,14 @@ const api = async (p, body) => {
   const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || res.statusText); return j;
 };
 const say = (t, cls = '') => { const m = $('#msg'); m.textContent = t; m.className = cls; };
-let platforms = [], servers = [], emus = [], canSync = false;
+let platforms = [], servers = [], emus = [], mine = [], canSync = false;
+const gameLines = (list) => (list || []).map((g) => ({ name: g.name, command: g.command, args: g.args ? joinArgs(g.args) : '', found: g.found }));
+const nameFrom = (p) => String(p).split(/[\\/]/).filter(Boolean).pop().replace(/\.(exe|lnk|url|bat|cmd|app|sh)$/i, '');
+function drawGames() {
+  $('#mygames').innerHTML = mine.length ? mine.map((g, i) => `<div class="game" data-mine="${i}" style="margin:6px 0"><input type="text" data-m="name" value="${esc(g.name)}" placeholder="Game name" aria-label="Game name" spellcheck="false" autocomplete="off"><input type="text" data-m="command" value="${esc(g.command)}" placeholder="C:\\Games\\Game\\game.exe" aria-label="Program or shortcut" spellcheck="false" autocomplete="off"><button type="button" data-mbrowse="${i}">Browse…</button><input type="text" data-m="args" value="${esc(g.args)}" placeholder="arguments (usually empty)" aria-label="Arguments" spellcheck="false" autocomplete="off"><span class="st">${g.found === true ? '<span class="ok">found</span>' : g.found === false ? '<span class="bad">not found</span>' : ''}</span><button type="button" data-mrm="${i}" aria-label="Remove this game">✕</button></div>`).join('')
+    : '<p class="hint" style="margin:0">None added.</p>';
+}
+const readGameRows = () => { document.querySelectorAll('#mygames [data-mine]').forEach((line) => { const g = mine[Number(line.dataset.mine)]; g.name = $('[data-m=name]', line).value; g.command = $('[data-m=command]', line).value; g.args = $('[data-m=args]', line).value; }); };
 
 // "--fullscreen \"C:\\my roms\"" <-> ['--fullscreen', 'C:\\my roms']
 const splitArgs = (s) => { const out = []; let cur = '', q = false, has = false; for (const ch of String(s)) { if (ch === '"') { q = !q; has = true; } else if (/\s/.test(ch) && !q) { if (has || cur) out.push(cur); cur = ''; has = false; } else cur += ch; } if (has || cur) out.push(cur); return out; };
@@ -99,7 +109,7 @@ async function check(i) {
 }
 function drawSt(i) { const s = $(`[data-st="${i}"]`); if (s) s.innerHTML = emus[i].found === true ? '<span class="ok">found</span>' : emus[i].found === false ? '<span class="bad">not found</span>' : ''; }
 const readRows = () => { document.querySelectorAll('#emus .row').forEach((row) => { const e = emus[Number(row.dataset.i)]; e.slug = $('[data-f=slug]', row).value; e.command = $('[data-f=command]', row).value; e.args = $('[data-f=args]', row).value; e.deleteOnExit = $('[data-f=del]', row).checked ? undefined : false; const u = $('[data-f=unpack]', row).value; e.unpack = u === '1' ? true : u === '0' ? false : undefined; e.quickLaunch = $('[data-f=ql]', row).checked ? true : undefined; e.cacheDir = $('[data-f=cachedir]', row).value.trim() || undefined; row.querySelectorAll('[data-game]').forEach((line) => { const g = e.games[Number(line.dataset.game)]; g.name = $('[data-g=name]', line).value; g.command = $('[data-g=command]', line).value; g.args = $('[data-g=args]', line).value; }); }); };
-const payload = () => { readRows(); return { servers, emulators: emus.filter((e) => e.slug || e.command.trim()).map((e) => ({ slug: e.slug, command: e.command, args: e.args.trim() === '' || e.args.trim() === '{rom}' ? undefined : splitArgs(e.args), deleteOnExit: e.deleteOnExit, unpack: e.unpack, quickLaunch: e.quickLaunch, cacheDir: e.cacheDir, games: (e.games || []).map((g) => ({ name: g.name, command: g.command, args: g.args.trim() ? splitArgs(g.args) : undefined })) })), cacheDir: $('#cachedir').value.trim(), cacheLimitGb: $('#cachelimit').value.trim() }; };
+const payload = () => { readRows(); readGameRows(); return { myGames: mine.map((g) => ({ name: g.name, command: g.command, args: g.args.trim() ? splitArgs(g.args) : undefined })), servers, emulators: emus.filter((e) => e.slug || e.command.trim()).map((e) => ({ slug: e.slug, command: e.command, args: e.args.trim() === '' || e.args.trim() === '{rom}' ? undefined : splitArgs(e.args), deleteOnExit: e.deleteOnExit, unpack: e.unpack, quickLaunch: e.quickLaunch, cacheDir: e.cacheDir, games: (e.games || []).map((g) => ({ name: g.name, command: g.command, args: g.args.trim() ? splitArgs(g.args) : undefined })) })), cacheDir: $('#cachedir').value.trim(), cacheLimitGb: $('#cachelimit').value.trim() }; };
 
 const fmt = (b) => b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : b >= 1048576 ? Math.round(b / 1048576) + ' MB' : Math.max(0, Math.round(b / 1024)) + ' KB';
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(); };
@@ -157,6 +167,13 @@ document.addEventListener('click', async (ev) => {
     else { say('Choose the emulator program in the window that opened…'); try { const r = await api('/api/pick', {}); if (r.path) { const g = e.games[Number(t.dataset.gbrowse)]; g.command = r.path; g.found = true; drawEmus(); } say(''); } catch (err) { say(err.message, 'bad'); } }
     return;
   }
+  if (t.id === 'addgame') { readGameRows(); mine.push({ name: '', command: '', args: '' }); drawGames(); return; }
+  if (t.dataset.mrm !== undefined) { readGameRows(); mine.splice(Number(t.dataset.mrm), 1); drawGames(); return; }
+  if (t.dataset.mbrowse !== undefined) {
+    const i = Number(t.dataset.mbrowse); say('Choose the game in the window that opened…');
+    try { const r = await api('/api/pick', { kind: 'game' }); if (r.path) { readGameRows(); const g = mine[i]; g.command = r.path; g.found = true; if (!g.name.trim()) g.name = nameFrom(r.path); drawGames(); } say(''); } catch (e) { say(e.message, 'bad'); }
+    return;
+  }
   if (t.dataset.rmSrv !== undefined) { servers.splice(Number(t.dataset.rmSrv), 1); drawServers(); }
   else if (t.id === 'addserver') { const v = $('#newserver').value.trim(); if (v) { servers.push(v); $('#newserver').value = ''; drawServers(); } }
   else if (t.id === 'addemu') { readRows(); emus.push({ slug: '', command: '', args: '{rom}' }); drawEmus(); }
@@ -168,7 +185,7 @@ document.addEventListener('click', async (ev) => {
   else if (t.id === 'save' || t.id === 'savesync') {
     say('Saving…');
     try {
-      const r = await api('/api/save', payload()); servers = r.servers; emus = r.emulators.map((e) => ({ slug: e.slug, command: e.command, args: e.args ? joinArgs(e.args) : '{rom}', deleteOnExit: e.deleteOnExit, unpack: e.unpack, quickLaunch: e.quickLaunch, cacheDir: e.cacheDir, games: asLines(e.games), found: e.found })); drawServers(); drawEmus(); loadCache();
+      const r = await api('/api/save', payload()); servers = r.servers; emus = r.emulators.map((e) => ({ slug: e.slug, command: e.command, args: e.args ? joinArgs(e.args) : '{rom}', deleteOnExit: e.deleteOnExit, unpack: e.unpack, quickLaunch: e.quickLaunch, cacheDir: e.cacheDir, games: asLines(e.games), found: e.found })); mine = gameLines(r.my_games); drawServers(); drawEmus(); drawGames(); loadCache();
       if (t.id === 'savesync') { const s = await api('/api/sync', {}); say(`Saved. game-sauce now knows this PC can play: ${s.platforms.join(', ') || 'nothing yet'}.`, 'ok'); }
       else say(`Saved to ${r.file}.`, 'ok');
     } catch (e) { say(e.message, 'bad'); }
@@ -185,7 +202,7 @@ $('#newserver').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#
     $('#cachedir').placeholder = c.cache.default_dir; $('#cachedir').value = c.cache.dir || ''; $('#cachelimit').placeholder = String(c.cache.default_limit_gb); $('#cachelimit').value = c.cache.limit_gb ?? '';
     if (c.warning) say(c.warning, 'bad');
     if (c.add_server && !servers.includes(c.add_server)) { servers.push(c.add_server); say(`Added ${c.add_server}: press Save to keep it.`); }
-    $('#savesync').hidden = !canSync; drawServers(); drawEmus(); loadCache();
+    mine = gameLines(c.my_games); $('#savesync').hidden = !canSync; drawServers(); drawEmus(); drawGames(); loadCache();
   } catch (e) { say(e.message, 'bad'); }
 })();
 </script>

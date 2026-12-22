@@ -524,6 +524,15 @@ Details and covers are looked up in the background with the providers under **Se
 - **Play:** a game installed on that PC has a green controller mark at the top left of its tile, as playable games do in the Library, and a **▶** button on the tile and in its details, which starts it through GOG Galaxy or Epic. It shows only in the browser you pressed **Get my PC games** in, so each PC needs its own press. Press it again after installing or removing games. **Installed** above the list shows just those.
 - The EA app and Ubisoft Connect are not read.
 
+#### Games from no store
+
+A game you installed some other way (a disc, a download from its maker, another launcher) is added by hand, once on each PC it is on.
+
+1. Press **Set up this PC**. Under **Your PC games** press **+ Add a game**, then **Browse…**, and choose the game's program or its shortcut. Check the name, then **Save**.
+2. Press **Get my PC games** and add them. They are listed under **PC**, with a **▶** button in the browser on that PC.
+
+Only the name is sent to the server. The program's location stays in the launcher's settings on your PC, and Play can start only what is listed there. Use the same name on two PCs and it is one game in game-sauce. Renaming it in the launcher adds it again under the new name. Arguments are passed only to a program (`.exe`), not to a shortcut.
+
 ### Changing the platform of many games
 
 In **Digital** or **Physical**, press **Select**, pick the games (or **Select all** for everything the filters show), then press **Change platform**, choose the platform and press **Move**. A game already listed on that platform is left where it is. Steam games cannot be moved. On Physical, moving a disc to another platform unlinks it from its Digital copy.

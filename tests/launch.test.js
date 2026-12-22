@@ -730,3 +730,17 @@ test('one game can have its own emulator: matched by title or file name, saved b
   assert.throws(() => cleanSettings({ emulators: [{ slug: 'wiiu', command: 'c', games: [{ name: 'A', command: '' }] }] }), /emulator program for A/);
   assert.throws(() => cleanSettings({ emulators: [{ slug: 'wiiu', command: 'c', games: [{ name: 'A', command: 'x' }, { name: 'a', command: 'y' }] }] }), /twice/);
 });
+
+test('setup page: your PC games are saved, checked and read back, and an older page leaves them alone', async () => {
+  const { s, file, get, post } = await cfgUrl();
+  try {
+    assert.equal((await post('/api/save', { servers: [base], emulators: [], myGames: [{ name: 'Mine', command: process.execPath }, { name: '', command: '' }] })).status, 200);
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).myGames, [{ name: 'Mine', command: process.execPath }]);
+    assert.equal((await (await get('/api/config')).json()).my_games[0].found, true);
+    await post('/api/save', { servers: [base], emulators: [] });
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).myGames.length, 1);
+    for (const bad of [[{ name: 'X', command: '' }], [{ name: '', command: process.execPath }], [{ name: 'X', command: 'x.exe' }], [{ name: 'X', command: process.execPath }, { name: 'x', command: process.execPath }]]) {
+      assert.equal((await post('/api/save', { servers: [], emulators: [], myGames: bad })).status, 400);
+    }
+  } finally { s.close(); }
+});
