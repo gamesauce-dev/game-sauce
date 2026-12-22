@@ -3112,5 +3112,32 @@
   "de": "Plattform-Chips",
   "ja": "機種チップ",
   "it": "Etichette delle piattaforme"
+ },
+ "Random game picker": {
+  "fr": "Sélecteur de jeu aléatoire",
+  "zh": "随机选游戏",
+  "es": "Selector de juego al azar",
+  "pt": "Seletor de jogo aleatório",
+  "de": "Zufallsspiel-Auswahl",
+  "ja": "ランダムゲームピッカー",
+  "it": "Scegli un gioco a caso"
+ },
+ "Not sure what to play? Spin for three games from your library": {
+  "fr": "Vous ne savez pas à quoi jouer ? Lancez et découvrez trois jeux de votre bibliothèque",
+  "zh": "不知道玩什么？转一下，从你的游戏库中抽出三款",
+  "es": "¿No sabes a qué jugar? Gira y saca tres juegos de tu biblioteca",
+  "pt": "Não sabe o que jogar? Gire e receba três jogos da sua biblioteca",
+  "de": "Keine Ahnung, was du spielen sollst? Dreh und erhalte drei Spiele aus deiner Bibliothek",
+  "ja": "何を遊ぶか迷ったら、回してライブラリから3本を表示",
+  "it": "Non sai a cosa giocare? Gira e pesca tre giochi dalla tua libreria"
+ },
+ "The random game picker: pressing Spin, three games falling into place and a video playing for one of them": {
+  "fr": "Le sélecteur de jeu aléatoire : un appui sur Spin, trois jeux se mettent en place et la vidéo de l’un d’eux se lance",
+  "zh": "随机选游戏：按下 Spin，三款游戏落位，其中一款播放视频",
+  "es": "El selector de juego al azar: se pulsa Spin, caen tres juegos y se reproduce el vídeo de uno de ellos",
+  "pt": "O seletor de jogo aleatório: carrega-se em Spin, três jogos encaixam e passa o vídeo de um deles",
+  "de": "Die Zufallsauswahl: Spin drücken, drei Spiele rasten ein und zu einem läuft ein Video",
+  "ja": "ランダムゲームピッカー：Spin を押すと3本のゲームが並び、そのうち1本の動画が再生されます",
+  "it": "La scelta casuale: si preme Spin, tre giochi si fermano al loro posto e parte il video di uno di essi"
  }
 }
