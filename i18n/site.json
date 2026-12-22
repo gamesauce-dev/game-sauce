@@ -2554,5 +2554,221 @@
   "de": "In der Bibliothek Super Nintendo wählen, bei Battle Grand Prix auf „Im Browser spielen“ klicken und das Spiel lädt und startet in der Seite",
   "ja": "ライブラリでスーパーファミコンを選び、Battle Grand Prix の「ブラウザで遊ぶ」を押すと、ゲームがページ内で読み込まれて始まる",
   "it": "Scegliere Super Nintendo nella libreria, premere Gioca nel browser su Battle Grand Prix e il gioco che si carica e parte nella pagina"
+ },
+ "Attract mode": {
+  "fr": "Mode démo",
+  "zh": "演示模式",
+  "es": "Modo demostración",
+  "pt": "Modo de demonstração",
+  "de": "Vorführmodus",
+  "ja": "アトラクトモード",
+  "it": "Modalità dimostrativa"
+ },
+ "Leave it idle in full screen and your collection puts on a show.": {
+  "fr": "Laissez-le inactif en plein écran et votre collection fait le spectacle.",
+  "zh": "全屏闲置时，你的收藏会自动上演一场秀。",
+  "es": "Déjalo inactivo en pantalla completa y tu colección monta un espectáculo.",
+  "pt": "Deixe parado em tela cheia e sua coleção dá um show.",
+  "de": "Lass es im Vollbild ruhen, und deine Sammlung legt eine Show hin.",
+  "ja": "全画面のまま放置すると、コレクションがショーを始めます。",
+  "it": "Lascialo inattivo a schermo intero e la tua collezione dà spettacolo."
+ },
+ "Game videos": {
+  "fr": "Vidéos de jeux",
+  "zh": "游戏视频",
+  "es": "Vídeos de juegos",
+  "pt": "Vídeos de jogos",
+  "de": "Spielvideos",
+  "ja": "ゲーム動画",
+  "it": "Video dei giochi"
+ },
+ "Hover over a game that has a video and watch it play.": {
+  "fr": "Survolez un jeu qui a une vidéo et regardez-la.",
+  "zh": "把鼠标停在带视频的游戏上即可观看。",
+  "es": "Pasa el ratón sobre un juego con vídeo y míralo en marcha.",
+  "pt": "Passe o mouse sobre um jogo com vídeo e veja-o rodar.",
+  "de": "Fahre mit der Maus über ein Spiel mit Video und sieh zu.",
+  "ja": "動画のあるゲームにカーソルを合わせると、再生されます。",
+  "it": "Passa il mouse su un gioco che ha un video e guardalo."
+ },
+ "Game music": {
+  "fr": "Musique des jeux",
+  "zh": "游戏音乐",
+  "es": "Música de los juegos",
+  "pt": "Música dos jogos",
+  "de": "Spielmusik",
+  "ja": "ゲーム音楽",
+  "it": "Musica dei giochi"
+ },
+ "Each game can have its own tune.": {
+  "fr": "Chaque jeu peut avoir son propre air.",
+  "zh": "每款游戏都可以有自己的曲子。",
+  "es": "Cada juego puede tener su propia melodía.",
+  "pt": "Cada jogo pode ter sua própria música.",
+  "de": "Jedes Spiel kann seine eigene Melodie haben.",
+  "ja": "ゲームごとに専用の曲を設定できます。",
+  "it": "Ogni gioco può avere il suo motivo."
+ },
+ "Big Screen looks": {
+  "fr": "Styles du Grand écran",
+  "zh": "大屏幕主题",
+  "es": "Estilos de Pantalla grande",
+  "pt": "Visuais da Tela grande",
+  "de": "Großbild-Designs",
+  "ja": "ビッグスクリーンの見た目",
+  "it": "Stili di Big Screen"
+ },
+ "Three console-style looks for the TV.": {
+  "fr": "Trois styles inspirés des consoles pour la télé.",
+  "zh": "三种主机风格的电视界面。",
+  "es": "Tres estilos al modo de las consolas para la tele.",
+  "pt": "Três visuais no estilo de consoles para a TV.",
+  "de": "Drei Designs im Konsolenstil für den Fernseher.",
+  "ja": "テレビ向けに、ゲーム機風の見た目を3種類。",
+  "it": "Tre stili in stile console per la TV."
+ },
+ "Guided tours": {
+  "fr": "Visites guidées",
+  "zh": "导览",
+  "es": "Visitas guiadas",
+  "pt": "Tours guiados",
+  "de": "Geführte Touren",
+  "ja": "ガイドツアー",
+  "it": "Tour guidati"
+ },
+ "New users are shown where everything is.": {
+  "fr": "Les nouveaux venus découvrent où tout se trouve.",
+  "zh": "带新用户认识各项功能的位置。",
+  "es": "Los nuevos usuarios ven dónde está cada cosa.",
+  "pt": "Novos usuários veem onde está cada coisa.",
+  "de": "Neue Nutzer sehen, wo alles zu finden ist.",
+  "ja": "新しいユーザーに、どこに何があるかを案内します。",
+  "it": "I nuovi utenti scoprono dove si trova tutto."
+ },
+ "Age limits and groups": {
+  "fr": "Limites d’âge et groupes",
+  "zh": "年龄限制和用户组",
+  "es": "Límites de edad y grupos",
+  "pt": "Limites de idade e grupos",
+  "de": "Altersgrenzen und Gruppen",
+  "ja": "年齢制限とグループ",
+  "it": "Limiti di età e gruppi"
+ },
+ "Choose what each person can see.": {
+  "fr": "Choisissez ce que chacun peut voir.",
+  "zh": "决定每个人能看到什么。",
+  "es": "Elige qué puede ver cada persona.",
+  "pt": "Escolha o que cada pessoa pode ver.",
+  "de": "Lege fest, was jede Person sehen darf.",
+  "ja": "一人ひとりに表示する内容を選べます。",
+  "it": "Scegli cosa può vedere ogni persona."
+ },
+ "Emulators and BIOS vault": {
+  "fr": "Coffre à émulateurs et BIOS",
+  "zh": "模拟器和 BIOS 库",
+  "es": "Almacén de emuladores y BIOS",
+  "pt": "Cofre de emuladores e BIOS",
+  "de": "Tresor für Emulatoren und BIOS",
+  "ja": "エミュレーターとBIOSの保管庫",
+  "it": "Archivio di emulatori e BIOS"
+ },
+ "Emulators and BIOS files in one place for every PC.": {
+  "fr": "Émulateurs et fichiers BIOS au même endroit pour tous les PC.",
+  "zh": "模拟器和 BIOS 文件集中存放，供每台电脑使用。",
+  "es": "Emuladores y archivos BIOS en un solo sitio para todos los PC.",
+  "pt": "Emuladores e arquivos BIOS em um só lugar para todos os PCs.",
+  "de": "Emulatoren und BIOS-Dateien an einem Ort für jeden PC.",
+  "ja": "エミュレーターとBIOSファイルを1か所にまとめ、どのPCでも使えます。",
+  "it": "Emulatori e file BIOS in un unico posto per ogni PC."
+ },
+ "Hardware list": {
+  "fr": "Liste du matériel",
+  "zh": "硬件清单",
+  "es": "Lista de hardware",
+  "pt": "Lista de hardware",
+  "de": "Hardware-Liste",
+  "ja": "ハードウェア一覧",
+  "it": "Elenco hardware"
+ },
+ "Keep track of your consoles, controllers and receipts.": {
+  "fr": "Suivez vos consoles, manettes et reçus.",
+  "zh": "记录你的主机、手柄和收据。",
+  "es": "Lleva la cuenta de tus consolas, mandos y recibos.",
+  "pt": "Acompanhe seus consoles, controles e recibos.",
+  "de": "Behalte deine Konsolen, Controller und Belege im Blick.",
+  "ja": "ゲーム機、コントローラー、レシートを管理できます。",
+  "it": "Tieni traccia di console, controller e scontrini."
+ },
+ "Collector details": {
+  "fr": "Détails de collectionneur",
+  "zh": "收藏家信息",
+  "es": "Datos de coleccionista",
+  "pt": "Detalhes de colecionador",
+  "de": "Sammlerdetails",
+  "ja": "コレクター向けの情報",
+  "it": "Dettagli da collezionista"
+ },
+ "Condition, edition, price paid and value for every copy.": {
+  "fr": "État, édition, prix payé et valeur pour chaque exemplaire.",
+  "zh": "每一份拷贝的品相、版本、购入价和估值。",
+  "es": "Estado, edición, precio pagado y valor de cada copia.",
+  "pt": "Estado, edição, preço pago e valor de cada cópia.",
+  "de": "Zustand, Edition, Kaufpreis und Wert für jedes Exemplar.",
+  "ja": "1本ごとに状態、版、購入価格、評価額を記録。",
+  "it": "Condizioni, edizione, prezzo pagato e valore di ogni copia."
+ },
+ "What&#x27;s new": {
+  "fr": "Nouveautés",
+  "zh": "最新动态",
+  "es": "Novedades",
+  "pt": "Novidades",
+  "de": "Neuigkeiten",
+  "ja": "新着情報",
+  "it": "Novità"
+ },
+ "Attract mode: game videos play when game-sauce is left idle.": {
+  "fr": "Mode démo : des vidéos de jeux défilent quand game-sauce reste inactif.",
+  "zh": "演示模式：game-sauce 闲置时播放游戏视频。",
+  "es": "Modo demostración: se reproducen vídeos de juegos cuando game-sauce está inactivo.",
+  "pt": "Modo de demonstração: vídeos de jogos tocam quando o game-sauce fica parado.",
+  "de": "Vorführmodus: Spielvideos laufen, wenn game-sauce nicht benutzt wird.",
+  "ja": "アトラクトモード：game-sauceを放置するとゲーム動画が流れます。",
+  "it": "Modalità dimostrativa: i video dei giochi partono quando game-sauce resta inattivo."
+ },
+ "Guided tours that light up each button and say what it does.": {
+  "fr": "Des visites guidées qui éclairent chaque bouton et expliquent son rôle.",
+  "zh": "导览会依次点亮每个按钮并说明用途。",
+  "es": "Visitas guiadas que iluminan cada botón y explican para qué sirve.",
+  "pt": "Tours guiados que destacam cada botão e dizem o que ele faz.",
+  "de": "Geführte Touren, die jede Schaltfläche hervorheben und erklären.",
+  "ja": "ボタンを1つずつ光らせて役割を説明するガイドツアー。",
+  "it": "Tour guidati che illuminano ogni pulsante e spiegano a cosa serve."
+ },
+ "Collections open as a full page of covers, and you can add games from inside one.": {
+  "fr": "Les collections s’ouvrent en pleine page de jaquettes, et vous pouvez y ajouter des jeux directement.",
+  "zh": "合集以整页封面打开，并可在其中直接添加游戏。",
+  "es": "Las colecciones se abren como una página completa de carátulas y puedes añadir juegos desde dentro.",
+  "pt": "As coleções abrem como uma página inteira de capas, e dá para adicionar jogos de dentro delas.",
+  "de": "Sammlungen öffnen sich als ganze Seite voller Cover, und du kannst Spiele direkt darin hinzufügen.",
+  "ja": "コレクションはカバーが並ぶ全面ページで開き、その中からゲームを追加できます。",
+  "it": "Le raccolte si aprono come una pagina intera di copertine e puoi aggiungere giochi da lì."
+ },
+ "A full screen button in both looks.": {
+  "fr": "Un bouton plein écran dans les deux apparences.",
+  "zh": "两种界面都有全屏按钮。",
+  "es": "Un botón de pantalla completa en los dos aspectos.",
+  "pt": "Um botão de tela cheia nos dois visuais.",
+  "de": "Eine Vollbild-Schaltfläche in beiden Designs.",
+  "ja": "どちらの見た目にも全画面表示ボタンを追加。",
+  "it": "Un pulsante a schermo intero in entrambi gli aspetti."
+ },
+ "Read the full release notes": {
+  "fr": "Lire toutes les notes de version",
+  "zh": "查看完整的版本说明",
+  "es": "Leer las notas completas de la versión",
+  "pt": "Ler as notas completas da versão",
+  "de": "Alle Versionshinweise lesen",
+  "ja": "リリースノートの全文を読む",
+  "it": "Leggi le note di rilascio complete"
  }
 }

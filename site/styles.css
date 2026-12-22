@@ -215,6 +215,14 @@ html:lang(ja) body, html:lang(zh-Hans) body { line-break: strict; word-break: au
 }
 @media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
 
+/* the latest release, above the features: changed by hand at each release */
+.whats-new { padding: 40px 0 0; }
+.wn { max-width: 720px; margin-inline: auto; padding: 20px 26px; border: 1px solid rgba(63, 214, 198, .5); border-radius: 18px; background: rgba(255,255,255,.03); box-shadow: 0 0 24px rgba(63, 214, 198, .18); text-align: center; }
+.wn h2 { margin: 0; font-size: 1.5rem; }
+.wn-ver { margin: 2px 0 10px; color: var(--accent-2); font-size: .9rem; }
+.wn ul { margin: 0 0 12px; padding-left: 20px; text-align: left; line-height: 1.5; }
+.wn-more a { color: var(--accent-2); }
+
 /* grouped feature lists */
 .fgroups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 28px; }
 .fgroup { padding: 22px 22px 8px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.03); }
