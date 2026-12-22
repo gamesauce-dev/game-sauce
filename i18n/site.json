@@ -98,14 +98,14 @@
   "ja": "無料 &middot; オープンソース &middot; セルフホスト",
   "it": "Gratuito &middot; open source &middot; self-hosted"
  },
- "Your game collection,<br>on your own server.": {
-  "fr": "Votre collection de jeux,<br>sur votre propre serveur.",
-  "zh": "你的游戏收藏，<br>放在你自己的服务器上。",
-  "es": "Tu colección de juegos,<br>en tu propio servidor.",
-  "pt": "Sua coleção de jogos,<br>no seu próprio servidor.",
-  "de": "Deine Spielesammlung,<br>auf deinem eigenen Server.",
-  "ja": "あなたのゲームコレクションを、<br>自分のサーバーに。",
-  "it": "La tua collezione di giochi,<br>sul tuo server."
+ "Your game collection,<br>on your own server or PC.": {
+  "fr": "Votre collection de jeux,<br>sur votre propre serveur ou PC.",
+  "zh": "你的游戏收藏，<br>放在你自己的服务器或电脑上。",
+  "es": "Tu colección de juegos,<br>en tu propio servidor o PC.",
+  "pt": "Sua coleção de jogos,<br>no seu próprio servidor ou PC.",
+  "de": "Deine Spielesammlung,<br>auf deinem eigenen Server oder PC.",
+  "ja": "あなたのゲームコレクションを、<br>自分のサーバーや PC に。",
+  "it": "La tua collezione di giochi,<br>sul tuo server o PC."
  },
  "game-sauce catalogues the games you own, fetches the artwork, plays many of them in your browser, starts the rest in the emulators on your PC, and puts the whole library on the TV with a gamepad-driven Big Screen.": {
   "fr": "game-sauce répertorie les jeux que vous possédez, récupère les jaquettes, fait tourner beaucoup d'entre eux dans votre navigateur, lance les autres dans les émulateurs de votre PC, et affiche toute la bibliothèque sur la télé avec un Grand écran piloté à la manette.",
