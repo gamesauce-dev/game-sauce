@@ -10,6 +10,17 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HEX = /^#[0-9a-f]{6}$/i;
 const PAGE = 500, MAX = 3000;       // games fetched for one platform, a page at a time
 
+/** Every page of a game list (`page(offset)` asks for one), keeping the games `keep` accepts. The offset counts what the server sent, not what was kept, so a game left out is not asked for again. At most MAX games are read. */
+export async function pagedGames(page, keep) {
+  let all = [], offset = 0, total = Infinity;
+  while (offset < Math.min(total, MAX)) {
+    const data = await page(offset);
+    if (!data.items.length) break;
+    total = data.total; offset += data.items.length; all = all.concat(data.items.filter(keep));
+  }
+  return all;
+}
+
 /** Where a game sits on the wheel for its distance `o` from the middle one (0 = middle). Pure, so it can be tested. */
 export function wheelStyle(o) {
   const a = Math.abs(o);
@@ -215,17 +226,11 @@ export function openBigScreen(host) {
       st.cache.set(key, sj); sj.catch(() => st.cache.delete(key));
       return sj;
     }
-    const job = (async () => {
-      let all = [], total = Infinity;
-      while (all.length < Math.min(total, MAX)) {
-        const q = new URLSearchParams({ ...srcQuery(s), sort: 'title', limit: String(PAGE), offset: String(all.length) });
-        if (s.kind === 'platform' && (host.user()?.play_only || !launchable(s.slug))) q.set('playable', '1');   // no emulator of this platform on this PC: only the games that play in the browser
-        const data = await host.api(`/roms?${q}`);
-        total = data.total; all = all.concat(s.kind === 'platform' ? data.items.filter((g) => !g.missing && !g.multidisc) : data.items.filter(usable));
-        if (!data.items.length) break;
-      }
-      return all;
-    })();
+    const job = pagedGames((offset) => {
+      const q = new URLSearchParams({ ...srcQuery(s), sort: 'title', limit: String(PAGE), offset: String(offset) });
+      if (s.kind === 'platform' && (host.user()?.play_only || !launchable(s.slug))) q.set('playable', '1');   // no emulator of this platform on this PC: only the games that play in the browser
+      return host.api(`/roms?${q}`);
+    }, s.kind === 'platform' ? (g) => !g.missing && !g.multidisc : usable);
     st.cache.set(key, job); job.catch(() => st.cache.delete(key));
     return job;
   };

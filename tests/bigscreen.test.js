@@ -563,3 +563,17 @@ test('Big Screen Xbox 360 look: the three Xbox blades carry our own drawn marks,
   assert.match(js, /const drawn = BLADE_MARKS\[b\.p\.slug\];\s*if \(drawn\) return `<svg class="bs-bl-lab bs-bl-mark/, 'a drawn mark takes the place of the logo picture');
   assert.ok(css.includes('svg.bs-bl-mark') && css.includes('writing-mode: horizontal-tb'), 'the marks are styled, and read across their own box before the blade turns them');
 });
+
+test('Big Screen: a list with games left out (missing, multi-disc) is read page by page without listing any game twice', async () => {
+  const { pagedGames } = await import('../public/bigscreen.js');
+  const lib = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, multidisc: i < 4 ? 1 : 0 }));
+  const serve = (size, asked) => async (offset) => { asked.push(offset); return { total: lib.length, items: lib.slice(offset, offset + size) }; };
+  for (const size of [500, 5]) {   // all in one answer, and over several pages
+    const asked = [], got = await pagedGames(serve(size, asked), (g) => !g.multidisc);
+    assert.deepEqual(got.map((g) => g.id), [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    assert.deepEqual(asked, size === 500 ? [0] : [0, 5, 10]);
+  }
+  assert.deepEqual(await pagedGames(async () => ({ total: 9, items: [] }), () => true), [], 'an empty page ends it, whatever the total says');
+  let pages = 0; await pagedGames(async (offset) => { pages++; return { total: 10000, items: Array.from({ length: 500 }, (_, i) => ({ id: offset + i })) }; }, () => false);
+  assert.equal(pages, 6, 'no more than 3000 games are read, even when none is kept');
+});
