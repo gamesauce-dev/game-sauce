@@ -5,21 +5,11 @@
 // On top of those: the collection chooser, a keyboard to type a name with the pad, and a question (hide from everyone?).
 // The pad is read by public/gamepad.js, which sends what was pressed to this layer as a 'cv-pad' event (the same way the cover carousel is driven).
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
+import { pagedGames } from './paged.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HEX = /^#[0-9a-f]{6}$/i;
 const PAGE = 500, MAX = 3000;       // games fetched for one platform, a page at a time
-
-/** Every page of a game list (`page(offset)` asks for one), keeping the games `keep` accepts. The offset counts what the server sent, not what was kept, so a game left out is not asked for again. At most MAX games are read. */
-export async function pagedGames(page, keep) {
-  let all = [], offset = 0, total = Infinity;
-  while (offset < Math.min(total, MAX)) {
-    const data = await page(offset);
-    if (!data.items.length) break;
-    total = data.total; offset += data.items.length; all = all.concat(data.items.filter(keep));
-  }
-  return all;
-}
 
 /** Where a game sits on the wheel for its distance `o` from the middle one (0 = middle). Pure, so it can be tested. */
 export function wheelStyle(o) {
@@ -230,7 +220,7 @@ export function openBigScreen(host) {
       const q = new URLSearchParams({ ...srcQuery(s), sort: 'title', limit: String(PAGE), offset: String(offset) });
       if (s.kind === 'platform' && (host.user()?.play_only || !launchable(s.slug))) q.set('playable', '1');   // no emulator of this platform on this PC: only the games that play in the browser
       return host.api(`/roms?${q}`);
-    }, s.kind === 'platform' ? (g) => !g.missing && !g.multidisc : usable);
+    }, s.kind === 'platform' ? (g) => !g.missing && !g.multidisc : usable, MAX);
     st.cache.set(key, job); job.catch(() => st.cache.delete(key));
     return job;
   };

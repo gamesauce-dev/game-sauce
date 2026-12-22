@@ -2,6 +2,7 @@
 // platform as covers on a gentle arc, the middle one in front. Enter, or a click on the middle cover, plays it (in the browser when it can be, otherwise on this PC's own emulator).
 // The backdrop is the family's colour, drifting slowly, with a wash of the middle cover's own colours that changes as you scroll.
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
+import { pagedGames } from './paged.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -199,17 +200,18 @@ export function openCarousel(host) {
       empty.classList.toggle('hidden', st.games.length > 0); empty.textContent = 'No Steam games have their Play button on yet.'; render(); return;
     }
     try {
-      let all = [], total = Infinity;
-      while (all.length < Math.min(total, MAX)) {
-        const q = new URLSearchParams({ platform: slug, sort: 'title', limit: String(PAGE), offset: String(all.length) });
+      let shown = false;
+      const all = await pagedGames((offset) => {
+        const q = new URLSearchParams({ platform: slug, sort: 'title', limit: String(PAGE), offset: String(offset) });
         if (host.user()?.play_only || !launchable(slug)) q.set('playable', '1');   // no emulator of this platform on this PC: only the games that play in the browser
-        const data = await host.api(`/roms?${q}`);
-        if (tok !== st.loading) return;
-        total = data.total; all = all.concat(data.items.filter((g) => !g.missing && !g.multidisc));   // a game on several discs cannot be started from here (one file is sent)   // a game whose file is not reachable cannot be started either
-        if (!data.items.length) break;
-        if (all.length === data.items.length) { st.games = all; empty.classList.add('hidden'); render(); }   // show the first page at once
-      }
-      st.games = all; if (tok === st.loading) { empty.classList.toggle('hidden', all.length > 0); empty.textContent = 'No games here yet.'; render(); }
+        return host.api(`/roms?${q}`);
+      }, (g) => !g.missing && !g.multidisc, MAX, (sofar) => {   // a game on several discs cannot be started from here (one file is sent), nor one whose file is not reachable
+        if (tok !== st.loading) return false;
+        if (!shown && sofar.length) { shown = true; st.games = sofar; empty.classList.add('hidden'); render(); }   // show the first page at once
+        return true;
+      });
+      if (tok !== st.loading) return;
+      st.games = all; empty.classList.toggle('hidden', all.length > 0); empty.textContent = 'No games here yet.'; render();
     } catch (err) { if (tok === st.loading) { empty.classList.remove('hidden'); empty.textContent = err.message || 'Could not load the games'; } }
   };
   const chooseFam = (f) => {

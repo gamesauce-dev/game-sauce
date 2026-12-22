@@ -10,7 +10,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Fixed
 
-- **Big Screen:** games were listed twice on a platform that has missing or multi-disc games.
+- **Big Screen and Carousel:** games were listed twice on a platform that has missing or multi-disc games.
 
 ## [0.32.0] - 2026-12-21
 
