@@ -3014,15 +3014,6 @@
   "ja": "デモ用ライブラリの短い動画です。",
   "it": "Brevi filmati da una libreria dimostrativa."
  },
- "Browsing and searching the Library": {
-  "fr": "Parcourir la bibliothèque et y faire une recherche",
-  "zh": "浏览和搜索游戏库",
-  "es": "Explorar y buscar en la biblioteca",
-  "pt": "Navegar e pesquisar na biblioteca",
-  "de": "In der Bibliothek stöbern und suchen",
-  "ja": "ライブラリを眺めて検索",
-  "it": "Sfogliare la libreria e cercare"
- },
  "Attract mode: your games show themselves off when you are away": {
   "fr": "Mode démonstration : vos jeux se mettent en valeur quand vous êtes absent",
   "zh": "吸引模式：你离开时，游戏自动轮番展示",
@@ -3076,5 +3067,32 @@
   "de": "Sammlungen: aufgefächerte Cover je Sammlung, dann werden zwei Sammlungen geöffnet",
   "ja": "コレクション：各コレクションのカバーが扇状に並び、2つを開きます",
   "it": "Raccolte: copertine a ventaglio per ogni raccolta, poi due raccolte aperte"
+ },
+ "Browsing and searching the Library, with platform logos": {
+  "fr": "Parcourir la bibliothèque et y chercher, avec les logos des plateformes",
+  "zh": "浏览和搜索游戏库（显示平台徽标）",
+  "es": "Explorar y buscar en la biblioteca, con logotipos de plataforma",
+  "pt": "Navegar e pesquisar na biblioteca, com logótipos das plataformas",
+  "de": "In der Bibliothek stöbern und suchen, mit Plattform-Logos",
+  "ja": "機種ロゴ表示でライブラリを眺めて検索",
+  "it": "Sfogliare la libreria e cercare, con i loghi delle piattaforme"
+ },
+ "Or show platforms as colour chips with game counts": {
+  "fr": "Ou affichez les plateformes en étiquettes de couleur avec le nombre de jeux",
+  "zh": "也可以用带游戏数量的彩色标签显示平台",
+  "es": "O muestra las plataformas como etiquetas de color con el número de juegos",
+  "pt": "Ou mostre as plataformas como etiquetas coloridas com o número de jogos",
+  "de": "Oder Plattformen als farbige Chips mit Spielanzahl anzeigen",
+  "ja": "機種をゲーム数付きのカラーチップで表示することも",
+  "it": "Oppure mostra le piattaforme come etichette colorate con il numero di giochi"
+ },
+ "The Library with platforms shown as chips: opening a family to see its platforms, then searching": {
+  "fr": "La bibliothèque avec les plateformes en étiquettes : ouverture d’une famille pour voir ses plateformes, puis recherche",
+  "zh": "以标签显示平台的游戏库：展开一个系列查看其平台，然后搜索",
+  "es": "La biblioteca con las plataformas como etiquetas: abrir una familia para ver sus plataformas y después buscar",
+  "pt": "A biblioteca com as plataformas em etiquetas: abrir uma família para ver as suas plataformas e depois pesquisar",
+  "de": "Die Bibliothek mit Plattformen als Chips: eine Familie öffnen, ihre Plattformen sehen und dann suchen",
+  "ja": "機種をチップ表示したライブラリ：ファミリーを開いて機種を確認し、検索",
+  "it": "La libreria con le piattaforme come etichette: aprire una famiglia per vederne le piattaforme, poi cercare"
  }
 }
