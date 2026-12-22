@@ -341,15 +341,6 @@
   "ja": "動くところを見る",
   "it": "Guardalo in azione"
  },
- "Two short clips from the built-in demo library.": {
-  "fr": "Deux courts extraits de la bibliothèque de démonstration intégrée.",
-  "zh": "来自内置演示游戏库的两段短片。",
-  "es": "Dos clips cortos de la biblioteca de demostración incluida.",
-  "pt": "Dois clipes curtos da biblioteca de demonstração embutida.",
-  "de": "Zwei kurze Clips aus der eingebauten Demobibliothek.",
-  "ja": "内蔵のデモライブラリからの短いクリップが2つ。",
-  "it": "Due brevi clip dalla libreria demo integrata."
- },
  "Big Screen on the TV": {
   "fr": "Le Grand écran sur la télé",
   "zh": "电视上的大屏幕",
@@ -358,15 +349,6 @@
   "de": "Großbildmodus auf dem Fernseher",
   "ja": "テレビでビッグスクリーン",
   "it": "Big Screen sulla TV"
- },
- "Searching the Library and opening a game": {
-  "fr": "Rechercher dans la bibliothèque et ouvrir un jeu",
-  "zh": "在游戏库中搜索并打开游戏",
-  "es": "Buscar en la Biblioteca y abrir un juego",
-  "pt": "Pesquisando na Biblioteca e abrindo um jogo",
-  "de": "Die Bibliothek durchsuchen und ein Spiel öffnen",
-  "ja": "ライブラリを検索してゲームを開く",
-  "it": "Cercare nella Libreria e aprire un gioco"
  },
  "Big Screen: your library on the TV": {
   "fr": "Grand écran : votre bibliothèque sur la télé",
@@ -988,24 +970,6 @@
   "de": "Die game-sauce-Bibliothek: ein Raster aus Spielecovern mit Plattformfiltern und einer A-bis-Z-Leiste",
   "ja": "game-sauce のライブラリ：プラットフォームのフィルターと A〜Z バーが付いた、ゲームカバーのグリッド",
   "it": "La libreria di game-sauce: una griglia di copertine di giochi con filtri per piattaforma e una barra dalla A alla Z"
- },
- "Big Screen: scrolling the wheel of games, jumping by letter, opening a game and going back": {
-  "fr": "Grand écran : défilement de la roue de jeux, saut par lettre, ouverture d'un jeu et retour",
-  "zh": "大屏幕：滚动游戏转盘、按字母跳转、打开游戏并返回",
-  "es": "Pantalla grande: desplazar la rueda de juegos, saltar por letra, abrir un juego y volver",
-  "pt": "Tela grande: rolando a roda de jogos, pulando por letra, abrindo um jogo e voltando",
-  "de": "Großbildmodus: das Rad aus Spielen scrollen, nach Buchstaben springen, ein Spiel öffnen und zurückgehen",
-  "ja": "ビッグスクリーン：ゲームのホイールをスクロールし、文字でジャンプして、ゲームを開き、戻る",
-  "it": "Big Screen: scorrere la ruota dei giochi, saltare per lettera, aprire un gioco e tornare indietro"
- },
- "The Library: searching for a game and opening its details": {
-  "fr": "La bibliothèque : recherche d'un jeu et ouverture de ses détails",
-  "zh": "游戏库：搜索一个游戏并打开它的详情",
-  "es": "La Biblioteca: buscar un juego y abrir sus detalles",
-  "pt": "A Biblioteca: pesquisando um jogo e abrindo seus detalhes",
-  "de": "Die Bibliothek: ein Spiel suchen und seine Details öffnen",
-  "ja": "ライブラリ：ゲームを検索して詳細を開く",
-  "it": "La Libreria: cercare un gioco e aprirne i dettagli"
  },
  "Big Screen: a wheel of games with the selected game in the middle, an A to Z strip on the right and controller hints along the bottom": {
   "fr": "Grand écran : une roue de jeux avec le jeu sélectionné au milieu, une barre de A à Z à droite et les indications de la manette en bas",
@@ -3040,5 +3004,77 @@
   "de": "Markiere eine Xbox-One- oder Series-Disc aus deinem Regal als auch in deiner digitalen Bibliothek vorhanden.",
   "ja": "棚にあるXbox OneやSeriesのディスクを、デジタルライブラリにもあるものとして記録できます。",
   "it": "Segnala che un disco Xbox One o Series sullo scaffale è anche nella tua libreria digitale."
+ },
+ "Short clips from a demo library.": {
+  "fr": "Courts extraits d’une bibliothèque de démonstration.",
+  "zh": "来自演示游戏库的短片。",
+  "es": "Clips cortos de una biblioteca de demostración.",
+  "pt": "Vídeos curtos de uma biblioteca de demonstração.",
+  "de": "Kurze Clips aus einer Demo-Bibliothek.",
+  "ja": "デモ用ライブラリの短い動画です。",
+  "it": "Brevi filmati da una libreria dimostrativa."
+ },
+ "Browsing and searching the Library": {
+  "fr": "Parcourir la bibliothèque et y faire une recherche",
+  "zh": "浏览和搜索游戏库",
+  "es": "Explorar y buscar en la biblioteca",
+  "pt": "Navegar e pesquisar na biblioteca",
+  "de": "In der Bibliothek stöbern und suchen",
+  "ja": "ライブラリを眺めて検索",
+  "it": "Sfogliare la libreria e cercare"
+ },
+ "Attract mode: your games show themselves off when you are away": {
+  "fr": "Mode démonstration : vos jeux se mettent en valeur quand vous êtes absent",
+  "zh": "吸引模式：你离开时，游戏自动轮番展示",
+  "es": "Modo atracción: tus juegos se lucen cuando no estás",
+  "pt": "Modo de atração: os seus jogos exibem-se quando não está",
+  "de": "Attract-Modus: Deine Spiele zeigen sich, wenn du weg bist",
+  "ja": "アトラクトモード：離れている間、ゲームが自分をアピール",
+  "it": "Modalità attract: i tuoi giochi si mettono in mostra quando non ci sei"
+ },
+ "Collections: group games your way": {
+  "fr": "Collections : regroupez vos jeux à votre façon",
+  "zh": "收藏集：按你的方式给游戏分组",
+  "es": "Colecciones: agrupa los juegos a tu manera",
+  "pt": "Coleções: agrupe os jogos à sua maneira",
+  "de": "Sammlungen: Spiele so gruppieren, wie du willst",
+  "ja": "コレクション：好きなようにゲームをまとめる",
+  "it": "Raccolte: raggruppa i giochi come vuoi tu"
+ },
+ "The Library: scrolling the covers, jumping to a letter and searching for a game": {
+  "fr": "La bibliothèque : défilement des jaquettes, saut à une lettre et recherche d’un jeu",
+  "zh": "游戏库：滚动浏览封面、按字母跳转并搜索游戏",
+  "es": "La biblioteca: recorrer las carátulas, saltar a una letra y buscar un juego",
+  "pt": "A biblioteca: percorrer as capas, saltar para uma letra e procurar um jogo",
+  "de": "Die Bibliothek: durch die Cover scrollen, zu einem Buchstaben springen und ein Spiel suchen",
+  "ja": "ライブラリ：カバーをスクロールし、文字へジャンプしてゲームを検索",
+  "it": "La libreria: scorrere le copertine, saltare a una lettera e cercare un gioco"
+ },
+ "Big Screen: choosing a platform, then browsing games in two console-style looks": {
+  "fr": "Grand écran : choix d’une plateforme, puis parcours des jeux dans deux styles façon console",
+  "zh": "大屏幕模式：选择平台，然后以两种主机风格界面浏览游戏",
+  "es": "Pantalla grande: elegir una plataforma y explorar juegos en dos estilos de consola",
+  "pt": "Ecrã grande: escolher uma plataforma e percorrer jogos em dois estilos de consola",
+  "de": "Big Screen: eine Plattform wählen und dann in zwei Konsolen-Looks durch die Spiele blättern",
+  "ja": "ビッグスクリーン：機種を選び、ゲーム機風の2つの見た目でゲームを閲覧",
+  "it": "Big Screen: scegliere una piattaforma e sfogliare i giochi in due stili da console"
+ },
+ "Attract mode: games slide in one after another, each with its background, logo, cover and video": {
+  "fr": "Mode démonstration : les jeux arrivent l’un après l’autre, chacun avec son fond, son logo, sa jaquette et sa vidéo",
+  "zh": "吸引模式：游戏一个接一个滑入，各自带有背景、徽标、封面和视频",
+  "es": "Modo atracción: los juegos entran uno tras otro, cada uno con su fondo, logotipo, carátula y vídeo",
+  "pt": "Modo de atração: os jogos entram um após outro, cada um com fundo, logótipo, capa e vídeo",
+  "de": "Attract-Modus: Spiele gleiten nacheinander herein, jedes mit Hintergrund, Logo, Cover und Video",
+  "ja": "アトラクトモード：背景、ロゴ、カバー、動画を備えたゲームが次々に登場",
+  "it": "Modalità attract: i giochi entrano uno dopo l’altro, ognuno con sfondo, logo, copertina e video"
+ },
+ "Collections: covers fanned out for each collection, then two collections opened": {
+  "fr": "Collections : les jaquettes en éventail pour chaque collection, puis deux collections ouvertes",
+  "zh": "收藏集：每个收藏集的封面呈扇形展开，随后打开其中两个",
+  "es": "Colecciones: carátulas en abanico en cada colección y luego dos colecciones abiertas",
+  "pt": "Coleções: capas em leque em cada coleção e depois duas coleções abertas",
+  "de": "Sammlungen: aufgefächerte Cover je Sammlung, dann werden zwei Sammlungen geöffnet",
+  "ja": "コレクション：各コレクションのカバーが扇状に並び、2つを開きます",
+  "it": "Raccolte: copertine a ventaglio per ogni raccolta, poi due raccolte aperte"
  }
 }
