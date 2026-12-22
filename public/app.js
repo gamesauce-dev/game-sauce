@@ -6556,7 +6556,7 @@ function welcomeCards(isAdmin) {
         <p>${isAdmin
           ? 'This quick tour gets your library ready: your country, your password and picture, where game details come from, and your first folder of games.'
           : 'This takes a minute: set your own password and, if you like, a picture. Then you are ready to browse.'}</p>
-        <p class="hint">You can skip any step and find everything later in Settings (the gear next to your name).</p>` },
+        <p class="hint">You can skip any step and find everything later in Settings (the gear icon).</p>` },
     ...(isAdmin ? [{ id: 'country', title: 'Where are you?', body: () => `
         <p>This sets the currency, how dates are shown and which age ratings are used, for everyone on this server.</p>
         <div id="wz-country"></div>
@@ -6624,7 +6624,7 @@ function welcomeCards(isAdmin) {
     );
   }
   cards.push({ id: 'done', title: 'You are all set', body: () => `
-      <p>${isAdmin ? 'Your library will fill in as games are found.' : 'Have a look around.'} Settings (the gear next to your name) has everything this tour covered, and you can run the tour again from <b>My account</b>.</p>` });
+      <p>${isAdmin ? 'Your library will fill in as games are found.' : 'Have a look around.'} Settings (the gear icon) has everything this tour covered, and you can run the tour again from <b>My account</b>.</p>` });
   return cards;
 }
 

@@ -235,7 +235,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          note="**New in 0.32.0:** **Attract mode**: after 5 minutes without use, game videos play full screen with each game's background picture, logo and cover. Turn it on per device under Settings > My account; it needs at least 10 games that have all four. A new **Full screen** button. **Guided tours** show new users and admins where things are (run them again from Settings > Welcome tour). **Collections** open as pages of covers, with an Add games button. A game's theme and gameplay videos now play in turn, downloads and rescans show their progress, and CSV exports save properly in the Mac app.
+          note="**New in 0.33.0:** **Random game picker**: a fruit-machine row on Home. Press Spin, and three games from your library fall into place; narrow it by platform, genre or what can be played in the browser. **Modern is now the look new installs start in**; people on an existing install keep the look they have. **Fixed:** Big Screen and the Carousel no longer list some games twice.
 
           **Before updating, back up the database (Settings > Backups).** If you go back to an older version, restore that backup: versions before 0.28.0 do not know about DLC or the new purchase details and will not protect them. The first start also brings games with titles in other scripts up to date: if different titles shared a video, add the right video again under **Tools > Game Videos**. The changelog has the details.
 

@@ -4,9 +4,15 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-22
+
 ### Added
 
 - **Random game picker:** a fruit-machine row on Home. Press Spin and three games from your library fall into place; choose one to open it. Narrow it by platform, genre or what can be played in the browser. Rest the mouse on a game in a reel to play its video.
+
+### Changed
+
+- **Modern is now the look a new install starts in**, for the first admin as well as for people added afterwards, and it is no longer called a preview. People on an existing install keep the look they have, and anyone can switch between Modern and Classic.
 
 ### Fixed
 

@@ -66,7 +66,7 @@ That removes the "downloaded from the internet" mark; it does not ask again. You
 - **Verifies dumps** against No-Intro / Redump DATs and shows have/want reports.
 - **Two looks, your choice.** **Classic** (sidebar) and **Modern**: an icon bar along the top with a rolling ticker, a
   platform chip row, an A-Z bar, a details window you can pin beside the games, light and dark modes, and an optional
-  retro font. It is a personal setting; new accounts start in Modern. Both run on the same data.
+  retro font. It is a personal setting; new installs and new accounts start in Modern. Both run on the same data.
 - **Collections, favourites, hidden games, users and roles, an activity log.** Collections are private to whoever
   made them. **Play-only accounts** see just the games that can be played in the browser, with no downloads or admin. People can send each other **private messages**, and an admin can post a **notice** that everyone sees.
 - **Export and import your game data:** a CSV of every game's details, a zip of the covers, and an import that

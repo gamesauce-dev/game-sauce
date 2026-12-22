@@ -115,6 +115,11 @@ initAuthTables();
 
 const userCount = () => db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
 
+/** New people start in the Modern look (they can switch to Classic any time). People who already exist are left as they are. */
+const startInModern = (userId) => {
+  try { db.prepare("INSERT OR IGNORE INTO user_prefs (user_id, key, value) VALUES (?, 'ui_mode', 'modern')").run(Number(userId)); } catch { /* prefs table missing: they simply start in Classic */ }
+};
+
 /** First run: create the owner account from the environment if there is none. */
 export async function bootstrapAdmin() {
   if (userCount() > 0) return null;
@@ -126,8 +131,9 @@ export async function bootstrapAdmin() {
     // No password supplied: generate one and print it exactly once. Better than
     // shipping a default like "admin/admin".
     const generated = randomToken(12);
-    db.prepare('INSERT INTO users (username, password_hash, role, colour) VALUES (?, ?, ?, ?)')
+    const made = db.prepare('INSERT INTO users (username, password_hash, role, colour) VALUES (?, ?, ?, ?)')
       .run(username, await hashPassword(generated), 'admin', nextUserColour(db.prepare('SELECT colour FROM users').all().map((u) => u.colour)));
+    startInModern(made.lastInsertRowid);
     console.log('─'.repeat(64));
     console.log('game-sauce: created the first account');
     console.log(`  username: ${username}`);
@@ -142,8 +148,9 @@ export async function bootstrapAdmin() {
     throw new Error(`GAMESAUCE_ADMIN_PASSWORD needs ${problems.join(', ')}`);
   }
 
-  db.prepare('INSERT INTO users (username, password_hash, role, colour) VALUES (?, ?, ?, ?)')
+  const made = db.prepare('INSERT INTO users (username, password_hash, role, colour) VALUES (?, ?, ?, ?)')
     .run(username, await hashPassword(password), 'admin', nextUserColour(db.prepare('SELECT colour FROM users').all().map((u) => u.colour)));
+  startInModern(made.lastInsertRowid);
   console.log(`game-sauce: created admin account "${username}" from GAMESAUCE_ADMIN_PASSWORD`);
   return { username, generated: false };
 }
@@ -254,8 +261,7 @@ export async function createUser({ username, password, display_name = null, role
     setUserGroups(Number(made.lastInsertRowid), groups);
     return made;
   })();
-  // New people start in the Modern look (they can switch to Classic any time). People who already exist are left as they are.
-  try { db.prepare("INSERT OR IGNORE INTO user_prefs (user_id, key, value) VALUES (?, 'ui_mode', 'modern')").run(Number(info.lastInsertRowid)); } catch { /* prefs table missing: they simply start in Classic */ }
+  startInModern(info.lastInsertRowid);
   return { id: Number(info.lastInsertRowid), username: name, role, colour: chosen };
 }
 

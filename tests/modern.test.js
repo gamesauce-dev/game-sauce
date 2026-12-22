@@ -38,10 +38,15 @@ after(async () => {
   try { fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); } catch { /* best effort */ }
 });
 
+test('the first account of a new install starts in Modern', async () => {
+  assert.equal((await call('/api/prefs', { token: adminTok })).body.ui_mode, 'modern');
+});
+
 test('each person can choose Classic or Modern, and only those two', async () => {
   assert.equal((await call('/api/prefs/ui_mode', { token: memberTok, method: 'PUT', body: { value: 'modern' } })).status, 200);
   assert.equal((await call('/api/prefs', { token: memberTok })).body.ui_mode, 'modern');
-  assert.equal((await call('/api/prefs', { token: adminTok })).body.ui_mode, undefined, 'it is per person: the admin is still on Classic');
+  assert.equal((await call('/api/prefs/ui_mode', { token: adminTok, method: 'PUT', body: { value: 'classic' } })).status, 200);
+  assert.equal((await call('/api/prefs', { token: memberTok })).body.ui_mode, 'modern', 'it is per person: the admin choosing Classic changes nobody else');
   assert.equal((await call('/api/prefs/ui_mode', { token: memberTok, method: 'PUT', body: { value: 'neon' } })).status, 400);
   assert.equal((await call('/api/prefs/ui_mode', { token: memberTok, method: 'PUT', body: { value: null } })).status, 200);
   assert.equal((await call('/api/prefs', { token: memberTok })).body.ui_mode, undefined, 'cleared: back to Classic');
