@@ -14,6 +14,7 @@ import { setPurchase, purchaseOf, dlcOf, addDlc, editDlc, removeDlc } from '../l
 import { bucketOf, getDetails, describeAccount, saveAccount, removeAccount, syncSteam, listGames, countGames, forgetMissingConsoleCovers, countStores, setMark, parseSteamId, looksLikeKey } from '../lib/steam.js';
 import { sendImage } from '../lib/webp.js';
 import { pickedCandidate } from '../lib/safefetch.js';
+import { mintLibraryToken, preview as pcPreview, apply as pcApply, discardHeld } from '../lib/pcgames.js';
 
 const router = express.Router();
 const me = (req) => Number(req.user?.id ?? -1);
@@ -195,6 +196,15 @@ router.delete('/games/:store/:appId', (req, res) => {
   try { res.json(removeConsoleGame(me(req), String(req.params.store), req.params.appId)); }
   catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; }
 });
+
+// "Get my PC games" (src/lib/pcgames.js): a link for the launcher, the list it sent as a preview, and saving what was ticked.
+router.post('/pc/link', (req, res) => { res.json(mintLibraryToken(me(req))); });
+router.get('/pc', (req, res) => { res.json(pcPreview(me(req))); });
+router.post('/pc/apply', (req, res) => {
+  try { const r = pcApply(me(req), req.body || {}); req.auditDetail = r; res.json(r); }
+  catch (err) { if (err.status) return res.status(err.status).json({ error: err.message }); throw err; }
+});
+router.delete('/pc', (req, res) => { discardHeld(me(req)); res.json({ waiting: false }); });
 
 router.put('/steam', (req, res) => {
   const steamId = parseSteamId(req.body?.steam_id);

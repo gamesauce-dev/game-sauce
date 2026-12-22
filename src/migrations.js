@@ -839,6 +839,8 @@ export function carryCollectorDetails() {
 }
 
 /* ── v77: the operating systems of a PC game (Digital and Physical), and a Physical copy's activation code. ── */
+// The store's own product id, for a game brought in by "Get my PC games": a refresh finds it again even after it has been renamed.
+if (!db.prepare('PRAGMA table_info(digital_games)').all().some((c) => c.name === 'source_id')) db.exec('ALTER TABLE digital_games ADD COLUMN source_id TEXT');
 for (const [table, col] of [['physical_games', 'os'], ['physical_games', 'activation_code'], ['digital_games', 'os']]) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} TEXT`);
 }

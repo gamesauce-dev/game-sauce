@@ -18,7 +18,12 @@ export const CONSOLE_STORES = {
   playstation: { label: 'PlayStation', short: 'PS', meta: ['ps4', 'ps5', 'ps3'] },
   nintendo: { label: 'Nintendo', short: 'NINTENDO', meta: ['switch', 'switch2', 'wii', 'wiiu', '3ds', 'nds'] },
   xbox: { label: 'Xbox', short: 'XBOX', meta: ['xboxseries', 'xboxone'] },
-  pc: { label: 'PC', short: 'PC', meta: ['pc'] }
+  pc: { label: 'PC', short: 'PC', meta: ['pc'] },
+  // PC game stores, filled by "Get my PC games" (src/lib/pcgames.js): PC games, each store with its own chip.
+  gog: { label: 'GOG', short: 'GOG', meta: ['pc'] },
+  epic: { label: 'Epic Games', short: 'EPIC', meta: ['pc'] },
+  ea: { label: 'EA', short: 'EA', meta: ['pc'] },
+  ubisoft: { label: 'Ubisoft', short: 'UBISOFT', meta: ['pc'] }
 };
 export const isConsoleStore = (s) => Object.prototype.hasOwnProperty.call(CONSOLE_STORES, String(s || ''));
 
@@ -43,7 +48,11 @@ export const CONSOLE_PLATFORMS = {
   x360: { store: 'xbox', label: 'Xbox 360', badge: 'XBOX 360', meta: ['xbox360'] },
   xone: { store: 'xbox', label: 'Xbox One', badge: 'XBOX ONE', meta: ['xboxone', 'xboxseries'] },
   xsx: { store: 'xbox', label: 'Xbox Series X|S', badge: 'X|S', meta: ['xboxseries', 'xboxone'] },
-  pc: { store: 'pc', label: 'PC', badge: 'PC', meta: ['pc'] }
+  pc: { store: 'pc', label: 'PC', badge: 'PC', meta: ['pc'] },
+  gog: { store: 'gog', label: 'GOG', badge: 'GOG', meta: ['pc'] },
+  epic: { store: 'epic', label: 'Epic Games', badge: 'EPIC', meta: ['pc'] },
+  ea: { store: 'ea', label: 'EA', badge: 'EA', meta: ['pc'] },
+  ubisoft: { store: 'ubisoft', label: 'Ubisoft', badge: 'UBISOFT', meta: ['pc'] }
 };
 /** A Digital console id (xone, xsx, ds...) as the Library platform slug its videos are kept under (xboxone, xboxseries, nds...). */
 export const libSlug = (p) => CONSOLE_PLATFORMS[p]?.meta?.[0] || p || '';

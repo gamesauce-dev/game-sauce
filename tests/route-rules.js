@@ -20,7 +20,8 @@ export const ROUTES = {
     'GET /launch-extra/:token',
     'POST /launch/:lid/progress',
     'POST /launcher/sync',
-    'GET /launcher/platforms'
+    'GET /launcher/platforms',
+    'POST /launcher/library'
   ],
   play: [
     'GET /roms/:id/file/:kind',   // play-only: the pictures Big Screen draws with, not a manual (see BY_CONTENT)
@@ -107,6 +108,10 @@ export const ROUTES = {
     'PUT /digital/steam',
     'POST /digital/steam/sync',
     'DELETE /digital/steam',
+    'POST /digital/pc/link',
+    'GET /digital/pc',
+    'POST /digital/pc/apply',
+    'DELETE /digital/pc',
     'GET /physical',
     'GET /physical/games',
     'POST /physical/games',

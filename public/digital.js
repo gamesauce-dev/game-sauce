@@ -27,7 +27,11 @@ const DG_STORE = {
   playstation: { label: 'PlayStation', short: 'PS', bg: '#0070d1', chip: '#0070d1' },
   nintendo: { label: 'Nintendo', short: 'NINTENDO', bg: '#e60012', chip: '#e60012' },
   xbox: { label: 'Xbox', short: 'XBOX', bg: '#107c10', chip: '#107c10' },
-  pc: { label: 'PC', short: 'PC', bg: '#4b6584', chip: '#7f9cc0' }
+  pc: { label: 'PC', short: 'PC', bg: '#4b6584', chip: '#7f9cc0' },
+  gog: { label: 'GOG', short: 'GOG', bg: '#5c2d91', chip: '#a672e8' },
+  epic: { label: 'Epic Games', short: 'EPIC', bg: '#2a2a2a', chip: '#c9c9c9' },
+  ea: { label: 'EA', short: 'EA', bg: '#c62828', chip: '#ff6b5e' },
+  ubisoft: { label: 'Ubisoft', short: 'UBISOFT', bg: '#0061a8', chip: '#3aa0f0' }
 };
 /* A store holds several consoles, and each game carries the badge of its own (games imported before consoles were told apart show XBOX).
  * `lib` is the Library platform the console is looked up as (its colour and the identify search's platform box). */
@@ -42,18 +46,21 @@ const DG_PLATFORM = {
   xone: { store: 'xbox', label: 'Xbox One', short: 'XBOX ONE', lib: 'xboxone' }, xsx: { store: 'xbox', label: 'Xbox Series X|S', short: 'X|S', lib: 'xboxseries' },
   pc: { store: 'pc', label: 'PC', short: 'PC', lib: 'pc' }
 };
+// The PC game stores are PC games filed under their store's name, with its own badge (not the PC platform's).
+const PC_STORES = new Set(['gog', 'epic', 'ea', 'ubisoft']);
+for (const s of PC_STORES) DG_PLATFORM[s] = { store: s, label: DG_STORE[s].label, short: DG_STORE[s].short, lib: 'pc' };
 export const storeLabel = (s) => DG_STORE[s]?.label || s;
 /** The name of a game's store or console, as its badge says it in full ("PlayStation 5", "Nintendo Switch"): used when a game is shared in a message. */
 export const badgeLabel = (g) => badgeOf(g).label;
-const STORE_ORDER = ['steam', 'playstation', 'nintendo', 'xbox', 'pc'];
+const STORE_ORDER = ['steam', 'playstation', 'nintendo', 'xbox', 'pc', 'gog', 'epic', 'ea', 'ubisoft'];
 const badgeOf = (g) => {
   const st = DG_STORE[g.store] || { label: g.store, short: String(g.store || '').toUpperCase(), bg: '#1b2838' };
   return g.store === 'steam' ? st : { ...st, ...(DG_PLATFORM[g.platform] || (g.store === 'xbox' ? DG_PLATFORM.xbox : {})) };
 };
 /** The badge text an admin set for the Library platform behind a Digital console (Settings > Platforms), or null for the default. */
-const customBadge = (platform) => { const p = (window.__platformsCache || []).find((x) => x.slug === DG_PLATFORM[platform]?.lib); const b = String(p?.badge || '').trim(); return b ? b.toUpperCase() : null; };
+const customBadge = (platform) => { if (PC_STORES.has(platform)) return null; const p = (window.__platformsCache || []).find((x) => x.slug === DG_PLATFORM[platform]?.lib); const b = String(p?.badge || '').trim(); return b ? b.toUpperCase() : null; };
 const libRow = (platform) => (window.__platformsCache || []).find((x) => x.slug === DG_PLATFORM[platform]?.lib);
-const libAccent = (platform) => { const p = (window.__platformsCache || []).find((x) => x.slug === DG_PLATFORM[platform]?.lib); return /^#[0-9a-f]{6}$/i.test(p?.accent || '') ? p.accent : null; };
+const libAccent = (platform) => { if (PC_STORES.has(platform)) return null; const p = (window.__platformsCache || []).find((x) => x.slug === DG_PLATFORM[platform]?.lib); return /^#[0-9a-f]{6}$/i.test(p?.accent || '') ? p.accent : null; };
 
 const dg = {
   picked: [],            // chips: 's:playstation' is a whole store, 'p:ps4' one console
@@ -302,7 +309,7 @@ export async function loadDigital(keep = false) {
         <button type="button" class="card-hide" data-dg-mark="hidden" data-value="${g.hidden ? 0 : 1}" tabindex="-1" title="${g.hidden ? 'Unhide' : 'Hide from your Digital list'}" aria-label="${g.hidden ? 'Unhide' : 'Hide'}">${g.hidden ? ctx.ICON.eye : ctx.ICON.eyeOff}</button>
         ${!steam && g.disc_linked ? `<span class="dg-disc" title="Disc to digital" aria-label="Disc to digital"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.442 6.537 C4.844 6.537 5.17 6.184 5.17 5.75 C5.17 5.315 4.844 4.963 4.442 4.963 C4.04 4.963 3.715 5.315 3.715 5.75 C3.715 6.184 4.04 6.537 4.442 6.537 M1.047 2.339 C1.047 2.049 1.264 1.814 1.532 1.814 L12.202 1.814 C12.47 1.814 12.687 2.049 12.687 2.339 L12.687 18.081 C12.687 18.371 12.47 18.606 12.202 18.606 L1.532 18.606 C1.264 18.606 1.047 18.371 1.047 18.081 Z M4.927 9.685 L4.927 17.556 L11.717 17.556 L11.717 2.864 L2.017 2.864 L2.017 17.556 L3.957 17.556 L3.957 9.685 C3.957 9.395 4.174 9.161 4.442 9.161 C4.71 9.161 4.927 9.395 4.927 9.685" fill="currentColor"/><path d="M18.369 2.247 L17.552 2.171 L17.476 2.987 L18.293 3.063 Z M19.051 3.809 L19.115 3.126 L18.432 3.063 L18.369 3.745 Z M13.709 5.209 C13.887 6.055 14.485 6.771 15.283 7.106 C17.114 7.87 18.983 6.63 19.151 4.832 L18.089 4.733 C17.984 5.862 16.783 6.63 15.636 6.089 C15.211 5.89 14.891 5.505 14.773 5.051 C14.45 3.824 15.428 2.788 16.555 2.891 L16.556 2.888 L16.559 2.888 L16.658 1.826 C14.855 1.659 13.295 3.266 13.709 5.209 M16.727 3.066 L16.629 4.122 L17.688 4.221 L17.787 3.161 L16.731 3.063 L16.73 3.066 Z" fill="currentColor"/></svg></span>` : ''}
         ${steam ? `<button type="button" class="dg-playsw ${g.play ? 'on' : ''}" data-dg-mark="play" data-value="${g.play ? 0 : 1}" tabindex="-1" title="${g.play ? 'Play button is on (click to turn it off)' : 'Play button is off: turn it on for games installed on this PC'}" aria-label="Play button ${g.play ? 'on' : 'off'}">${g.play ? ctx.ICON.gamepad : ctx.ICON.gamepadOff}</button>
-        <span class="dg-hours" title="Hours played">${g.hours ? g.hours.toLocaleString() + ' h' : 'unplayed'}</span>` : ''}
+        <span class="dg-hours" title="Hours played">${g.hours ? g.hours.toLocaleString() + ' h' : 'unplayed'}</span>` : (g.hours ? `<span class="dg-hours" title="Hours played">${g.hours.toLocaleString()} h</span>` : '')}
       </div>
       <div class="card-title">${esc(g.name)}</div>
     </div>`;
@@ -451,6 +458,8 @@ function renderConsoleDetail(g, d, store, appId, custom, bought, dlc = []) {
     ['Platform', esc(g.store_label || st.label)],
     ...(g.platform === 'pc' ? [['Operating System', g.os ? `<span translate="no">${esc(g.os.split('; ').join(', '))}</span>` : 'Not recorded']] : []),
     ['Store country', g.country_name ? esc(g.country_name) : '—'],
+    ...(g.hours ? [['Hours played', esc(g.hours.toLocaleString() + ' h')]] : []),
+    ...(g.last_played ? [['Last played', esc(new Date(g.last_played * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }))]] : []),
     ['Developer', d?.developers?.length ? esc(d.developers.join(', ')) : '—'],
     ['Publisher', d?.publishers?.length ? esc(d.publishers.join(', ')) : '—'],
     ['Released', d?.release ? esc(d.release) : '—'],
@@ -566,7 +575,7 @@ function renderConsoleDetail(g, d, store, appId, custom, bought, dlc = []) {
 /* ───────────── add a game by hand / import a CSV (both in the details window) ───────────── */
 
 // the families A to Z (as in every platform picker), the consoles in each A to Z
-const consoleOptions = () => orderStores(['nintendo', 'playstation', 'xbox', 'pc'].map((store) => ({ store }))).map((x) => x.store).flatMap((s) => Object.entries(DG_PLATFORM).filter(([, p]) => p.store === s).map(([id, p]) => ({ value: id, label: p.label, hint: DG_STORE[s].label })).sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true })));
+const consoleOptions = () => orderStores(['nintendo', 'playstation', 'xbox', 'pc', 'gog', 'epic', 'ea', 'ubisoft'].map((store) => ({ store }))).map((x) => x.store).flatMap((s) => Object.entries(DG_PLATFORM).filter(([, p]) => p.store === s).map(([id, p]) => ({ value: id, label: p.label, hint: DG_STORE[s].label })).sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true })));
 
 let lastAdd = { platform: '', country: '' };   // kept while the form stays open (pinned, or "Add another"), forgotten when it closes
 

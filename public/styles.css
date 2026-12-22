@@ -2196,3 +2196,10 @@ body.touring .sidebar { transition: none !important; }
   #attract.away .at-bg, #attract.away .at-info { transform: none; }
 }
 body.no-fullscreen [data-fullscreen] { display: none !important; }   /* an iPhone cannot put a page in full screen */
+
+/* Tools > PC Games: the list to choose from */
+.pc-store { margin: 10px 0; }
+.pc-store summary { cursor: pointer; margin: 4px 0 6px; }
+.pc-games { max-height: 260px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 14px; }
+.pc-games label { display: flex; gap: 8px; align-items: baseline; }
+#mod-pcgames .dg-actions { margin: 10px 0; }

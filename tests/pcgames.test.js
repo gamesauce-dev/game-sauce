@@ -1,0 +1,124 @@
+// "Get my PC games": the launcher reads made-up GOG Galaxy and Epic files, the server holds the list, and only what is ticked is saved.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'gamesauce-pcgames-test-'));
+process.env.GAMESAUCE_DATA_DIR = path.join(TMP, 'data');
+process.env.GAMESAUCE_STORAGE_DIR = path.join(TMP, 'storage');
+process.env.GAMESAUCE_ADMIN_USER = 'padmin';
+process.env.GAMESAUCE_ADMIN_PASSWORD = 'p-admin-password-1';
+process.env.GAMESAUCE_LAUNCHER_LOG = path.join(TMP, 'launcher.log');
+
+const PD = path.join(TMP, 'ProgramData');
+function fakeStores() {
+  const gog = path.join(PD, 'GOG.com', 'Galaxy', 'storage');
+  fs.mkdirSync(gog, { recursive: true });
+  const d = new DatabaseSync(path.join(gog, 'galaxy-2.0.db'));
+  d.exec(`CREATE TABLE ProductPurchaseDates(gameReleaseKey TEXT); CREATE TABLE GamePieceTypes(id INTEGER, type TEXT);
+    CREATE TABLE GamePieces(releaseKey TEXT, gamePieceTypeId INTEGER, value TEXT); CREATE TABLE GameTimes(releaseKey TEXT, minutesInGame INTEGER);
+    CREATE TABLE LastPlayedDates(gameReleaseKey TEXT, lastPlayedDate TEXT);
+    INSERT INTO GamePieceTypes VALUES (1, 'title'), (2, 'originalTitle'), (3, 'dlcs');`);
+  const own = d.prepare('INSERT INTO ProductPurchaseDates VALUES (?)'), piece = d.prepare('INSERT INTO GamePieces VALUES (?, ?, ?)');
+  for (const [k, title] of [['gog_1', 'Blade Runner'], ['gog_2', 'Blade Runner - Amazon Prime'], ['gog_3', 'Blade Runner Soundtrack'], ['xboxone_9', 'A Short Hike'], ['steam_5', 'Not Ours']]) {
+    own.run(k); piece.run(k, 1, JSON.stringify({ title }));
+  }
+  piece.run('gog_1', 3, JSON.stringify({ dlcs: ['gog_3'] }));
+  d.prepare('INSERT INTO GameTimes VALUES (?, ?)').run('gog_1', 90);
+  d.prepare('INSERT INTO LastPlayedDates VALUES (?, ?)').run('gog_1', '2026-01-02 03:04:05');
+  d.close();
+  const epic = path.join(PD, 'Epic', 'EpicGamesLauncher', 'Data', 'cache', 'prod');
+  fs.mkdirSync(epic, { recursive: true });
+  const item = (id, title, extra = {}) => ({ item: { id, title, categories: [{ path: 'games' }], ...extra } });
+  fs.writeFileSync(path.join(epic, 'catalog-cache.json'), JSON.stringify({ items: {
+    a: item('e1', 'Alan Wake 2'), b: item('e2', 'A Costume', { mainGameItem: { id: 'e1' } }), c: item('e3', 'Unreal Engine', { categories: [{ path: 'engines' }] })
+  } }));
+}
+
+let server, base, admin, db, reader, launcher;
+const call = async (p, { method = 'GET', body, token = admin } = {}) => {
+  const res = await fetch(base + p, { method, headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  return { status: res.status, body: await res.json().catch(() => null) };
+};
+before(async () => {
+  fakeStores();
+  const { prepareApp } = await import('../src/app.js');
+  const { app } = await prepareApp();
+  db = (await import('../src/db.js')).default;
+  reader = await import('../launcher/pcgames.mjs');
+  launcher = await import('../launcher/gamesauce-launcher.mjs');
+  await new Promise((ok) => { server = app.listen(0, '127.0.0.1', ok); });
+  base = `http://127.0.0.1:${server.address().port}`;
+  admin = (await call('/api/auth/login', { method: 'POST', body: { username: 'padmin', password: 'p-admin-password-1' }, token: null })).body.token;
+});
+after(async () => {
+  await (await import('../src/lib/consoles.js')).detailsJobIdle();
+  server?.close(); try { db?.close(); } catch { /* shared */ }
+  fs.rmSync(TMP, { recursive: true, force: true });
+});
+
+const read = () => reader.readPcGames({ root: PD, said: null });
+const config = () => { const f = path.join(TMP, 'launcher.json'); fs.writeFileSync(f, JSON.stringify({ servers: [base], emulators: {} })); return f; };
+const send = async () => {
+  const { token } = (await call('/api/digital/pc/link', { method: 'POST' })).body;
+  await launcher.sendLibrary(`gamesauce://library?${new URLSearchParams({ server: base, token })}`, { configFile: config(), read });
+  return token;
+};
+const mine = () => db.prepare("SELECT store, app_id, name, platform, minutes, last_played, source_id FROM digital_games ORDER BY store, name").all();
+
+test('the launcher reads owned games only: no DLC, engines, costumes or other stores', async () => {
+  const { games, problems } = await read();
+  assert.deepEqual(games.map((g) => `${g.source}:${g.name}`).sort(), ['epic:Alan Wake 2', 'gog:Blade Runner', 'gog:Blade Runner - Amazon Prime', 'xbox:A Short Hike']);
+  assert.deepEqual(problems, []);
+  assert.equal(games.find((g) => g.name === 'Blade Runner').minutes, 90);
+});
+
+test('a store that is missing or changed says so instead of looking empty', async () => {
+  const none = await reader.readPcGames({ root: path.join(TMP, 'nowhere'), said: null });
+  assert.equal(none.games.length, 0); assert.equal(none.problems.length, 2);
+  const odd = path.join(TMP, 'odd', 'Epic', 'EpicGamesLauncher', 'Data', 'cache', 'prod');
+  fs.mkdirSync(odd, { recursive: true }); fs.writeFileSync(path.join(odd, 'catalog-cache.json'), 'not json');
+  assert.match(reader.readEpic({ root: path.join(TMP, 'odd'), said: null }).problems[0], /could not be read/);
+});
+
+test('the list is held as a preview, the link works once, and nothing is saved until asked', async () => {
+  const token = await send();
+  assert.equal((await call('/api/launcher/library', { method: 'POST', body: { token, games: [] }, token: null })).status, 404, 'used up');
+  const p = (await call('/api/digital/pc')).body;
+  assert.deepEqual(p.stores.map((s) => [s.source, s.new.length]), [['gog', 1], ['epic', 1], ['xbox', 1]], 'the Amazon copy is the same game');
+  assert.equal(mine().length, 0);
+});
+
+test('only the ticked stores are saved, and a second run adds nothing and keeps a new name', async () => {
+  const first = await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['gog', 'epic'] } });
+  assert.deepEqual(first.body, { added: 2, updated: 0 });
+  assert.deepEqual(mine().map((g) => [g.store, g.name, g.platform, g.minutes, g.source_id]), [['epic', 'Alan Wake 2', 'epic', 0, 'e1'], ['gog', 'Blade Runner', 'gog', 90, 'gog_1']]);
+  db.prepare("UPDATE digital_games SET name = 'Blade Runner (1997)', minutes = 500 WHERE store = 'gog'").run();
+  await send();
+  const p = (await call('/api/digital/pc')).body;
+  assert.deepEqual(p.stores.map((s) => [s.source, s.new.length, s.unchanged]), [['gog', 0, 1], ['epic', 0, 1], ['xbox', 1, 0]]);
+  await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['gog', 'epic'] } });
+  const gog = mine().find((g) => g.store === 'gog');
+  assert.deepEqual([gog.name, gog.minutes, mine().length], ['Blade Runner (1997)', 500, 2], 'the person\'s name stays and hours never go down');
+});
+
+test('a game can be left out, and an Xbox game already listed is not listed twice', async () => {
+  db.prepare("INSERT INTO digital_games (user_id, store, app_id, name, platform) VALUES ((SELECT id FROM users WHERE username = 'padmin'), 'xbox', 'a-short-hike-xone', 'A Short Hike', 'xone')").run();
+  await send();
+  assert.equal((await call('/api/digital/pc')).body.stores.find((s) => s.source === 'xbox').new.length, 0);
+  db.prepare("DELETE FROM digital_games").run();
+  await send();
+  const skip = (await call('/api/digital/pc')).body.stores.find((s) => s.source === 'epic').new.map((g) => g.key);
+  assert.deepEqual((await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['epic', 'xbox'], skip } })).body, { added: 1, updated: 0 });
+  assert.deepEqual(mine().map((g) => [g.store, g.name, g.platform]), [['xbox', 'A Short Hike', null]]);
+  assert.equal((await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['xbox'] } })).status, 410);
+});
+
+test('the launcher sends only to a server listed on that PC, and needs signing in to get a link', async () => {
+  assert.equal((await call('/api/digital/pc/link', { method: 'POST', token: null })).status, 401);
+  const f = path.join(TMP, 'other.json'); fs.writeFileSync(f, JSON.stringify({ servers: ['http://example.test'], emulators: {} }));
+  await assert.rejects(launcher.sendLibrary(`gamesauce://library?${new URLSearchParams({ server: base, token: 'x'.repeat(30) })}`, { configFile: f, read }), /not set up/);
+});

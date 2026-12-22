@@ -11,6 +11,7 @@ import * as hardware from './hardware.js';
 import * as digital from './digital.js';
 import { renderArtImport } from './artimport-ui.js';
 import { renderGameVideos } from './gamevideos-ui.js';
+import { initPcGames } from './pcgames-ui.js';   // Tools > PC Games
 import { splitByLibrary, importLine, ownLines } from './csvsplit.js';   // Add My Games: the Library column
 import { assetWords } from './video.js';   // the video in a game's details window
 import * as carousel from './carousel.js';
@@ -4810,6 +4811,7 @@ const TOOLS_MODULES = [
   { id: 'addgames', label: 'Add My Games', mi: 'game-add', own: true },
   { id: 'gameassets', label: 'Game Assets', mi: 'game-assets', own: true },
   { id: 'steam', label: 'Steam', mi: 'steam', own: true },
+  { id: 'pcgames', label: 'PC Games', mi: 'digital-library', own: true },
   { id: 'collreports', label: 'Collection Reports', mi: 'stats', ico: '📈', own: true }
 ];
 /** A play-only account has no Digital or Physical list, so it gets the Emulators and the Controller only. */
@@ -4840,6 +4842,7 @@ function showToolsModule(id) {
   $(`#mod-${id}`)?.classList.remove('hidden');
   if (id === 'controller') initPadLayoutPanel();
   if (id === 'steam') initSteamPanel();
+  if (id === 'pcgames') initPcGames({ api, toast, onSaved: () => digital.load(true) });
   if (id === 'addgames') initConsoleImport();
   if (id === 'gameassets') paintGameAssets();
   if (id === 'collreports') renderCollectionReports({ api, toast, state }, $('#cr-body'));

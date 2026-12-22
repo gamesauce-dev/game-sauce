@@ -45,6 +45,7 @@ import { audit, bootstrapAdmin, initAuthTables, purgeExpiredSessions } from './a
 import { originGuard, rateLimit } from './lib/guard.js';
 import { canDownload } from './lib/policy.js';
 import { launcherEntries } from './lib/launcherpack.js';
+import { libraryUploadHandler } from './lib/pcgames.js';
 import { zipChunks } from './lib/export.js';
 import { detectMultiDisc } from './lib/multidisc.js';
 import { scanStorage, publicScan, clearOut, reattach } from './lib/storageclean.js';
@@ -128,6 +129,8 @@ export function createApp() {
   // The launcher reports which platforms it has an emulator for (the one-time sync token is its credential; see mintSyncToken below).
   api.post('/launcher/sync', launcherSyncHandler);
   api.get('/launcher/platforms', launcherPlatformsHandler);
+  // "Get my PC games": the launcher sends the store games it found on that PC (the one-time token is its credential; see src/lib/pcgames.js).
+  api.post('/launcher/library', libraryUploadHandler);
 
   // Is a newer game-sauce published? Admin only (it is the admin who updates the server). See src/lib/updatecheck.js.
   api.get('/admin/update-check', requireAuth, requireAdmin, async (req, res) => {

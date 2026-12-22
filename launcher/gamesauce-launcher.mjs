@@ -118,6 +118,17 @@ export function parseSyncUrl(raw) {
   return { server, token };
 }
 
+/** Read a gamesauce://library link ("Get my PC games"): the server address and a one-time token. */
+export function parseLibraryUrl(raw) {
+  let u;
+  try { u = new URL(String(raw)); } catch { throw new LaunchError('That is not a valid gamesauce:// link.'); }
+  if (u.protocol !== 'gamesauce:' || u.hostname !== 'library') throw new LaunchError('That is not a game-sauce library link.');
+  const server = normalizeOrigin(u.searchParams.get('server')), token = String(u.searchParams.get('token') || '');
+  if (!server) throw new LaunchError('The link has no valid server address.');
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) throw new LaunchError('The link has no valid token.');
+  return { server, token };
+}
+
 /** Read a gamesauce://configure link (the setup page): optionally the server to add, and a one-time token so Save can tell game-sauce. */
 export function parseConfigureUrl(raw) {
   let u;
@@ -500,6 +511,22 @@ export async function syncPlatforms(rawUrl, { configFile = configPath(), fetchIm
   return { ok: true, platforms };
 }
 
+/** "Get my PC games": read the store launchers on this PC and send the list, only to a server the person has listed. */
+export async function sendLibrary(rawUrl, { configFile = configPath(), fetchImpl = fetch, read, platform = process.platform } = {}) {
+  const link = parseLibraryUrl(rawUrl);
+  const cfg = loadConfig(configFile);
+  if (!cfg?.servers.includes(link.server)) throw new LaunchError(`${link.server} is not set up on this PC yet. In game-sauce press "Set up this PC", save, then press Get my PC games again.`);
+  if (!read && platform !== 'win32') throw new LaunchError('Get my PC games works on Windows only for now.');
+  const { games, problems } = await (read || (await import('./pcgames.mjs')).readPcGames)();
+  let res;
+  try {
+    res = await fetchImpl(`${link.server}/api/launcher/library`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: link.token, games, problems }) });
+  } catch (e) { throw new LaunchError(`Could not reach ${link.server}: ${e.message}`); }
+  if (!res.ok) { let m = ''; try { m = (await res.json()).error; } catch { /* no body */ } throw new LaunchError(m || `The server answered ${res.status}.`); }
+  log(`Sent ${games.length} game(s) to ${link.server}${problems.length ? `; ${problems.join(' ')}` : ''}`);
+  return { ok: true, games: games.length, problems };
+}
+
 /* ───────────────────────────── entry point ───────────────────────────── */
 
 async function main() {
@@ -523,6 +550,11 @@ async function main() {
     if (/^gamesauce:\/\/sync[?/]/i.test(arg)) {
       const r = await syncPlatforms(arg);
       notify(r.platforms.length ? `game-sauce now knows this PC can play: ${r.platforms.join(', ')}` : 'No emulators are set up in launcher.json yet, so game-sauce will only offer games that play in the browser.');
+      return;
+    }
+    if (/^gamesauce:\/\/library[?/]/i.test(arg)) {
+      const r = await sendLibrary(arg);
+      notify(r.games ? `Found ${r.games} games. Go back to game-sauce to choose what to add.` : (r.problems.join(' ') || 'No store games were found on this PC.'));
       return;
     }
     await launch(arg);
