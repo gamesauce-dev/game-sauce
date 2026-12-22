@@ -2914,5 +2914,23 @@
   "de": "Hole deine Steam-Bibliothek dazu und starte die Spiele, die auf deinem PC installiert sind.",
   "ja": "Steamライブラリを取り込み、PCにインストール済みのゲームを起動できます。",
   "it": "Importa la tua libreria Steam e avvia i giochi installati sul tuo PC."
+ },
+ "Multi-disc games": {
+  "fr": "Jeux multi-disques",
+  "zh": "多碟游戏",
+  "es": "Juegos multidisco",
+  "pt": "Jogos em vários discos",
+  "de": "Spiele auf mehreren Discs",
+  "ja": "複数ディスクのゲーム",
+  "it": "Giochi multidisco"
+ },
+ "Discs that belong to a set are spotted from their file names, or flagged by hand.": {
+  "fr": "Les disques d’un même ensemble sont repérés d’après les noms de fichiers, ou signalés à la main.",
+  "zh": "属于同一套的光盘可根据文件名识别，也可以手动标记。",
+  "es": "Los discos de un conjunto se detectan por el nombre del archivo o se marcan a mano.",
+  "pt": "Os discos de um conjunto são identificados pelo nome do arquivo ou marcados à mão.",
+  "de": "Discs eines Sets werden am Dateinamen erkannt oder von Hand markiert.",
+  "ja": "セットのディスクはファイル名から判別でき、手動でも指定できます。",
+  "it": "I dischi di un set vengono riconosciuti dal nome del file o segnalati a mano."
  }
 }
