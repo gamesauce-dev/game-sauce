@@ -3112,5 +3112,68 @@
   "de": "Plattform-Chips",
   "ja": "機種チップ",
   "it": "Etichette delle piattaforme"
+ },
+ "Random game picker": {
+  "fr": "Tirage de jeux au hasard",
+  "zh": "随机选游戏",
+  "es": "Selector de juegos al azar",
+  "pt": "Sorteio de jogos",
+  "de": "Zufallsauswahl",
+  "ja": "ランダムゲームピッカー",
+  "it": "Scelta casuale dei giochi"
+ },
+ "Not sure what to play? Spin for three games from your library": {
+  "fr": "Vous ne savez pas à quoi jouer ? Lancez et découvrez trois jeux de votre bibliothèque",
+  "zh": "不知道玩什么？转一下，从你的游戏库中抽出三款",
+  "es": "¿No sabes a qué jugar? Gira y saca tres juegos de tu biblioteca",
+  "pt": "Não sabe o que jogar? Gire e receba três jogos da sua biblioteca",
+  "de": "Keine Ahnung, was du spielen sollst? Dreh und erhalte drei Spiele aus deiner Bibliothek",
+  "ja": "何を遊ぶか迷ったら、回してライブラリから3本を表示",
+  "it": "Non sai a cosa giocare? Gira e pesca tre giochi dalla tua libreria"
+ },
+ "The random game picker: pressing Spin, three games falling into place and a video playing for one of them": {
+  "fr": "Le sélecteur de jeu aléatoire : un appui sur Spin, trois jeux se mettent en place et la vidéo de l’un d’eux se lance",
+  "zh": "随机选游戏：按下 Spin，三款游戏落位，其中一款播放视频",
+  "es": "El selector de juego al azar: se pulsa Spin, caen tres juegos y se reproduce el vídeo de uno de ellos",
+  "pt": "O seletor de jogo aleatório: carrega-se em Spin, três jogos encaixam e passa o vídeo de um deles",
+  "de": "Die Zufallsauswahl: Spin drücken, drei Spiele rasten ein und zu einem läuft ein Video",
+  "ja": "ランダムゲームピッカー：Spin を押すと3本のゲームが並び、そのうち1本の動画が再生されます",
+  "it": "La scelta casuale: si preme Spin, tre giochi si fermano al loro posto e parte il video di uno di essi"
+ },
+ "Random game picker: press Spin and pick one of three games from your library.": {
+  "fr": "Tirage de jeux au hasard : appuyez sur Spin et choisissez l'un de trois jeux de votre bibliothèque.",
+  "zh": "随机选游戏：按下 Spin，从游戏库抽出的三款游戏中挑一款。",
+  "es": "Selector de juegos al azar: pulsa Spin y elige uno de tres juegos de tu biblioteca.",
+  "pt": "Sorteio de jogos: aperte Spin e escolha um de três jogos da sua biblioteca.",
+  "de": "Zufallsauswahl: Drücke auf Spin und wähle eines von drei Spielen aus deiner Bibliothek.",
+  "ja": "ランダムゲームピッカー：Spin を押して、ライブラリから出た3本の中から1本を選べます。",
+  "it": "Scelta casuale dei giochi: premi Spin e scegli uno di tre giochi della tua libreria."
+ },
+ "New installs start in the Modern view.": {
+  "fr": "Les nouvelles installations démarrent en vue Modern.",
+  "zh": "新安装默认使用 Modern 视图。",
+  "es": "Las instalaciones nuevas empiezan en la vista Modern.",
+  "pt": "Novas instalações começam na visualização Modern.",
+  "de": "Neue Installationen starten in der Modern-Ansicht.",
+  "ja": "新規インストールは Modern 表示で始まります。",
+  "it": "Le nuove installazioni partono nella vista Modern."
+ },
+ "Big Screen and the Carousel no longer list some games twice.": {
+  "fr": "Big Screen et le Carrousel n'affichent plus certains jeux deux fois.",
+  "zh": "Big Screen 和轮播不再重复列出某些游戏。",
+  "es": "Big Screen y el Carrusel ya no muestran algunos juegos dos veces.",
+  "pt": "O Big Screen e o Carrossel não listam mais alguns jogos duas vezes.",
+  "de": "Big Screen und das Karussell zeigen keine Spiele mehr doppelt an.",
+  "ja": "Big Screen とカルーセルで、一部のゲームが二重に表示されなくなりました。",
+  "it": "Big Screen e il Carosello non elencano più alcuni giochi due volte."
+ },
+ "Cannot decide? Spin and let three games from your library fall into place.": {
+  "fr": "Vous hésitez ? Lancez les rouleaux et laissez trois jeux de votre bibliothèque s'aligner.",
+  "zh": "拿不定主意？转一转，让游戏库里的三款游戏各就各位。",
+  "es": "¿No te decides? Gira y deja que tres juegos de tu biblioteca caigan en su sitio.",
+  "pt": "Não consegue decidir? Gire e deixe três jogos da sua biblioteca se encaixarem.",
+  "de": "Unentschlossen? Dreh die Walzen und lass drei Spiele aus deiner Bibliothek erscheinen.",
+  "ja": "迷ったら、回してライブラリの3本が揃うのを待ちましょう。",
+  "it": "Non sai decidere? Gira e lascia che tre giochi della tua libreria si allineino."
  }
 }
