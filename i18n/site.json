@@ -2815,5 +2815,23 @@
   "de": "Private Chats zwischen den Personen auf deinem Server und Mitteilungen vom Admin.",
   "ja": "サーバーの利用者どうしのプライベートチャットと、管理者からのお知らせ。",
   "it": "Chat private tra le persone del tuo server e avvisi dall’amministratore."
+ },
+ "Block games": {
+  "fr": "Bloquer des jeux",
+  "zh": "屏蔽游戏",
+  "es": "Bloquear juegos",
+  "pt": "Bloquear jogos",
+  "de": "Spiele sperren",
+  "ja": "ゲームのブロック",
+  "it": "Bloccare i giochi"
+ },
+ "Hide any single game from a person or a group.": {
+  "fr": "Masquez un jeu précis à une personne ou à un groupe.",
+  "zh": "可以对某个人或某个用户组隐藏任意一款游戏。",
+  "es": "Oculta cualquier juego concreto a una persona o a un grupo.",
+  "pt": "Oculte qualquer jogo específico de uma pessoa ou de um grupo.",
+  "de": "Blende einzelne Spiele für eine Person oder eine Gruppe aus.",
+  "ja": "特定のゲームを、個人やグループに対して非表示にできます。",
+  "it": "Nascondi un singolo gioco a una persona o a un gruppo."
  }
 }
