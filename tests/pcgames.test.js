@@ -113,7 +113,7 @@ test('a game can be left out, and an Xbox game already listed is not listed twic
   await send();
   const skip = (await call('/api/digital/pc')).body.stores.find((s) => s.source === 'epic').new.map((g) => g.key);
   assert.deepEqual((await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['epic', 'xbox'], skip } })).body, { added: 1, updated: 0 });
-  assert.deepEqual(mine().map((g) => [g.store, g.name, g.platform]), [['xbox', 'A Short Hike', null]]);
+  assert.deepEqual(mine().map((g) => [g.store, g.name, g.platform]), [['xbox', 'A Short Hike', 'xboxany']]);
   assert.equal((await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['xbox'] } })).status, 410);
 });
 
@@ -121,4 +121,15 @@ test('the launcher sends only to a server listed on that PC, and needs signing i
   assert.equal((await call('/api/digital/pc/link', { method: 'POST', token: null })).status, 401);
   const f = path.join(TMP, 'other.json'); fs.writeFileSync(f, JSON.stringify({ servers: ['http://example.test'], emulators: {} }));
   await assert.rejects(launcher.sendLibrary(`gamesauce://library?${new URLSearchParams({ server: base, token: 'x'.repeat(30) })}`, { configFile: f, read }), /not set up/);
+});
+
+test('imported Xbox games have their own chip, apart from the original Xbox, and a CSV that names the console takes one over', async () => {
+  const me = "(SELECT id FROM users WHERE username = 'padmin')";
+  db.prepare(`INSERT INTO digital_games (user_id, store, app_id, name, platform) VALUES (${me}, 'xbox', 'fable-xbox', 'Fable', 'xbox'), (${me}, 'xbox', 'halo-xbox-old', 'Halo', NULL)`).run();
+  const chips = (await call('/api/digital')).body.platforms.filter((p) => p.store === 'xbox').map((p) => [p.platform, p.count]).sort();
+  assert.deepEqual(chips, [['xbox', 2], ['xboxany', 1]], 'no console and original Xbox share one chip');
+  const csv = 'Platform,Game Title\nXbox Series X|S,A Short Hike';
+  const r = (await call('/api/digital/consoles/import', { method: 'POST', body: { csv, apply: true } })).body;
+  assert.equal(r.added, 0);
+  assert.equal(mine().find((g) => g.name === 'A Short Hike').platform, 'xsx');
 });

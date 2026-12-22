@@ -85,6 +85,9 @@ function compareBought(saved, entry) {
   return { fills, diffs };
 }
 
+/** A saved game whose console nobody has said: from before consoles were told apart, or from GOG Galaxy's Xbox list. */
+const noConsoleYet = (r) => !r.platform || r.platform === 'xboxany';
+
 /**
  * Which saved game each game of the file is, if any: sets its app_id. Returns the "store\napp_id" of every one. A saved game goes to one game of the
  * file at most. Names are matched first, for every game, so that no game is given by its id a saved game that another one names.
@@ -98,8 +101,8 @@ function placeGames(games, saved) {
   const take = (g, id) => { g.app_id = id; kept.add(keyOf(g.store, id)); open.delete(keyOf(g.store, id)); };
   const openIn = (store) => [...open.values()].filter((r) => r.store === store);
   const byName = (g) => savedByName(openIn(g.store), g.name, g.platform);
-  const oldByName = (g) => savedByName(openIn(g.store).filter((r) => !r.platform).map((r) => ({ ...r, platform: '' })), g.name, '');
-  const at = (g, id, noConsole) => { const r = open.get(keyOf(g.store, id)); return r && (!noConsole || !r.platform) && !anotherGameAt(r, id, g.name) ? r : null; };
+  const oldByName = (g) => savedByName(openIn(g.store).filter(noConsoleYet).map((r) => ({ ...r, platform: '' })), g.name, '');
+  const at = (g, id, noConsole) => { const r = open.get(keyOf(g.store, id)); return r && (!noConsole || noConsoleYet(r)) && !anotherGameAt(r, id, g.name) ? r : null; };
   const byId = (g) => at(g, `${appIdFor(g.name)}-${g.platform}`, false);
   const oldById = (g) => at(g, appIdFor(g.name), true);
   for (const find of [byName, oldByName, byId, oldById]) {
@@ -193,7 +196,7 @@ export function importConsoleCsv(userId, csvText, { apply = false, replace = fal
     const diff = (line, field, from, to, apply2, dlc) => diffs.push({ line, title: had.name, dlc, field, from, to, apply: apply2 });
     if (had.name !== g.name) diff(g.line, 'name', had.name, g.name, () => { fills.game.name = g.name; });
     if (g.country) { if (!had.country) fills.game.country = g.country; else if (had.country !== g.country) diff(g.line, 'country', had.country, g.country, () => { fills.game.country = g.country; }); }
-    if (!had.platform) fills.game.platform = g.platform;
+    if (noConsoleYet(had)) fills.game.platform = g.platform;
     if (g.os) { if (!had.os) fills.game.os = g.os; else if (had.os !== g.os) diff(g.line, 'os', had.os, g.os, () => { fills.game.os = g.os; }); }
     if (g.physical === true && !had.physical) fills.physical = true;
     if (g.physical === false && had.physical) diff(g.line, 'physical', 'DISC / CART', 'DIGITAL', () => { fills.physical = false; });

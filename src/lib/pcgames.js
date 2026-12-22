@@ -11,8 +11,8 @@ const LINK_MS = 5 * 60 * 1000;     // from pressing the button to the launcher's
 const HELD_MS = 30 * 60 * 1000;    // how long a list waits to be looked at
 const MAX_GAMES = 15000, MAX_LINKS = 200, MAX_HELD = 50;
 
-/** Where a sent game is filed. GOG and Epic have their own store and badge; an Xbox game's console is not known, so it is plain Xbox. */
-const SOURCES = { gog: { store: 'gog', platform: 'gog', label: 'GOG' }, epic: { store: 'epic', platform: 'epic', label: 'Epic Games' }, xbox: { store: 'xbox', platform: null, label: 'Xbox' } };
+/** Where a sent game is filed. GOG and Epic have their own store and badge; an Xbox game's console is not known, and it is filed as that. */
+const SOURCES = { gog: { store: 'gog', platform: 'gog', label: 'GOG' }, epic: { store: 'epic', platform: 'epic', label: 'Epic Games' }, xbox: { store: 'xbox', platform: 'xboxany', label: 'Xbox' } };
 
 const links = new Map();   // hashToken(token) -> { userId, expires }
 const held = new Map();    // userId -> { games, problems, at, expires }
@@ -119,7 +119,7 @@ export function apply(userId, { sources = [], skip = [] } = {}) {
       const { store, platform } = SOURCES[g.source];
       const row = found.get(g.key);
       if (!row) {
-        const ids = taken.get(store), appId = freeAppId(g.name, platform || store, (id) => ids.has(id));
+        const ids = taken.get(store), appId = freeAppId(g.name, store, (id) => ids.has(id));
         ids.add(appId);
         ins.run(userId, store, appId, g.name, platform, g.minutes, g.last_played || null, g.ids[0]);
         forgetCollected(userId, store, appId);

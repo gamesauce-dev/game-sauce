@@ -46,6 +46,8 @@ const DG_PLATFORM = {
   xone: { store: 'xbox', label: 'Xbox One', short: 'XBOX ONE', lib: 'xboxone' }, xsx: { store: 'xbox', label: 'Xbox Series X|S', short: 'X|S', lib: 'xboxseries' },
   pc: { store: 'pc', label: 'PC', short: 'PC', lib: 'pc' }
 };
+// Xbox games whose console is not known (GOG Galaxy's Xbox list does not say).
+DG_PLATFORM.xboxany = { store: 'xbox', label: 'Xbox (console unknown)', short: 'XBOX ?', lib: 'xboxany' };
 // The PC game stores are PC games filed under their store's name, with its own badge (not the PC platform's).
 const PC_STORES = new Set(['gog', 'epic', 'ea', 'ubisoft']);
 for (const s of PC_STORES) DG_PLATFORM[s] = { store: s, label: DG_STORE[s].label, short: DG_STORE[s].short, lib: 'pc' };

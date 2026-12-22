@@ -49,6 +49,8 @@ export const CONSOLE_PLATFORMS = {
   xone: { store: 'xbox', label: 'Xbox One', badge: 'XBOX ONE', meta: ['xboxone', 'xboxseries'] },
   xsx: { store: 'xbox', label: 'Xbox Series X|S', badge: 'X|S', meta: ['xboxseries', 'xboxone'] },
   pc: { store: 'pc', label: 'PC', badge: 'PC', meta: ['pc'] },
+  // Brought in from GOG Galaxy's Xbox list, which does not say which console: kept apart from the original Xbox until the person, or a CSV, says.
+  xboxany: { store: 'xbox', label: 'Xbox (console unknown)', badge: 'XBOX ?', meta: ['xboxseries', 'xboxone'] },
   gog: { store: 'gog', label: 'GOG', badge: 'GOG', meta: ['pc'] },
   epic: { store: 'epic', label: 'Epic Games', badge: 'EPIC', meta: ['pc'] },
   ea: { store: 'ea', label: 'EA', badge: 'EA', meta: ['pc'] },

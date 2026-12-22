@@ -154,9 +154,10 @@ export function listGames(userId, { store = '', stores = [], platforms = [], q =
 /** Counts for the chips: everything visible, favourites, and hidden. */
 /** The chips: for each store, how many (not hidden) games, and for each console its own count. */
 export function countStores(userId) {
+  // GROUP BY 2, not "platform": that name would mean the column, and an Xbox game with no console would get a second XBOX chip.
   const rows = db.prepare(`SELECT g.store, COALESCE(g.platform, CASE WHEN g.store = 'xbox' THEN 'xbox' END) AS platform, COUNT(*) AS n
     FROM digital_games g LEFT JOIN digital_marks m ON m.user_id = g.user_id AND m.store = g.store AND m.app_id = g.app_id
-    WHERE g.user_id = ? AND COALESCE(m.hidden, 0) = 0 GROUP BY g.store, platform`).all(userId);
+    WHERE g.user_id = ? AND COALESCE(m.hidden, 0) = 0 GROUP BY g.store, 2`).all(userId);
   const stores = {}; const platforms = [];
   for (const r of rows) { stores[r.store] = (stores[r.store] || 0) + r.n; if (r.platform) platforms.push({ store: r.store, platform: r.platform, count: r.n }); }
   return { stores, platforms };
