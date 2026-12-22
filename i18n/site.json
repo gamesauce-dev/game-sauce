@@ -3022,5 +3022,23 @@
   "de": "Wähle dein Land, um Währung, Datumsformat und Alterseinstufung festzulegen.",
   "ja": "国を選ぶと、通貨、日付の形式、年齢レーティングが設定されます。",
   "it": "Scegli il tuo Paese per impostare valuta, formato della data e classificazione per età."
+ },
+ "Xbox disc to digital": {
+  "fr": "Du disque Xbox au numérique",
+  "zh": "Xbox 光盘转数字版",
+  "es": "Disco de Xbox a digital",
+  "pt": "Disco de Xbox para digital",
+  "de": "Xbox: von Disc zu digital",
+  "ja": "Xboxのディスクからデジタルへ",
+  "it": "Disco Xbox in digitale"
+ },
+ "Flag an Xbox One or Series disc on your shelf as also in your digital library.": {
+  "fr": "Signalez qu’un disque Xbox One ou Series de votre étagère figure aussi dans votre bibliothèque numérique.",
+  "zh": "可将架上的 Xbox One 或 Series 光盘标记为同时拥有数字版。",
+  "es": "Marca que un disco de Xbox One o Series de tu estantería está también en tu biblioteca digital.",
+  "pt": "Marque que um disco de Xbox One ou Series da sua estante também está na sua biblioteca digital.",
+  "de": "Markiere eine Xbox-One- oder Series-Disc aus deinem Regal als auch in deiner digitalen Bibliothek vorhanden.",
+  "ja": "棚にあるXbox OneやSeriesのディスクを、デジタルライブラリにもあるものとして記録できます。",
+  "it": "Segnala che un disco Xbox One o Series sullo scaffale è anche nella tua libreria digitale."
  }
 }
