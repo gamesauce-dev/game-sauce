@@ -3094,5 +3094,23 @@
   "de": "Die Bibliothek mit Plattformen als Chips: eine Familie öffnen, ihre Plattformen sehen und dann suchen",
   "ja": "機種をチップ表示したライブラリ：ファミリーを開いて機種を確認し、検索",
   "it": "La libreria con le piattaforme come etichette: aprire una famiglia per vederne le piattaforme, poi cercare"
+ },
+ "Platform logos": {
+  "fr": "Logos des plateformes",
+  "zh": "平台徽标",
+  "es": "Logotipos de plataforma",
+  "pt": "Logótipos das plataformas",
+  "de": "Plattform-Logos",
+  "ja": "機種ロゴ",
+  "it": "Loghi delle piattaforme"
+ },
+ "Platform chips": {
+  "fr": "Étiquettes de plateforme",
+  "zh": "平台标签",
+  "es": "Etiquetas de plataforma",
+  "pt": "Etiquetas de plataforma",
+  "de": "Plattform-Chips",
+  "ja": "機種チップ",
+  "it": "Etichette delle piattaforme"
  }
 }

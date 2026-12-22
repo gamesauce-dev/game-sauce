@@ -109,6 +109,7 @@ h2 { margin: 0 0 10px; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: 
 
 /* video */
 .clips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+.clips h3 { margin: 0 0 10px; color: #fff; font-size: 1.25rem; font-weight: 700; text-align: center; }
 .clips video { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); background: #000; }
 .clips figcaption { margin-top: 10px; color: var(--dim); font-size: .9rem; text-align: center; }
 
