@@ -2771,14 +2771,14 @@
   "ja": "リリースノートの全文を読む",
   "it": "Leggi le note di rilascio complete"
  },
- "<strong>game-sauce starts empty.</strong> You supply your own games and ROMs, then bring them to life with artwork, videos and music.": {
-  "fr": "<strong>game-sauce est vide au départ.</strong> Vous fournissez vos propres jeux et ROM, puis vous leur donnez vie avec des visuels, des vidéos et de la musique.",
-  "zh": "<strong>game-sauce 安装后是空的。</strong>游戏和 ROM 需要你自己提供，然后可以用美术图、视频和音乐让它们鲜活起来。",
-  "es": "<strong>game-sauce empieza vacío.</strong> Tú pones tus propios juegos y ROM, y luego les das vida con imágenes, vídeos y música.",
-  "pt": "<strong>O game-sauce começa vazio.</strong> Você fornece seus próprios jogos e ROMs e depois dá vida a eles com artes, vídeos e música.",
-  "de": "<strong>game-sauce ist anfangs leer.</strong> Du bringst deine eigenen Spiele und ROMs mit und erweckst sie dann mit Artwork, Videos und Musik zum Leben.",
-  "ja": "<strong>game-sauceは、最初は空の状態です。</strong>ゲームとROMはご自身で用意し、アートワーク、動画、音楽で彩ることができます。",
-  "it": "<strong>game-sauce all’inizio è vuoto.</strong> Sei tu a fornire i tuoi giochi e le tue ROM, per poi dare loro vita con immagini, video e musica."
+ "<strong>game-sauce starts empty.</strong> You supply your own games and ROMs, then bring them to life with artwork, videos, music and manuals.": {
+  "fr": "<strong>game-sauce est vide au départ.</strong> Vous fournissez vos propres jeux et ROM, puis vous leur donnez vie avec des visuels, des vidéos, de la musique et des manuels.",
+  "zh": "<strong>game-sauce 安装后是空的。</strong>游戏和 ROM 需要你自己提供，然后可以用美术图、视频、音乐和说明书让它们鲜活起来。",
+  "es": "<strong>game-sauce empieza vacío.</strong> Tú pones tus propios juegos y ROM, y luego les das vida con imágenes, vídeos, música y manuales.",
+  "pt": "<strong>O game-sauce começa vazio.</strong> Você fornece seus próprios jogos e ROMs e depois dá vida a eles com artes, vídeos, música e manuais.",
+  "de": "<strong>game-sauce ist anfangs leer.</strong> Du bringst deine eigenen Spiele und ROMs mit und erweckst sie dann mit Artwork, Videos, Musik und Anleitungen zum Leben.",
+  "ja": "<strong>game-sauceは、最初は空の状態です。</strong>ゲームとROMはご自身で用意し、アートワーク、動画、音楽、マニュアルで彩ることができます。",
+  "it": "<strong>game-sauce all’inizio è vuoto.</strong> Sei tu a fornire i tuoi giochi e le tue ROM, per poi dare loro vita con immagini, video, musica e manuali."
  },
  "Carousel view": {
   "fr": "Vue Carrousel",
