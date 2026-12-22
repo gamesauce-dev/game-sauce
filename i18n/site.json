@@ -2968,5 +2968,23 @@
   "de": "Wandle dein Artwork in WebP um, auf Wunsch nach Zeitplan, und spare Speicherplatz.",
   "ja": "アートワークをWebPに変換して容量を節約。スケジュール実行もできます。",
   "it": "Converti le immagini in WebP, anche in modo programmato, e risparmia spazio."
+ },
+ "Shared artwork and videos": {
+  "fr": "Visuels et vidéos partagés",
+  "zh": "共享美术图和视频",
+  "es": "Imágenes y vídeos compartidos",
+  "pt": "Artes e vídeos compartilhados",
+  "de": "Geteiltes Artwork und Videos",
+  "ja": "アートワークと動画を共有",
+  "it": "Immagini e video condivisi"
+ },
+ "Fetched pictures and videos are shared between games and people, saving downloads and space.": {
+  "fr": "Les images et vidéos récupérées sont partagées entre jeux et personnes, ce qui économise téléchargements et place.",
+  "zh": "下载到的图片和视频可在游戏和成员之间共享，节省下载量和存储空间。",
+  "es": "Las imágenes y los vídeos descargados se comparten entre juegos y personas, ahorrando descargas y espacio.",
+  "pt": "Imagens e vídeos baixados são compartilhados entre jogos e pessoas, poupando downloads e espaço.",
+  "de": "Geladene Bilder und Videos werden zwischen Spielen und Personen geteilt und sparen Downloads und Speicherplatz.",
+  "ja": "取得した画像や動画はゲームや利用者の間で共有され、ダウンロードと容量を節約します。",
+  "it": "Immagini e video scaricati sono condivisi tra giochi e persone, risparmiando download e spazio."
  }
 }
