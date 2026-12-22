@@ -14,7 +14,7 @@ export function watchLookup(name, job, read, done) {
   if (below) pill.style.marginBottom = `${below * 4.5}rem`;
   document.body.appendChild(pill);
   const paint = (j) => {
-    pill.querySelector('.ep-text').textContent = [`${t('Fetching metadata')} (${name.toUpperCase()}) ${j.done} / ${j.total}`, t('Updated: {count}', { count: j.found })].join(' · ');
+    pill.querySelector('.ep-text').textContent = [`${t('Fetching metadata')} (${t(name).toUpperCase()}) ${j.done} / ${j.total}`, t('Updated: {count}', { count: j.found })].join(' · ');
     pill.querySelector('.ep-bar i').style.width = `${j.total ? Math.min(100, Math.round((100 * j.done) / j.total)) : 0}%`;
   };
   paint(job);

@@ -462,7 +462,7 @@ Under **Tools → Steam** each person can show the games they own on Steam, with
 The play button on a tile opens the game in Steam (`steam://rungameid/...`). That only works in a browser on a PC that has Steam installed, and the browser asks permission the first time. game-sauce never downloads or changes anything on Steam. **Remove** deletes your key and list from game-sauce.
 ### PlayStation, Nintendo and Xbox games (from a CSV)
 
-There is no store login to read console libraries from, so you bring them in from a CSV under **Tools → Add My Games** (choose **Digital**). Everyone can do this for their own list. The games go beside your Steam games, with one chip each for PlayStation, Nintendo and Xbox. Every tile is badged with its console: PS3, PS4, PS5, PSP or VITA; SWITCH 2, SWITCH, WII, WII U, 3DS or DS; XBOX, XBOX 360, XBOX ONE or X|S; PC games have a PC chip of their own. **Download a blank Digital CSV** gives you a file with the column names ready to fill in.
+There is no store login to read console libraries from (except the Xbox list GOG Galaxy may hold, above), so you bring them in from a CSV under **Tools → Add My Games** (choose **Digital**). Everyone can do this for their own list. The games go beside your Steam games, with one chip each for PlayStation, Nintendo and Xbox. Every tile is badged with its console: PS3, PS4, PS5, PSP or VITA; SWITCH 2, SWITCH, WII, WII U, 3DS or DS; XBOX, XBOX 360, XBOX ONE or X|S; PC games have a PC chip of their own. **Download a blank Digital CSV** gives you a file with the column names ready to fill in.
 
 The first row names the columns, in any order. Only **Platform** and **Game Title** are required.
 
@@ -507,12 +507,30 @@ These rules are the same for Digital and Physical.
 
 `2026-03-31` is always understood. So are day-month-year and month-day-year with `/`, `-` or `.` and a four-digit year. A first number over 12 shows the file is day first; a second number over 12 shows it is month first. If neither happens, the file could be read either way: the preview asks, starting from your Country setting, and shows an example with the month written in words (*03/04/2026 is 3 April 2026*). If a file has both orders, the preview names the lines; dates that do not fit your choice are left out and listed.
 
-Details and covers are looked up in the background with the providers under **Settings → Metadata providers** (as for the Library). The Digital page shows progress while it runs. Console games have no play button. A game whose details were not found can be tried again with **Refresh** on the Digital page, and any console game can be taken out of the list with the bin button in its details window.
+Details and covers are looked up in the background with the providers under **Settings → Metadata providers** (as for the Library). A panel at the foot of the screen shows progress while it runs. Console games have no play button. A game whose details were not found can be tried again with **Refresh** on the Digital page, and any console game can be taken out of the list with the bin button in its details window.
 
+
+### GOG and Epic games (from your Windows PC)
+
+**Tools → PC Games** brings the games your **GOG Galaxy** and **Epic Games** launchers know about into your Digital list, with play time where GOG records it. Only you see them. Nothing is signed in to and no password is asked for: the game-sauce launcher reads those launchers' files on your PC and sends the titles, the stores' own game numbers, play time and last played.
+
+1. On the Windows PC, install the game-sauce launcher ([how](LOCAL-LAUNCH.md#set-it-up-once-per-pc)), or use the desktop app, which has it built in. If you installed the launcher before this feature, download it again. Reading GOG Galaxy needs **Node.js 22.13 or newer**.
+2. In a browser on that PC, open game-sauce, go to **Tools → PC Games** and press **Set up this PC**, then **Save** on the page that opens.
+3. Press **Get my PC games** and let the browser open the launcher.
+4. Choose what to add. You can untick a whole store, or single games under **Choose which new games**. Nothing is saved until you press **Add to my Digital library**.
+
+- **Press it again** whenever you buy something or want newer play times. It only adds games and updates play time: nothing is removed, and titles, covers, notes and platforms you have changed are kept.
+- **Xbox:** GOG Galaxy can also hold an Xbox list. It may include games you do not own, or miss some, so it is off unless you tick it. It does not say which console a game is for: a title that names one (such as *Xbox Series X|S* or *Windows*) is filed there, and the rest show as **XBOX ?**. Choose that chip and use **Change platform** (below) to file them.
+- **No play button:** these games cannot be started from game-sauce yet.
+- The EA app and Ubisoft Connect are not read.
+
+### Changing the platform of many games
+
+In **Digital** or **Physical**, press **Select**, pick the games (or **Select all** for everything the filters show), then press **Change platform**, choose the platform and press **Move**. A game already listed on that platform is left where it is. Steam games cannot be moved. On Physical, moving a disc to another platform unlinks it from its Digital copy.
 
 ## Digital Library: layout, chips and details
 
-The Digital Library is laid out like the Physical Library. Under the search box are your **store chips**: All, Steam, PlayStation, Nintendo and Xbox, each with its count. Open a store with a console list (PlayStation, Nintendo, Xbox) and its consoles appear as chips underneath (PS3, PS4, PS5; Switch, Switch 2, Wii, Wii U, 3DS, DS; Xbox, Xbox 360, Xbox One, Xbox Series). Pick one or several; click a lit chip to drop it; **All platforms** in the heading clears the choice.
+The Digital Library is laid out like the Physical Library. Under the search box are your **store chips**: All, Steam, PlayStation, Nintendo, Xbox, PC, GOG and Epic Games (those you have games in), each with its count. Open a store with a console list (PlayStation, Nintendo, Xbox) and its consoles appear as chips underneath (PS3, PS4, PS5; Switch, Switch 2, Wii, Wii U, 3DS, DS; Xbox, Xbox 360, Xbox One, Xbox Series). Pick one or several; click a lit chip to drop it; **All platforms** in the heading clears the choice.
 
 The heading under the A-Z row says what is picked and how many games it holds. With **Steam alone** picked it also shows the **hours played** (as of the last Refresh). **Sort** offers Title A-Z, Title Z-A, Platform, Recently added and Year; Steam's **Most played** and **Recently played** sit below a "Steam only" divider and appear only when Steam is in the picture.
 

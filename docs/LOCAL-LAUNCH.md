@@ -33,6 +33,8 @@ the download and goes straight to **Starting your emulator**.
 
 ## Set it up (once per PC)
 
+The same launcher also reads your GOG Galaxy and Epic Games libraries for **Tools, PC Games** ([how](USER-GUIDE.md#gog-and-epic-games-from-your-windows-pc)); GOG Galaxy needs Node.js 22.13 or newer.
+
 You need **Node.js 18 or newer** on that PC (the game-sauce server already needs it, so a PC that runs the server
 from `start.bat` has it).
 

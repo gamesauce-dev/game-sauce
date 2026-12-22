@@ -4,6 +4,15 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Added
+
+- **PC games:** Tools, PC Games brings your GOG Galaxy and Epic Games libraries into Digital from your Windows PC, with play time where GOG records it, and optionally the Xbox list GOG Galaxy holds. Needs the current launcher.
+- **Change platform for many games:** in Digital and Physical, Select now has a Change platform button.
+
+### Changed
+
+- **Digital and Physical lookups** show the same floating progress panel as the ROM Library, on every page.
+
 ## [0.33.0] - 2026-12-22
 
 ### Added

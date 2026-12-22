@@ -65,13 +65,13 @@ export function attachBulk({ view, grid, tile, keyOf, allKeys, remove, reload, c
       else if (act === 'done') set(false);
       else if (platform && act === 'platform' && picked.size) {
         const keys = [...picked], c = keys.length, options = platform.options();   // read now: the list may not be loaded when the page starts
-        const value = await ctx.confirmDialog({ title: `Move ${n(c)} ${noun}${c === 1 ? '' : 's'}`, body: 'Their platform is changed. A game already listed on that platform is left where it is.', okLabel: 'Move', options, optionsLabel: 'Platform' });
+        const value = await ctx.confirmDialog({ title: t('Move games: {count}', { count: n(c) }), body: 'Their platform is changed. A game already listed on that platform is left where it is.', okLabel: 'Move', options, optionsLabel: 'Platform' });
         if (!value) return;
         const label = options.find((o) => o.value === value)?.label || value;
         b.disabled = true;
         try {
           const r = await platform.apply(keys, value);
-          ctx.toast(`${n(r.changed)} ${noun}${r.changed === 1 ? '' : 's'} moved to ${label}${r.skipped ? `, ${n(r.skipped)} left as they were` : ''}`);
+          ctx.toast([t('Games moved: {count} ({platform})', { count: n(r.changed), platform: t(label) }), r.skipped ? t('Left as they were: {count}', { count: n(r.skipped) }) : ''].filter(Boolean).join('. '));
           picked.clear(); await reload();
         } catch (err) { ctx.toast(err.message, true); }
         paint();

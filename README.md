@@ -61,6 +61,8 @@ That removes the "downloaded from the internet" mark; it does not ask again. You
   upload your own cover.
 - **Plays in the browser** (EmulatorJS) for platforms that need no BIOS, with **per-user save states**
   and in-game saves stored on your server. A **Continue playing** row remembers where you were.
+- **Your digital games:** lists your Steam games, brings in GOG and Epic libraries from your Windows PC, and takes
+  console games by hand or from a CSV.
 - **MAME aware:** import a `-listxml` name list to turn `sf2.zip` into real titles; strict matching
   avoids wrong covers.
 - **Verifies dumps** against No-Intro / Redump DATs and shows have/want reports.
