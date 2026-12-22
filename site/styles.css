@@ -73,6 +73,7 @@ a:hover { text-decoration: underline; }
 h1 { margin: 0 0 18px; font-size: clamp(2.2rem, 5.5vw, 3.8rem); line-height: 1.1; letter-spacing: -.02em; }
 .lead { max-width: 720px; margin: 0 auto 28px; color: var(--dim); font-size: 1.15rem; }
 .cta { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.byo { max-width: 640px; margin: -12px auto 28px; padding: 10px 18px; border: 1px solid rgba(63, 214, 198, .45); border-radius: 12px; background: rgba(63, 214, 198, .07); }
 .small { color: var(--dim); font-size: .88rem; }
 .note { margin-top: 12px; }
 .shot { margin: 0; }
