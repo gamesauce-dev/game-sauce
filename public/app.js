@@ -124,7 +124,7 @@ class ApiError extends Error {
  *   const ok = await confirmDialog({ title, body, okLabel, danger });
  *   const ok = await confirmDialog({ title, body, checkLabel }); // resolves { ok, checked }
  */
-function confirmDialog({ title = 'Are you sure?', body = '', okLabel = 'Confirm', danger = false, checkLabel = null } = {}) {
+function confirmDialog({ title = 'Are you sure?', body = '', okLabel = 'Confirm', danger = false, checkLabel = null, options = null, optionsLabel = '' } = {}) {
   const scrim = $('#modal-scrim');
   const titleEl = $('#modal-title');
   const bodyEl = $('#modal-body');
@@ -142,12 +142,24 @@ function confirmDialog({ title = 'Are you sure?', body = '', okLabel = 'Confirm'
   const withCheck = Boolean(checkLabel);
   checkWrap.classList.toggle('hidden', !withCheck);
   if (withCheck) { check.checked = false; checkLabelEl.textContent = checkLabel; }
+  // With options, a dropdown is shown and the answer is the picked value; OK waits until one is picked.
+  const list = $('#modal-select');
+  $('#modal-select-wrap').classList.toggle('hidden', !options);
+  if (options) {
+    $('#modal-select-label').textContent = optionsLabel;
+    list.replaceChildren(new Option('Choose…', ''), ...options.map((o) => new Option(o.label, o.value)));
+    list.onchange = () => { okBtn.disabled = !list.value; };
+    okBtn.disabled = true;
+  }
 
   return new Promise((resolve) => {
     const done = (value) => {
       scrim.classList.add('hidden');
-      okBtn.onclick = cancelBtn.onclick = scrim.onclick = null;
+      $('#modal-select-wrap').classList.add('hidden');   // the other popups share this window
+      okBtn.disabled = false;
+      okBtn.onclick = cancelBtn.onclick = scrim.onclick = list.onchange = null;
       document.removeEventListener('keydown', onKey);
+      if (options) value = value && list.value;
       resolve(withCheck ? { ok: value, checked: check.checked } : value);
     };
     const onKey = (e) => { if (e.key === 'Escape') done(false); };
@@ -156,7 +168,7 @@ function confirmDialog({ title = 'Are you sure?', body = '', okLabel = 'Confirm'
     scrim.onclick = (e) => { if (e.target === scrim) done(false); };
     document.addEventListener('keydown', onKey);
     scrim.classList.remove('hidden');
-    okBtn.focus();
+    (options ? list : okBtn).focus();
   });
 }
 

@@ -2204,4 +2204,3 @@ body.no-fullscreen [data-fullscreen] { display: none !important; }   /* an iPhon
 .pc-games label { display: flex; gap: 8px; align-items: baseline; }
 #mod-pcgames .dg-actions { margin: 10px 0; }
 
-.sel-bar .sel-platform { width: auto; max-width: 16rem; }

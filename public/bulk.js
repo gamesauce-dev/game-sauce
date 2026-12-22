@@ -29,7 +29,7 @@ export function attachBulk({ view, grid, tile, keyOf, allKeys, remove, reload, c
     <button type="button" class="btn btn-sm" data-bulk="fav-off" title="Remove the selected games from your favourites" disabled>☆ Unfavourite</button>
     <button type="button" class="btn btn-sm" data-bulk="hide" title="Hide the selected games (nothing is deleted)" disabled>◌ Hide</button>
     <button type="button" class="btn btn-sm" data-bulk="unhide" title="Show the selected hidden games again" disabled>● Unhide</button>` : ''}
-    ${platform ? '<select class="sel-platform" aria-label="Move the selected games to a platform" title="Move the selected games to a platform" disabled></select>' : ''}
+    ${platform ? '<button type="button" class="btn btn-sm" data-bulk="platform" title="Change the platform of the selected games" disabled>⇄ Change platform</button>' : ''}
     <button type="button" class="btn btn-sm btn-danger" data-bulk="delete" title="Delete the selected games from ${where}" disabled>🗑 Delete selected</button>
     <button type="button" class="btn btn-sm" data-bulk="done" title="Leave selection mode">✕ Done</button>`;
   barAfter.insertAdjacentElement('afterend', bar);
@@ -39,37 +39,17 @@ export function attachBulk({ view, grid, tile, keyOf, allKeys, remove, reload, c
     const total = allKeys().length;
     $('.sel-count', bar).textContent = t('Selected: {count}', { count: n(picked.size) });
     const all = $('[data-bulk="all"]', bar); all.textContent = `Select all (${n(total)})`; all.title = `Select all ${n(total)} shown`;   // the title is what the icon-only look keeps
-    $$('[data-bulk="delete"], [data-bulk="fav-on"], [data-bulk="fav-off"], [data-bulk="hide"], [data-bulk="unhide"], .sel-platform', bar).forEach((b) => { b.disabled = !picked.size; });
+    $$('[data-bulk="delete"], [data-bulk="fav-on"], [data-bulk="fav-off"], [data-bulk="hide"], [data-bulk="unhide"], [data-bulk="platform"]', bar).forEach((b) => { b.disabled = !picked.size; });
   };
   let raf = 0; const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (on) paint(); }); };
   new MutationObserver(soon).observe(grid, { childList: true, subtree: true });   // tiles are drawn a screenful at a time
 
   const set = (next) => {
     on = next; if (!on) picked.clear();
-    if (on && platform) {   // filled when the mode starts: the platform list may not be loaded before then
-      const list = $('.sel-platform', bar);
-      list.replaceChildren(new Option('Change platform…', ''), ...platform.options().map((o) => new Option(o.label, o.value)));
-    }
     view.classList.toggle('bulk-mode', on); bar.classList.toggle('hidden', !on);
     const t = $(toggleSel, view); if (t) { t.classList.toggle('is-on', on); t.textContent = on ? '☑ Selecting' : '☐ Select'; }
     paint();
   };
-
-  if (platform) $('.sel-platform', bar).addEventListener('change', async (e) => {
-    const list = e.target, value = list.value, keys = [...picked], c = keys.length;
-    if (!value || !c) return;
-    const label = list.options[list.selectedIndex].text;
-    const ok = await ctx.confirmDialog({ title: `Move ${n(c)} ${noun}${c === 1 ? '' : 's'} to ${label}?`, body: 'Their platform is changed. A game already listed on that platform is left where it is.', okLabel: 'Move' });
-    list.value = '';
-    if (!ok) return;
-    list.disabled = true;
-    try {
-      const r = await platform.apply(keys, value);
-      ctx.toast(`${n(r.changed)} ${noun}${r.changed === 1 ? '' : 's'} moved to ${label}${r.skipped ? `, ${n(r.skipped)} left as they were` : ''}`);
-      picked.clear(); await reload();
-    } catch (err) { ctx.toast(err.message, true); }
-    paint();
-  });
 
   // Capture phase: runs before the list's own click handler, so a pick never opens the details window.
   view.addEventListener('click', async (e) => {
@@ -83,6 +63,19 @@ export function attachBulk({ view, grid, tile, keyOf, allKeys, remove, reload, c
       if (act === 'all') { allKeys().forEach((k) => picked.add(k)); paint(); }
       else if (act === 'none') { picked.clear(); paint(); }
       else if (act === 'done') set(false);
+      else if (platform && act === 'platform' && picked.size) {
+        const keys = [...picked], c = keys.length, options = platform.options();   // read now: the list may not be loaded when the page starts
+        const value = await ctx.confirmDialog({ title: `Move ${n(c)} ${noun}${c === 1 ? '' : 's'}`, body: 'Their platform is changed. A game already listed on that platform is left where it is.', okLabel: 'Move', options, optionsLabel: 'Platform' });
+        if (!value) return;
+        const label = options.find((o) => o.value === value)?.label || value;
+        b.disabled = true;
+        try {
+          const r = await platform.apply(keys, value);
+          ctx.toast(`${n(r.changed)} ${noun}${r.changed === 1 ? '' : 's'} moved to ${label}${r.skipped ? `, ${n(r.skipped)} left as they were` : ''}`);
+          picked.clear(); await reload();
+        } catch (err) { ctx.toast(err.message, true); }
+        paint();
+      }
       else if (marks && picked.size && ['fav-on', 'fav-off', 'hide', 'unhide'].includes(act)) {
         const keys = [...picked], field = act.startsWith('fav') ? 'favourite' : 'hidden', value = act === 'fav-on' || act === 'hide';
         b.disabled = true;
