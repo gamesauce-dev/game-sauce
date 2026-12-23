@@ -4,7 +4,7 @@
 // keyed by store + game). Nothing here can launch a game: consoles have no play button.
 import fs from 'node:fs';
 import db from '../db.js';
-import { enrich, cacheMedia } from './providers.js';
+import { enrich, cacheMedia, steamgriddb } from './providers.js';
 import { cleanText, parsePurchase } from './purchase.js';
 import { knownOs, readOs, osText } from './pcos.js';
 import { dlcKey, insertDlc, writePurchase, moveCollected, forgetCollected } from './digitalcollect.js';
@@ -267,7 +267,7 @@ function platformRow(slug) {
 const MACHINE_STORES = new Set(['xbox', 'pc', 'gog', 'epic', 'ea', 'ubisoft']);
 
 /** Look one console game up: each of its store's platforms in turn, keeping the first match that has a cover (or else the first match). */
-export async function lookupConsoleGame(store, name, enrichImpl = enrich, platform = null) {
+export async function lookupConsoleGame(store, name, enrichImpl = enrich, platform = null, artImpl = (title) => steamgriddb.coverFor(title)) {
   let best = null, lastError = null;
   name = withoutMarks(name) || name;
   const slugs = platformOf(store, platform)?.meta || CONSOLE_STORES[store]?.meta || [];
@@ -288,6 +288,12 @@ export async function lookupConsoleGame(store, name, enrichImpl = enrich, platfo
       if (d.cover_url) return { details: d };
       if (!best) best = d;
     }
+  }
+  // A PC game no source has a picture for: SteamGridDB is asked by name alone, as it also has art for games that are not PC releases
+  // as far as the other sources know (a recompiled console game, a fan game). Only when a key is saved.
+  if (slugs.length === 1 && slugs[0] === 'pc') {
+    const art = await artImpl(bare);
+    if (art) return { details: { ...(best || { name, description: '', developers: [], publishers: [], release: null, genres: [], rating: null, screenshots: [], source: 'steamgriddb' }), cover_url: art } };
   }
   return best ? { details: best } : { details: null, error: lastError };
 }

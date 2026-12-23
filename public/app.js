@@ -395,7 +395,7 @@ document.addEventListener('click', (e) => {
 // The cover carousel (full screen): opened from the Library bar, in Classic and in Modern.
 // It starts where you are: the platform the Library shows, or the Steam games when you come from Digital.
 function openCarouselView() {
-  const start = state.view === 'digital' ? 'steam:installed' : (state.platform !== 'all' ? state.platform : null);
+  const start = state.view === 'digital' ? 'pc:installed' : (state.platform !== 'all' ? state.platform : null);
   carousel.openCarousel({ api, toast, platforms: () => window.__platformsCache || [], user: () => authState.user, openPlayer, platformIcon: platformIconSvg, start: { platform: start } });
 }
 document.addEventListener('click', (e) => {

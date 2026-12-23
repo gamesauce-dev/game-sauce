@@ -295,3 +295,13 @@ test('your own games: added by name, listed under PC with Play, and only the pro
   assert.deepEqual(reader.ownStartCommand(cfg, reader.ownId('A'), win).args, ['"C:\\Games\\40,000\\a.lnk"']);
   assert.equal(reader.ownStartCommand(cfg, reader.ownId('B'), win).command, 'C:\\b.exe');
 });
+
+test('a PC game no source knows still gets a cover by name from SteamGridDB; consoles are left alone', async () => {
+  const { lookupConsoleGame } = await import('../src/lib/consoles.js');
+  const asked = [], art = async (t) => { asked.push(t); return 'https://art.example/kz2.png'; };
+  const found = await lookupConsoleGame('pc', 'Killzone 2', async () => null, 'pc', art);
+  assert.deepEqual([found.details.cover_url, found.details.source, found.details.name], ['https://art.example/kz2.png', 'steamgriddb', 'Killzone 2']);
+  assert.equal((await lookupConsoleGame('playstation', 'Killzone 2', async () => null, 'ps3', art)).details, null);
+  assert.equal((await lookupConsoleGame('pc', 'Nothing', async () => null, 'pc', async () => null)).details, null);
+  assert.deepEqual(asked, ['Killzone 2']);
+});

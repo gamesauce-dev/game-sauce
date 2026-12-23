@@ -43,9 +43,9 @@ test('carousel: the controller drives it (and the page underneath no longer gets
   assert.ok(css.includes('.cv-card.mid .cv-face::after') && css.includes('conic-gradient') && css.includes('@property --ang'), 'the middle cover has a border with a light point running round it');
 });
 
-test('carousel: Steam games with their Play button on are a family of their own, and play opens them in Steam', () => {
+test('carousel: the PC games that can be started here are a family of their own, and play starts them', () => {
   const js = read('public/carousel.js');
-  assert.ok(js.includes("'steam:installed'") && js.includes('/digital/games?store=steam&installed=1') && js.includes('launch_url') && js.includes('launchSteam'));
+  assert.ok(js.includes("'pc:installed'") && js.includes('pcGamesPath()') && js.includes('pcGamesOf(d)') && js.includes('pcLaunchUrl(g)') && js.includes('launchPc'));
   assert.ok(js.includes('cover_fallback_url'), 'a Steam cover that is missing falls back to its header picture');
 });
 
@@ -69,12 +69,12 @@ test('carousel: the controller can choose chips (up from the covers), and both w
   assert.ok(/\.cv-chip \{[^}]*rgba\(255, 255, 255, \.62\)/.test(css.replace(/\r?\n/g, ' ')) && /\.cv-chip\.on \{ background: var\(--ink\); color: #fff; \}/.test(css), 'chips look like the Play buttons: a glass pill, and the chosen one dark with light text');
 });
 
-test('carousel: it has its own entry after Collections (Modern top bar and Classic sidebar), opens over any page, and starts on Steam when you come from Digital', () => {
+test('carousel: it has its own entry after Collections (Modern top bar and Classic sidebar), opens over any page, and starts on PC games when you come from Digital', () => {
   const html = read('public/index.html'), modern = read('public/modern.js'), app = read('public/app.js');
   assert.ok(html.indexOf('data-view="collections"') < html.indexOf('data-open="carousel"') && html.indexOf('data-open="carousel"') < html.indexOf('data-view="sources"'), 'Classic: after Collections');
   assert.ok(modern.indexOf('id="mb-carousel"') > modern.indexOf('class="mb-right"') && modern.indexOf('id="mb-carousel"') < modern.indexOf('id="mb-theme"'), 'Modern: in the right-hand group, next to light/dark and the look switch');
   assert.ok(modern.includes("if (v === 'carousel') { ctx.openCarousel?.(); return; }") && modern.includes('openCarousel'), 'it is not a page: it opens over the current one');
-  assert.ok(app.includes('function openCarouselView()') && app.includes("state.view === 'digital' ? 'steam:installed'") && app.includes('[data-open="carousel"]'));
+  assert.ok(app.includes('function openCarouselView()') && app.includes("state.view === 'digital' ? 'pc:installed'") && app.includes('[data-open="carousel"]'));
 });
 
 test('carousel: the platform chips carry no disc or cartridge icon', () => {

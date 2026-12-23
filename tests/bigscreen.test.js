@@ -545,14 +545,20 @@ test('Art import for all three lists: applying puts each picture on its own list
   assert.ok(db.prepare("SELECT cover_path FROM digital_user_meta WHERE app_id IN (SELECT app_id FROM digital_games WHERE name = 'Triple Title')").get()?.cover_path, 'the Digital cover');
 });
 
-test('Big Screen: the Steam games switched on in the Digital Library are listed like games, with Play (opens Steam) and Favourite only', async () => {
-  const { gameMenu, steamGame } = await import('../public/bigscreen.js');
-  const g = steamGame({ app_id: 620, name: 'Portal 2', hours: 68.7, last_played: 1760000000, favourite: 1, cover_url: 'https://cdn.example/620.jpg', launch_url: 'steam://rungameid/620' });
-  assert.equal(g.steam, true); assert.equal(g.id, 'steam:620'); assert.equal(g.title, 'Portal 2'); assert.equal(g.favorite, true);
+test('Big Screen: the PC games of the Digital Library that can be started here are listed like games, with Play and Favourite only', async () => {
+  const { gameMenu, pcGame } = await import('../public/bigscreen.js');
+  const g = pcGame({ app_id: 620, name: 'Portal 2', hours: 68.7, last_played: 1760000000, favourite: 1, cover_url: 'https://cdn.example/620.jpg', launch_url: 'steam://rungameid/620' });
+  assert.equal(g.digital, true); assert.equal(g.id, 'steam:620'); assert.equal(g.title, 'Portal 2'); assert.equal(g.favorite, true);
   assert.equal(g.launch_url, 'steam://rungameid/620'); assert.equal(g.platform_name, '68.7 h'); assert.match(g.description, /68\.7 hours played/);
   assert.deepEqual(gameMenu(g).map((m) => m.k), ['play', 'fav'], 'nothing to collect, mark broken or hide');
   assert.deepEqual(gameMenu(g, true).map((m) => m.k), ['play'], 'a play-only account can only play');
-  assert.equal(steamGame({ app_id: 1, name: 'X', hours: 0 }).platform_name, 'Unplayed');
+  assert.equal(pcGame({ app_id: 1, name: 'X', hours: 0 }).platform_name, 'Unplayed');
+  globalThis.location = { origin: 'http://h:1' };
+  const own = pcGame({ store: 'pc', app_id: 'a', name: 'Recomp', pc_play: { store: 'own', id: 'own_1' } });
+  delete globalThis.location;
+  assert.deepEqual([own.id, own.platform_name, own.launch_url], ['pc:a', 'PC', 'gamesauce://pcplay?server=http%3A%2F%2Fh%3A1&store=own&id=own_1']);
+  const { pcGamesOf } = await import('../public/pc-id.js');
+  assert.equal(pcGamesOf({ items: [{ launch_url: 'x' }, { pc_play: {} }, { launch_url: null }] }).length, 2);
 });
 
 test('Big Screen Xbox 360 look: the three Xbox blades carry our own drawn marks, not a downloaded logo', () => {

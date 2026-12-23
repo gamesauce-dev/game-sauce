@@ -3,10 +3,12 @@
 // The backdrop is the family's colour, drifting slowly, with a wash of the middle cover's own colours that changes as you scroll.
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
 import { pagedGames } from './paged.js';
+import { pcGamesPath, pcGamesOf, pcLaunchUrl } from './pc-id.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HEX = /^#[0-9a-f]{6}$/i;
-const STEAM = 'steam:installed';   // the Steam games that have their Play button switched on (installed on this PC): a family and a platform of their own
+const PCG = 'pc:installed';   // the PC games that can be started on this PC (Steam, GOG, Epic, added by hand): a family and a platform of their own
+const PC_STORE_NAMES = { steam: 'Steam', gog: 'GOG', epic: 'Epic Games', pc: 'PC', ea: 'EA', ubisoft: 'Ubisoft', xbox: 'Xbox' };
 const PAGE = 500, MAX = 3000;       // games fetched for one platform, a page at a time
 
 /** The arc: where a cover sits for its distance `o` from the middle one (0 = middle, ±1 next to it...). Pure, so it can be tested. */
@@ -35,7 +37,7 @@ export function dominantColour(img) {
 }
 
 /** Tell public/music.js which game is highlighted ('' for one with no music), and when a game is started on this PC. */
-const musicRest = (g) => document.dispatchEvent(new CustomEvent('gs-music-rest', { detail: { key: g?.has_music && !g.steam && g.id != null ? `rom:${g.id}` : '' } }));
+const musicRest = (g) => document.dispatchEvent(new CustomEvent('gs-music-rest', { detail: { key: g?.has_music && !g.digital && g.id != null ? `rom:${g.id}` : '' } }));
 const musicStop = () => document.dispatchEvent(new CustomEvent('gs-music-stop'));
 let root = null, off = null;
 
@@ -43,13 +45,13 @@ let root = null, off = null;
 export function openCarousel(host) {
   if (root) return;
   const st = { zone: 'covers', hl: null, lp: null, fam: null, plat: null, games: [], idx: 0, loading: 0, colours: new Map(), els: new Map(), wheel: 0 };
-  const steamPlat = () => (st.steam?.length ? [{ slug: STEAM, name: 'Steam', badge: 'STEAM', family: 'Steam', family_colour: '#2b79b8', accent: '#2b79b8', visible_count: st.steam.length }] : []);
+  const pcPlat = () => (st.pcg?.length ? [{ slug: PCG, name: 'PC games', badge: 'PC', family: 'PC games', family_colour: '#2b79b8', accent: '#2b79b8', visible_count: st.pcg.length }] : []);
   // Only games that can be started from this PC: those that play in the browser, plus every game of a platform the launcher reported an emulator for.
   // Until the launcher has reported (Check my PC), every platform is shown, because nothing is known yet. An account that cannot download has no launcher.
   const noLauncher = () => host.user()?.can_download === false;
   const known = () => (noLauncher() ? [] : st.lp);
   const launchable = (slug) => known() === null || known().includes(slug) || (slug === 'xbla' && known().includes('xbox360'));   // an Xbox Live Arcade game starts in the Xbox 360 emulator
-  const plats = () => [...(host.platforms() || []).map((p) => (launchable(p.slug) ? p : { ...p, visible_count: p.playable_count || 0 })).filter((p) => ((p.visible_count ?? p.count) || 0) > 0), ...steamPlat()];
+  const plats = () => [...(host.platforms() || []).map((p) => (launchable(p.slug) ? p : { ...p, visible_count: p.playable_count || 0 })).filter((p) => ((p.visible_count ?? p.count) || 0) > 0), ...pcPlat()];
   const fams = () => { const m = new Map(); for (const p of plats()) { const f = p.family || 'Others'; if (!m.has(f)) m.set(f, []); m.get(f).push(p); } return m; };
   const famColour = (f) => { const c = fams().get(f)?.[0]?.family_colour; return HEX.test(c || '') ? c : '#7c8aa5'; };
   const platColour = (p) => (HEX.test(p?.accent || '') ? p.accent : famColour(p?.family || 'Others'));
@@ -129,11 +131,11 @@ export function openCarousel(host) {
     offL.classList.remove('on');
   };
   const actsHtml = (g) => {
-    if (g.steam) return '<button type="button" class="cv-btn primary" data-act="browser">Play in Steam</button>';
+    if (g.digital) return `<button type="button" class="cv-btn primary" data-act="browser">${g.store === 'steam' ? 'Play in Steam' : 'Play on this PC'}</button>`;
     const b = canBrowser(g), l = canLocalPlay(g), pf = preferred();
     const btn = (act, label, main, tip) => `<button type="button" class="cv-btn${main ? ' primary' : ''}" data-act="${act}" title="${tip}">${label}</button>`;
     const out = [];
-    if (g.id != null && !g.steam) out.push(`<button type="button" class="cv-btn cv-favbtn${g.favorite ? ' on' : ''}" data-act="fav" aria-pressed="${g.favorite ? 'true' : 'false'}" title="${g.favorite ? 'Remove from your favourites' : 'Add to your favourites'}">${g.favorite ? '★ Favourite' : '☆ Favourite'}</button>`);
+    if (g.id != null && !g.digital) out.push(`<button type="button" class="cv-btn cv-favbtn${g.favorite ? ' on' : ''}" data-act="fav" aria-pressed="${g.favorite ? 'true' : 'false'}" title="${g.favorite ? 'Remove from your favourites' : 'Add to your favourites'}">${g.favorite ? '★ Favourite' : '☆ Favourite'}</button>`);
     if (b) out.push(btn('browser', 'Play in browser', !l || pf === 'browser', 'Play it here, in the browser'));
     if (l) out.push(btn('local', 'Play on this PC', !b || pf === 'local', 'Play with the emulator set up on this PC'));
     return out.join('');
@@ -154,7 +156,7 @@ export function openCarousel(host) {
   let vTimer = 0;
   const showVideo = (g) => {
     const box = $('#cv-video'); if (!box) return;
-    if (g && (g.has_video || g.has_theme) && !g.steam && g.id != null) {
+    if (g && (g.has_video || g.has_theme) && !g.digital && g.id != null) {
       if (box.dataset.id === String(g.id)) return;
       box.innerHTML = `<video src="/api/videos/file?kind=rom&id=${encodeURIComponent(g.id)}${g.has_theme ? '&variant=theme' : ''}" muted loop autoplay playsinline preload="auto"></video>`;
       box.dataset.id = String(g.id);
@@ -195,9 +197,9 @@ export function openCarousel(host) {
     st.plat = slug; st.games = []; st.idx = 0; st.els.clear(); $('#cv-rail').innerHTML = ''; $('#cv-info').innerHTML = ''; showVideo(null);
     const tok = ++st.loading, empty = $('#cv-empty'); empty.classList.remove('hidden'); empty.textContent = 'Loading…';
     drawSubs(); setBackdrop();
-    if (slug === STEAM) {   // already fetched: the Steam games that can be played from here
-      st.games = (st.steam || []).map((g) => ({ id: 'steam-' + g.app_id, title: g.name, cover_url: g.cover_url, cover_fallback_url: g.cover_fallback_url, platform_name: 'Steam', developer: g.hours ? `${g.hours} h played` : '', launch_url: g.launch_url, steam: true, platform_accent: '#1b2838' }));
-      empty.classList.toggle('hidden', st.games.length > 0); empty.textContent = 'No Steam games have their Play button on yet.'; render(); return;
+    if (slug === PCG) {   // already fetched: the PC games that can be played from here
+      st.games = (st.pcg || []).map((g) => ({ id: g.store + '-' + g.app_id, store: g.store, title: g.name, cover_url: g.cover_url, cover_fallback_url: g.cover_fallback_url, platform_name: PC_STORE_NAMES[g.store] || 'PC', developer: g.hours ? `${g.hours} h played` : '', launch_url: pcLaunchUrl(g), digital: true, platform_accent: '#1b2838' }));
+      empty.classList.toggle('hidden', st.games.length > 0); empty.textContent = 'No PC games are ready to play on this PC yet.'; render(); return;
     }
     try {
       let shown = false;
@@ -222,7 +224,7 @@ export function openCarousel(host) {
 
   // ── favourites: the star on the cover, by the title, and the button that marks or unmarks the middle game ──
   const toggleFav = async (g) => {
-    if (!g || g.steam || g.id == null) return;
+    if (!g || g.digital || g.id == null) return;
     try {
       const r = await host.api(`/roms/${g.id}/favorite`, { method: 'POST' });
       g.favorite = r.favorite ? 1 : 0;
@@ -235,22 +237,22 @@ export function openCarousel(host) {
   // A game can often be played two ways: in the browser, and with the emulator set up on this PC. Both are offered; Enter, A and a click on the middle cover use the one you prefer
   // (your emulator, until you switch it: the choice is kept on this device).
   const canBrowser = (g) => Boolean(g && g.playable && !g.missing);
-  const canLocalPlay = (g) => Boolean(g && !g.steam && host.user()?.can_download !== false && (known() === null || known().includes(st.plat)));
+  const canLocalPlay = (g) => Boolean(g && !g.digital && host.user()?.can_download !== false && (known() === null || known().includes(st.plat)));
   const prefKey = 'gamesauce_cv_prefer';
   const preferred = () => { try { return localStorage.getItem(prefKey) === 'browser' ? 'browser' : 'local'; } catch { return 'local'; } };
   const play = (g) => {
     if (!g) return;
-    if (g.steam) return launchSteam(g);
+    if (g.digital) return launchPc(g);
     const b = canBrowser(g), l = canLocalPlay(g);
     if (b && l) return preferred() === 'local' ? playLocal(g) : openBrowser(g);
     if (b) return openBrowser(g);
     return playLocal(g);
   };
-  const launchSteam = (g) => { if (!g.launch_url) return; musicStop(); host.toast('Opening Steam…'); location.href = g.launch_url; };   // steam://rungameid/…: the Steam app on this PC starts it
-  const openBrowser = (g) => g.steam ? launchSteam(g) : host.api(`/roms/${g.id}`).then(host.openPlayer).catch((err) => host.toast(err.message, true));   // the player needs the full row
+  const launchPc = (g) => { if (!g.launch_url) return; musicStop(); host.toast(g.store === 'steam' ? 'Opening Steam…' : 'Starting the game…'); location.href = g.launch_url; };   // steam:// or gamesauce://pcplay: Steam or the launcher on this PC starts it
+  const openBrowser = (g) => g.digital ? launchPc(g) : host.api(`/roms/${g.id}`).then(host.openPlayer).catch((err) => host.toast(err.message, true));   // the player needs the full row
   const playLocal = async (g) => {
     if (!g) return;
-    if (g.steam) return launchSteam(g);
+    if (g.digital) return launchPc(g);
     if (host.user()?.can_download === false) { host.toast('This account cannot play on a local emulator', true); return; }
     musicStop();
     try {
@@ -272,7 +274,7 @@ export function openCarousel(host) {
     note.classList.toggle('hidden', st.lp !== null);
     note.textContent = 'Showing every game. Press Check my PC so game-sauce can hide the ones this PC cannot start.';
   };
-  const reload = () => { drawFams(); drawSubs(); const list = plats(); if (st.plat && st.plat !== STEAM && list.some((p) => p.slug === st.plat)) choose(st.plat); else if (st.fam && fams().has(st.fam)) chooseFam(st.fam); else if (list.length) chooseFam([...fams().keys()][0]); };
+  const reload = () => { drawFams(); drawSubs(); const list = plats(); if (st.plat && st.plat !== PCG && list.some((p) => p.slug === st.plat)) choose(st.plat); else if (st.fam && fams().has(st.fam)) chooseFam(st.fam); else if (list.length) chooseFam([...fams().keys()][0]); };
   // The launcher opens its setup page (on this PC only); saving there can also tell game-sauce, so the carousel updates.
   const setupEmulators = async () => {
     let before = null;
@@ -376,8 +378,8 @@ export function openCarousel(host) {
   }
   off = close;
 
-  // Steam games with their Play button on come in next to the platforms (Digital's own list; not for play-only accounts)
-  if (!host.user()?.play_only) host.api('/digital/games?store=steam&installed=1&sort=name').then((d) => { st.steam = d.items || []; if (st.steam.length && root) { drawFams(); drawSubs(); if (!st.plat || host.start?.platform === STEAM) chooseFam('Steam'); } else if (host.start?.platform === STEAM && root && !st.plat) { /* no Steam games: the platforms stay */ } }).catch(() => { /* no Steam, or no Digital: the platforms are all there is */ });
+  // PC games that can be started here come in next to the platforms (Digital's own list; not for play-only accounts)
+  if (!host.user()?.play_only) host.api(pcGamesPath()).then((d) => { st.pcg = pcGamesOf(d); if (st.pcg.length && root) { drawFams(); drawSubs(); if (!st.plat || host.start?.platform === PCG) chooseFam('PC games'); } }).catch(() => { /* no Digital: the platforms are all there is */ });
 
   host.api('/prefs').then((p) => { const lp = parseLp(p); if (lp) { st.lp = lp.platforms; if (root) { paintPc(); reload(); } } }).catch(() => {});
   paintPc();

@@ -189,7 +189,7 @@ A scan goes by each platform's **file extensions** under **Settings → System s
 | ScreenScraper | Developer ID + password (forum approval) plus your ScreenScraper username (not your email) and password | Retro systems, matches by file hash or name; also the first place a game video is looked for |
 | TheGamesDB | Free API key | Broad coverage, quick setup |
 | IGDB | Twitch Client ID and Secret | Modern systems |
-| SteamGridDB | Free API key | Cover art when nothing else has any |
+| SteamGridDB | Free API key | Cover art when nothing else has any (PC games are looked for by name alone) |
 | EmuMovies | Account login (supporting member) and API access from EmuMovies | Game videos, fetched when you press **Find video** in a game's details |
 
 Each card has **Save** and **Test connection**. Credentials are encrypted at rest; set
@@ -522,6 +522,7 @@ Details and covers are looked up in the background with the providers under **Se
 - **Press it again** whenever you buy something or want newer play times. It only adds games and updates play time: nothing is removed, and titles, covers, notes and platforms you have changed are kept.
 - **Xbox:** GOG Galaxy can also hold an Xbox list. It may include games you do not own, or miss some, so it is off unless you tick it. It does not say which console a game is for: a title that names one (such as *Xbox Series X|S* or *Windows*) is filed there, and the rest show as **XBOX ?**. Choose that chip and use **Change platform** (below) to file them.
 - **Play:** a game installed on that PC has a green controller mark at the top left of its tile, as playable games do in the Library, and a **▶** button on the tile and in its details, which starts it through GOG Galaxy or Epic. It shows only in the browser you pressed **Get my PC games** in, so each PC needs its own press. Press it again after installing or removing games. **Installed** above the list shows just those.
+- **Big Screen and the Carousel:** the games you can start on that PC are under **PC games** there, Steam ones with their Play button on included.
 - The EA app and Ubisoft Connect are not read.
 
 #### Games from no store
@@ -532,6 +533,8 @@ A game you installed some other way (a disc, a download from its maker, another 
 2. Press **Get my PC games** and add them. They are listed under **PC**, with a **▶** button in the browser on that PC.
 
 Only the name is sent to the server. The program's location stays in the launcher's settings on your PC, and Play can start only what is listed there. Use the same name on two PCs and it is one game in game-sauce. Renaming it in the launcher adds it again under the new name. Arguments are passed only to a program (`.exe`), not to a shortcut.
+
+A game no metadata source knows under PC, such as a recompiled console game, can still get a cover: save a **SteamGridDB** key under the metadata providers, then press **Fetch missing covers** on the Digital page. The first picture found for the name is used; upload your own if it is wrong.
 
 ### Changing the platform of many games
 

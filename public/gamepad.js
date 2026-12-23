@@ -287,6 +287,13 @@
     const down = (i) => !!(b[i] && (b[i].pressed || b[i].value > 0.5));
     const edge = (i) => down(i) && !prev.buttons[i];
 
+    // Another window is in front (a game started from here, on a second screen or in a window): the pad is not for this page. What is
+    // held is remembered, so a button still down on the way back is not taken as a new press.
+    if (!document.hasFocus()) {
+      prev = { buttons: Array.from({ length: Math.max(b.length, 16) }, (_, i) => down(i)), dirs: dirsOf(p) };
+      return;
+    }
+
     // Attract mode is up: the press that ends it (public/attract.js) is not also a press on the page.
     if (document.body.classList.contains('attract-on')) {
       prev = { buttons: Array.from({ length: Math.max(b.length, 16) }, (_, i) => down(i)), dirs: dirsOf(p) };
