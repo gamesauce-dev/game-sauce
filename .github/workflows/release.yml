@@ -235,7 +235,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          note="**New in 0.33.0:** **Random game picker**: a fruit-machine row on Home. Press Spin, and three games from your library fall into place; narrow it by platform, genre or what can be played in the browser. **Modern is now the look new installs start in**; people on an existing install keep the look they have. **Fixed:** Big Screen and the Carousel no longer list some games twice.
+          note="**New in 0.34.0:** **Your PC games**: bring in your GOG Galaxy and Epic Games libraries, add games from no store, and start the installed ones from Digital, Big Screen or the Carousel. Big Screen shows them as a grid of covers with a tab for each source. **Tools > Emulators is now Tools > Game Configurator**. Big Screen and the Carousel open in full screen. The launcher has a tidier setup page with a light or dark switch. **If you use the launcher in a web browser, download it again** from Tools > Game Configurator to get these.
 
           **Before updating, back up the database (Settings > Backups).** If you go back to an older version, restore that backup: versions before 0.28.0 do not know about DLC or the new purchase details and will not protect them. The first start also brings games with titles in other scripts up to date: if different titles shared a video, add the right video again under **Tools > Game Videos**. The changelog has the details.
 

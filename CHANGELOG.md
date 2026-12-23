@@ -4,6 +4,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-23
+
 ### Added
 
 - **The launcher's setup page is shorter:** its sections fold away, long lists (platforms, your PC games, the quick launch cache) show ten at a time with numbered pages, and buttons jump to your PC games and the cache. It has the game-sauce logo and a light or dark switch.
