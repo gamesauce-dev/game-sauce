@@ -30,7 +30,7 @@ test('the launcher as a download: a zip of the launcher folder with a READ ME FI
   const entries = listZip(file), names = entries.map((e) => e.name);
   for (const n of ['READ ME FIRST.txt', 'gamesauce-launcher.mjs', 'configure.mjs', 'configure-ui.html', 'platforms.json', 'logo.svg', 'focus.ps1', 'install-windows.bat', 'install-linux.sh', 'install-macos.sh', 'gamesauce-launcher.vbs']) assert.ok(names.includes(`game-sauce-launcher/${n}`), n);
   const txt = readEntry(file, entries.find((e) => e.name.endsWith('READ ME FIRST.txt'))).toString('utf8');
-  assert.ok(txt.includes(base) && txt.includes('Node.js 18') && txt.includes('install-windows.bat') && txt.includes('Set up emulators'), 'says what to do, with this server\'s address');
+  assert.ok(txt.includes(base) && txt.includes('Node.js 18') && txt.includes('install-windows.bat') && txt.includes('Tools > Game Configurator') && txt.includes('Set up this PC'), 'says what to do, with this server\'s address');
   const real = fs.readFileSync(new URL('../launcher/platforms.json', import.meta.url));
   assert.ok(readEntry(file, entries.find((e) => e.name.endsWith('platforms.json'))).equals(real), 'the files are the real ones');
   // the screen and the container image carry it too

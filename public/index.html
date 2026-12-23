@@ -383,13 +383,23 @@
       </div>
 
       <div class="panel hidden" id="mod-playpc">
-        <h3>Play on this PC</h3>
+        <h3>Game Configurator</h3>
         <p class="hint">Play games with the emulators installed on this computer. A small <b>launcher</b> does the starting (it is built into the desktop app).
-          <b>Set up emulators</b> opens a page on this PC where you choose which program plays each platform. <b>Check my PC</b> tells game-sauce which platforms are ready, so the Carousel only shows games this PC can start.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" id="playpc-setup" type="button">Set up emulators</button><button class="btn" id="playpc-check" type="button">Check my PC</button></div>
+          <b>Set up this PC</b> opens a page on this PC where you choose which program plays each platform. <b>Check my PC</b> tells game-sauce which platforms are ready, so the Carousel only shows games this PC can start.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" id="playpc-setup" type="button">Set up this PC</button><button class="btn" id="playpc-check" type="button">Check my PC</button></div>
         <p class="hint" id="playpc-state"></p>
-        <h4 style="margin:1.2rem 0 0.3rem">Using a web browser, not the desktop app?</h4>
-        <p class="hint" style="margin-top:0">The launcher has to be on the computer you play on. Download it, unzip it somewhere it can stay, and follow <b>READ ME FIRST</b> inside (it needs Node.js 18 or newer). Then come back here and press <b>Set up emulators</b>.</p>
+        <div id="mod-pcgames">
+          <h4 style="margin:1.4rem 0 0.3rem">PC Games</h4>
+          <p class="hint">Bring in the games your GOG Galaxy and Epic Games launchers know about, with play time where GOG records it, and games from anywhere else that you add under Set up this PC. Only you see them. Do this on the PC the games are on; GOG and Epic are read on Windows.</p>
+          <p class="hint">Nothing is signed in to and no password is asked for. The game-sauce launcher reads the store launchers' files and sends titles, play time and which games are installed. A program's location is never sent.</p>
+          <div class="dg-actions">
+            <button class="btn btn-primary" type="button" id="pc-get">Get my PC games</button>
+          </div>
+          <p class="note" id="pc-state"></p>
+          <div id="pc-preview"></div>
+        </div>
+        <h4 style="margin:1.4rem 0 0.3rem">Using a web browser, not the desktop app?</h4>
+        <p class="hint" style="margin-top:0">The launcher has to be on the computer you play on. Download it, unzip it somewhere it can stay, and follow <b>READ ME FIRST</b> inside (it needs Node.js 18 or newer). Then come back here and press <b>Set up this PC</b>.</p>
         <a class="btn" id="playpc-download" href="/api/launcher/download" download="game-sauce-launcher.zip">Download launcher</a>
         <p class="hint hidden" id="playpc-dl-note">This account cannot play on a local emulator, because downloads of game files are turned off for it. An admin can change that under Settings, User accounts.</p>
       </div>
@@ -405,18 +415,6 @@
           <option value="nintendo">Nintendo layout (A on the right)</option>
         </select>
         <p class="hint" id="pad-layout-now" style="margin-top:8px"></p>
-      </div>
-
-      <div class="panel hidden" id="mod-pcgames">
-        <h3>PC Games</h3>
-        <p class="note">Bring in the games your GOG Galaxy and Epic Games launchers know about, with play time where GOG records it, and games from anywhere else that you add under Set up this PC. Only you see them. Do this on the PC the games are on; GOG and Epic are read on Windows.</p>
-        <p class="note">Nothing is signed in to and no password is asked for. The game-sauce launcher reads the store launchers' files and sends titles, play time and which games are installed. A program's location is never sent.</p>
-        <div class="dg-actions">
-          <button class="btn btn-primary" type="button" id="pc-get">Get my PC games</button>
-          <button class="btn" type="button" id="pc-setup">Set up this PC</button>
-        </div>
-        <p class="note" id="pc-state"></p>
-        <div id="pc-preview"></div>
       </div>
 
       <div class="panel hidden" id="mod-steam">

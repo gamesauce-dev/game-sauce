@@ -28,7 +28,7 @@ test('Tools: a menu option before Settings, with Emulators, Controller, Add My G
   for (const id of ['mod-playpc', 'mod-controller', 'mod-addgames', 'mod-gameassets', 'mod-steam', 'tools-tiles', 'dgc-file']) assert.ok(view.includes(`id="${id}"`), id + ' is in the Tools page');
   const settings = html.slice(html.indexOf('id="view-settings"'), html.indexOf('id="view-sources"'));
   for (const id of ['mod-playpc', 'mod-controller', 'mod-steam', 'dgc-box']) assert.ok(!settings.includes(`id="${id}"`), id + ' left Settings');
-  for (const [label, mi] of [['Emulators', 'emulators-2'], ['Controller', 'gamepad'], ['Add My Games', 'game-add'], ['Game Assets', 'game-assets'], ['Steam', 'steam']]) assert.ok(app.includes(`label: '${label}', mi: '${mi}'`), label);
+  for (const [label, mi] of [['Game Configurator', 'emulators-2'], ['Controller', 'gamepad'], ['Add My Games', 'game-add'], ['Game Assets', 'game-assets'], ['Steam', 'steam']]) assert.ok(app.includes(`label: '${label}', mi: '${mi}'`), label);
   assert.ok(app.includes("if (view === 'tools') loadTools();") && app.includes('toolsModule: activeToolsModule'));
   assert.ok(!/data-(dg|ph)-act="(import|art)"/.test(html), 'no Import CSV / Import game assets buttons in Digital or Physical');
   assert.ok(!dg.includes('openImport') && !ph.includes('openImport') && !dg.includes('openArtImport') && !ph.includes('openArtImport'));

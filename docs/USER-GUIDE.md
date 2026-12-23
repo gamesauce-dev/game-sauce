@@ -512,10 +512,10 @@ Details and covers are looked up in the background with the providers under **Se
 
 ### GOG and Epic games (from your Windows PC)
 
-**Tools → PC Games** brings the games your **GOG Galaxy** and **Epic Games** launchers know about into your Digital list, with play time where GOG records it. Only you see them. Nothing is signed in to and no password is asked for: the game-sauce launcher reads those launchers' files on your PC and sends the titles, the stores' own game numbers, play time, last played and which games are installed.
+**Tools → Game Configurator** brings the games your **GOG Galaxy** and **Epic Games** launchers know about into your Digital list, with play time where GOG records it. Only you see them. Nothing is signed in to and no password is asked for: the game-sauce launcher reads those launchers' files on your PC and sends the titles, the stores' own game numbers, play time, last played and which games are installed.
 
 1. On the Windows PC, install the game-sauce launcher ([how](LOCAL-LAUNCH.md#set-it-up-once-per-pc)), or use the desktop app, which has it built in. If you installed the launcher before this feature, download it again. Reading GOG Galaxy needs **Node.js 22.13 or newer**.
-2. In a browser on that PC, open game-sauce, go to **Tools → PC Games** and press **Set up this PC**, then **Save** on the page that opens.
+2. In a browser on that PC, open game-sauce, go to **Tools → Game Configurator** and press **Set up this PC**, then **Save** on the page that opens.
 3. Press **Get my PC games** and let the browser open the launcher.
 4. Choose what to add. You can untick a whole store, or single games under **Choose which new games**. Nothing is saved until you press **Add to my Digital library**.
 

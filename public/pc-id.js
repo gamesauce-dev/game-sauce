@@ -1,4 +1,4 @@
-// Which PC this browser is on, for the games installed there (Tools > PC Games). A random id kept in this browser: it says nothing about the machine.
+// Which PC this browser is on, for the games installed there (Tools > Game Configurator). A random id kept in this browser: it says nothing about the machine.
 let id = '';
 export function pcId() {
   if (id) return id;
