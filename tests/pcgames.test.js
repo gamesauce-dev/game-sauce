@@ -337,3 +337,22 @@ test('a program Windows will not start directly (it needs administrator rights) 
   calls.length = 0;
   await assert.rejects(startGame(start, { platform: 'linux', spawner }), /EACCES/);
 });
+
+test('a PC game sent by the launcher records its operating system, only where none is recorded', async () => {
+  const pcgames = await import('../src/lib/pcgames.js');
+  const sendAs = (os, games) => {
+    const { token } = pcgames.mintLibraryToken(1, '');
+    const res = { setHeader() {}, status() { return this; }, json() {} };
+    pcgames.libraryUploadHandler({ body: { token, games, os } }, res);
+    pcgames.apply(1, { sources: ['own', 'xbox'] });
+  };
+  const osOf = (name) => db.prepare("SELECT os FROM digital_games WHERE user_id = 1 AND store = 'pc' AND name = ?").get(name).os;
+  const own = { source: 'own', id: 'own_sys1', name: 'Own System Game' };
+  sendAs(undefined, [own]);
+  assert.equal(osOf(own.name), null, 'an older launcher does not say');
+  sendAs('Linux', [own, { source: 'xbox', id: 'xboxone_sys2', name: 'Store System Game (Windows)' }]);
+  assert.equal(osOf(own.name), 'Linux', 'filled on the next run');
+  assert.equal(osOf('Store System Game (Windows)'), 'Windows');
+  sendAs('Mac', [own]);
+  assert.equal(osOf(own.name), 'Linux', 'what is recorded stays');
+});

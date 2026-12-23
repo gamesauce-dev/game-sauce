@@ -2,6 +2,7 @@
 // saved until the person has seen what would change and said yes. Saving only adds and updates: no game is ever removed, and a title, cover or note
 // the person has changed is left as it is. Only titles, the store's product ids, play time, last
 // played and what is installed arrive: no accounts, paths or files.
+import { knownOs } from './pcos.js';
 import db from '../db.js';
 import { hashToken, randomToken } from './auth.js';
 import { titleIdentity, freeAppId, withoutMarks, withoutMachine, machineNamed } from './titleid.js';
@@ -97,7 +98,7 @@ export function libraryUploadHandler(req, res) {
   const installed = saveInstalled(link.userId, link.pc, games, req.body?.installed, req.body?.installed_read);
   held.delete(link.userId);
   prune(held, MAX_HELD);
-  held.set(link.userId, { games, problems, installed, at: new Date().toISOString(), expires: Date.now() + HELD_MS });
+  held.set(link.userId, { games, problems, installed, os: knownOs(req.body?.os), at: new Date().toISOString(), expires: Date.now() + HELD_MS });
   res.json({ ok: true, games: games.length });
 }
 
@@ -159,6 +160,10 @@ export function apply(userId, { sources = [], skip = [] } = {}) {
   const games = h.games.filter((g) => wanted.has(g.source) && !left.has(g.key));
   if (!games.length) throw Object.assign(new Error('Tick at least one store to bring in.'), { status: 400 });
   let added = 0, updated = 0;
+  // The system a PC game is for, where it is known: your own games run on the PC that sent them (an older launcher does not say),
+  // and an Xbox title filed under PC is a Windows game. Only ever fills a blank, so what a person recorded stays.
+  const systemOf = (source) => (source === 'own' ? h.os : source === 'xbox' ? 'Windows' : null);
+  const fillOs = db.prepare("UPDATE digital_games SET os = ? WHERE user_id = ? AND store = 'pc' AND platform = 'pc' AND app_id = ? AND COALESCE(os, '') = ''");
   db.transaction(() => {
     const { rows, found } = place(userId, games);
     const taken = new Map([...rows].map(([store, list]) => [store, new Set(list.map((r) => r.app_id))]));
@@ -172,12 +177,14 @@ export function apply(userId, { sources = [], skip = [] } = {}) {
         ids.add(appId);
         ins.run(userId, store, appId, g.name, platform, g.minutes, g.last_played || null, g.ids[0]);
         forgetCollected(userId, store, appId);
+        if (systemOf(g.source)) fillOs.run(systemOf(g.source), userId, appId);
         added++;
         continue;
       }
       if (changes(g, row)) updated++;
       const id = g.ids.includes(row.source_id) ? row.source_id : g.ids[0];
       upd.run(Math.max(row.minutes, g.minutes), Math.max(row.last_played || 0, g.last_played) || null, id, userId, row.store, row.app_id);
+      if (row.store === 'pc' && systemOf(g.source)) fillOs.run(systemOf(g.source), userId, row.app_id);
     }
   })();
   held.delete(Number(userId));

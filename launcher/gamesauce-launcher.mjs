@@ -535,7 +535,7 @@ export async function sendLibrary(rawUrl, { configFile = configPath(), fetchImpl
   const games = [...found.games, ...own.games], problems = found.problems, installed = [...(found.installed || []), ...own.installed], looked = [...(found.read || []), 'own'];
   let res;
   try {
-    res = await fetchImpl(`${link.server}/api/launcher/library`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: link.token, games, problems, installed, installed_read: looked }) });
+    res = await fetchImpl(`${link.server}/api/launcher/library`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: link.token, games, problems, installed, installed_read: looked, os: { win32: 'Windows', darwin: 'Mac', linux: 'Linux' }[platform] }) });
   } catch (e) { throw new LaunchError(`Could not reach ${link.server}: ${e.message}`); }
   if (!res.ok) { let m = ''; try { m = (await res.json()).error; } catch { /* no body */ } throw new LaunchError(m || `The server answered ${res.status}.`); }
   log(`Sent ${games.length} game(s) to ${link.server}${problems.length ? `; ${problems.join(' ')}` : ''}`);
