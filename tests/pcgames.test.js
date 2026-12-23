@@ -318,3 +318,22 @@ test('a started game is watched so it can be brought to the front, on Windows on
   await launcher.playPcGame(link, { ...deps, platform: 'win32' });
   assert.deepEqual(watched.at(-1), { folder: 'C:\\G' }); assert.equal(watched.length, 1);
 });
+
+test('a program Windows will not start directly (it needs administrator rights) is started so Windows can ask', async () => {
+  const { EventEmitter } = await import('node:events');
+  const { startGame } = await import('../launcher/pcgames.mjs');
+  const calls = [];
+  const spawner = (command, args, options) => {
+    calls.push({ command, options });
+    const child = new EventEmitter();
+    setImmediate(() => (calls.length % 2 ? child.emit('error', Object.assign(new Error('spawn EACCES'), { code: 'EACCES' })) : child.emit('close', 0)));
+    return child;
+  };
+  const start = { command: 'C:\\Games\\a.exe', args: ['-windowed', 'D:\\My Saves\\'], options: { cwd: 'C:\\Games' } };
+  await startGame(start, { platform: 'win32', spawner });
+  assert.equal(calls[1].command, 'powershell.exe');
+  assert.equal(calls[1].options.env.GS_PROGRAM, start.command);
+  assert.equal(calls[1].options.env.GS_ARGS, '-windowed "D:\\My Saves\\\\"');
+  calls.length = 0;
+  await assert.rejects(startGame(start, { platform: 'linux', spawner }), /EACCES/);
+});

@@ -203,11 +203,27 @@ export function bringForward({ folder, shortcut }, log = () => {}) {
 }
 
 /** Run a start command and leave it running. */
-export function startGame({ command, args, options }) {
+export function startGame(cmd, { platform = process.platform, spawner = spawn } = {}) {
+  const { command, args, options } = cmd;
   return new Promise((ok, no) => {
-    const child = spawn(command, args, { detached: true, stdio: 'ignore', ...options });
+    const child = spawner(command, args, { detached: true, stdio: 'ignore', ...options });
     child.once('error', no);
     child.once('spawn', () => { child.unref(); ok(); });
+    // Windows refuses to start a program that needs administrator rights this way, and reports it as EACCES.
+  }).catch((e) => { if (platform !== 'win32' || e.code !== 'EACCES') throw e; return startAsking(cmd, spawner); });
+}
+
+/** One argument as a Windows program reads it back from its command line. */
+const winArg = (a) => (a && !/[\s"]/.test(a) ? a : `"${a.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`);
+
+/** Start it as a double-click would, so Windows can ask for permission. The path and arguments travel as environment variables, never as script. */
+function startAsking({ command, args, options }, spawner) {
+  const script = "$p = @{ FilePath = $env:GS_PROGRAM; WorkingDirectory = $env:GS_FOLDER }; if ($env:GS_ARGS) { $p.ArgumentList = $env:GS_ARGS }; try { Start-Process @p -ErrorAction Stop } catch { exit 1 }";
+  const env = { ...process.env, GS_PROGRAM: command, GS_FOLDER: options?.cwd || path.win32.dirname(command), GS_ARGS: args.map(winArg).join(' ') };
+  return new Promise((ok, no) => {
+    const child = spawner('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, stdio: 'ignore', env });
+    child.once('error', no);
+    child.once('close', (code) => (code === 0 ? ok() : no(new Error('Windows did not allow it to start. It may need administrator rights: answer Yes when Windows asks.'))));
   });
 }
 

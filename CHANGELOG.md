@@ -9,6 +9,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 ### Fixed
 
 - The launcher's setup page takes a shortcut's Target line pasted whole, such as `"C:\Games\Game\game.exe" -windowed`, and splits it into the program and its arguments, instead of refusing it.
+- On Windows, one of your own games that needs administrator rights and has arguments now starts, with Windows asking for permission, instead of failing with `EACCES`.
 
 ## [0.34.0] - 2026-12-23
 
