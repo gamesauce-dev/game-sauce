@@ -10,7 +10,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 - The launcher's setup page takes a shortcut's Target line pasted whole, such as `"C:\Games\Game\game.exe" -windowed`, and splits it into the program and its arguments, instead of refusing it.
 - On Windows, one of your own games that needs administrator rights and has arguments now starts, with Windows asking for permission, instead of failing with `EACCES`.
-- In dark mode, the ring round a picked platform logo now hugs the logo, instead of leaving a dark border round a logo with a white background.
+- The ring round a picked platform logo now hugs the logo in both themes, instead of leaving an uneven border round a logo with a white background.
 
 ## [0.34.0] - 2026-12-23
 

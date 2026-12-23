@@ -625,30 +625,17 @@ html body.ui-modern .chip-row .chip[style*="--chip-c"].on:has(> .chip-logo-img) 
 html body.ui-modern .chip-row .chip[style*="--chip-c"].on.part:has(> .chip-logo-img) .chip-logo-img { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--chip-c) 80%, transparent)); }
 
 /* Light theme: a glow behind a logo goes muddy on a pale bar, so a picked or hovered logo button gets a crisp ring and a pale wash of its colour instead, and the logo itself stays sharp. */
-html[data-theme="light"] body.ui-modern .chip-row .chip[style*="--chip-c"]:has(> .chip-logo-img) { border-radius: 0.7rem; }
-html[data-theme="light"] body.ui-modern .chip-row .chip[style*="--chip-c"]:has(> .chip-logo-img):hover .chip-logo-img,
-html[data-theme="light"] body.ui-modern .chip-row .chip[style*="--chip-c"].on:has(> .chip-logo-img) .chip-logo-img,
-html[data-theme="light"] body.ui-modern .chip-row .chip[style*="--chip-c"].open:has(> .chip-logo-img) .chip-logo-img,
-html[data-theme="light"] body.ui-modern .chip-row .chip[style*="--chip-c"].on.part:has(> .chip-logo-img) .chip-logo-img { filter: none; }
-html[data-theme="light"] body.ui-modern .chip-row .chip[style*="--chip-c"]:has(> .chip-logo-img):hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--chip-c) 55%, transparent); }
-html[data-theme="light"] body.ui-modern .chip-row .chip[style*="--chip-c"].on:has(> .chip-logo-img), html[data-theme="light"] body.ui-modern .chip-row .chip[style*="--chip-c"].open:has(> .chip-logo-img) { background: color-mix(in srgb, var(--chip-c) 14%, #ffffff); box-shadow: inset 0 0 0 2px var(--chip-c); }
-html[data-theme="light"] body.ui-modern .chip-row .chip[style*="--chip-c"].on.part:has(> .chip-logo-img) { background: color-mix(in srgb, var(--chip-c) 8%, #ffffff); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--chip-c) 55%, transparent); }
-html[data-theme="light"] body.ui-modern .ph-chip-row .ph-chip[style*="--chip-c"]:has(> .chip-logo-img):hover .chip-logo-img,
-html[data-theme="light"] body.ui-modern .ph-chip-row .ph-chip[style*="--chip-c"].on:has(> .chip-logo-img) .chip-logo-img,
-html[data-theme="light"] body.ui-modern .ph-chip-row .ph-chip[style*="--chip-c"].open:has(> .chip-logo-img) .chip-logo-img,
-html[data-theme="light"] body.ui-modern .ph-chip-row .ph-chip[style*="--chip-c"].on.part:has(> .chip-logo-img) .chip-logo-img { filter: none; }
-html[data-theme="light"] body.ui-modern .ph-chip-row .ph-chip[style*="--chip-c"].on:has(> .chip-logo-img), html[data-theme="light"] body.ui-modern .ph-chip-row .ph-chip[style*="--chip-c"].open:has(> .chip-logo-img) { background: color-mix(in srgb, var(--chip-c) 14%, #ffffff); box-shadow: inset 0 0 0 2px var(--chip-c); }
-
-/* Dark theme: a picked or hovered logo button has a crisp ring hugging the logo (not the button, which left a dark gap round a logo with a white
-   background), in place of a blurred halo (which smeared the light plate under a logo). */
-html:not([data-theme="light"]) body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img) .chip-logo-img { border-radius: 0.55rem; outline-offset: 2px; }
-html:not([data-theme="light"]) body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img) .chip-logo-img img { border-radius: 0.3rem; }
-html:not([data-theme="light"]) body.ui-modern:not(.chip-plates) :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"] > .chip-logo-img:not(.on-plate) { min-width: 0; }   /* a narrow logo: no gap beside it inside the ring */
-html:not([data-theme="light"]) body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img):is(:hover, .on, .open) .chip-logo-img { filter: none; }
-html:not([data-theme="light"]) body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img):is(.on, .open) { box-shadow: none; }
-html:not([data-theme="light"]) body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img):hover .chip-logo-img { outline: 1.5px solid color-mix(in srgb, var(--chip-c) 60%, transparent); }
-html:not([data-theme="light"]) body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img):is(.on, .open) .chip-logo-img { outline: 2px solid var(--chip-c); }
-html:not([data-theme="light"]) body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img).on.part .chip-logo-img { outline: 1.5px solid color-mix(in srgb, var(--chip-c) 60%, transparent); }
+/* A picked or hovered logo button has a crisp ring hugging the logo, in both themes. A ring or tint on the button itself left an uneven margin
+   round a logo with a white background, and a blurred halo smeared the plate under a logo in dark mode. */
+html body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img) .chip-logo-img { border-radius: 0.55rem; outline-offset: 2px; }
+html body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img) .chip-logo-img img { border-radius: 0.3rem; }
+/* A narrow logo: no gap beside it inside the ring (a plated one in dark mode keeps its width, the plate fills it). */
+html[data-theme="light"] body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"] > .chip-logo-img, html body.ui-modern:not(.chip-plates) :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"] > .chip-logo-img:not(.on-plate) { min-width: 0; }
+html body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img):is(:hover, .on, .open) .chip-logo-img { filter: none; }
+html body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img):is(.on, .open) { box-shadow: none; }
+html body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img):hover .chip-logo-img { outline: 1.5px solid color-mix(in srgb, var(--chip-c) 60%, transparent); }
+html body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img):is(.on, .open) .chip-logo-img { outline: 2px solid var(--chip-c); }
+html body.ui-modern :is(.chip-row .chip, .ph-chip-row .ph-chip)[style*="--chip-c"]:has(> .chip-logo-img).on.part .chip-logo-img { outline: 1.5px solid color-mix(in srgb, var(--chip-c) 60%, transparent); }
 
 /* "Import a DAT" comes first on the DAT files page (the order is changed here, so Classic's page is untouched). */
 body.ui-modern #mod-dat:not(.hidden) { display: flex; flex-direction: column; }
