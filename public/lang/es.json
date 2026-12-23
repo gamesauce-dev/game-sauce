@@ -1936,7 +1936,7 @@
  "User not found": "No se encuentra el usuario",
  "Username": "Nombre de usuario",
  "Username must be 3–32 characters: letters, digits, dot, dash, underscore": "El nombre de usuario debe tener de 3 a 32 caracteres: letras, dígitos, punto, guion, guion bajo",
- "The launcher": "El lanzador",
+ "The Launcher": "El lanzador",
  "Using the": "Con el",
  "value must be true, false or null": "el valor debe ser true, false o null",
  "Variant": "Variante",
