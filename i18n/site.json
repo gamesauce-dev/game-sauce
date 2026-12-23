@@ -647,15 +647,6 @@
   "ja": "カルーセル",
   "it": "Il Carosello"
  },
- "Setting up emulators on your PC, with a RetroArch core picker": {
-  "fr": "Configurer les émulateurs sur votre PC, avec un sélecteur de cœur RetroArch",
-  "zh": "在你的电脑上设置模拟器，带有 RetroArch 核心选择器",
-  "es": "Configurar emuladores en tu PC, con un selector de núcleos de RetroArch",
-  "pt": "Configurando emuladores no seu PC, com um seletor de core do RetroArch",
-  "de": "Emulatoren auf deinem PC einrichten, mit einer RetroArch-Core-Auswahl",
-  "ja": "PC でエミュレーターを設定、RetroArch のコア選択付き",
-  "it": "Configurazione degli emulatori sul tuo PC, con un selettore di core RetroArch"
- },
  "The Digital library: your Steam games and the console games you own": {
   "fr": "La bibliothèque numérique : vos jeux Steam et les jeux de console que vous possédez",
   "zh": "数字游戏库：你的 Steam 游戏和你拥有的主机游戏",
@@ -1069,15 +1060,6 @@
   "de": "Das Karussell: ein Fächer aus Covern mit Im Browser spielen und Auf diesem PC spielen darunter",
   "ja": "カルーセル：扇状のカバーと、その下の「ブラウザーでプレイ」「この PC でプレイ」",
   "it": "Il Carosello: un ventaglio di copertine con Gioca nel browser e Gioca su questo PC sotto"
- },
- "The launcher setup page: a row for each platform with its emulator program and arguments, and a RetroArch core button": {
-  "fr": "La page de configuration du lanceur : une ligne par plateforme avec son programme d'émulateur et ses arguments, et un bouton de cœur RetroArch",
-  "zh": "启动器设置页面：每个平台一行，显示其模拟器程序和参数，另有 RetroArch 核心按钮",
-  "es": "La página de configuración del lanzador: una fila por plataforma con su programa emulador y argumentos, y un botón de núcleo de RetroArch",
-  "pt": "A página de configuração do iniciador: uma linha por plataforma com o programa emulador e os argumentos, e um botão de core do RetroArch",
-  "de": "Die Launcher-Einrichtungsseite: eine Zeile pro Plattform mit ihrem Emulatorprogramm und den Argumenten und einer RetroArch-Core-Schaltfläche",
-  "ja": "ランチャーの設定ページ：プラットフォームごとの行に、エミュレーターのプログラムと引数、RetroArch のコアのボタン",
-  "it": "La pagina di configurazione del launcher: una riga per ogni piattaforma con il suo programma emulatore e gli argomenti, e un pulsante per i core RetroArch"
  },
  "The Digital library: a grid of Steam games with hours played, and tabs for Steam and the console stores": {
   "fr": "La bibliothèque numérique : une grille de jeux Steam avec les heures jouées, et des onglets pour Steam et les boutiques de consoles",
@@ -3229,5 +3211,59 @@
   "de": "Dein Regal",
   "ja": "あなたの棚",
   "it": "Il tuo scaffale"
+ },
+ "The launcher setup page: the game-sauce logo, buttons to jump to your PC games and the cache, and a row for each platform with its emulator program and arguments": {
+  "fr": "La page de configuration du lanceur : le logo game-sauce, des boutons pour aller à vos jeux PC et au cache, et une ligne par plateforme avec son programme d'émulateur et ses arguments",
+  "zh": "启动器设置页面：game-sauce 标志、跳转到你的电脑游戏和缓存的按钮，每个平台一行显示其模拟器程序和参数",
+  "es": "La página de configuración del lanzador: el logotipo de game-sauce, botones para ir a tus juegos de PC y a la caché, y una fila por plataforma con su programa emulador y argumentos",
+  "pt": "A página de configuração do iniciador: o logotipo do game-sauce, botões para ir aos seus jogos de PC e ao cache, e uma linha por plataforma com o programa emulador e os argumentos",
+  "de": "Die Launcher-Einrichtungsseite: das game-sauce-Logo, Schaltflächen zu deinen PC-Spielen und zum Cache und eine Zeile pro Plattform mit ihrem Emulatorprogramm und den Argumenten",
+  "ja": "ランチャーの設定ページ：game-sauce のロゴ、PC ゲームとキャッシュへ移動するボタン、プラットフォームごとの行にエミュレーターのプログラムと引数",
+  "it": "La pagina di configurazione del launcher: il logo di game-sauce, pulsanti per passare ai tuoi giochi per PC e alla cache, e una riga per ogni piattaforma con il programma emulatore e gli argomenti"
+ },
+ "The launcher setup page: choose an emulator for each platform": {
+  "fr": "La page de configuration du lanceur : choisissez un émulateur pour chaque plateforme",
+  "zh": "启动器设置页面：为每个平台选择模拟器",
+  "es": "La página de configuración del lanzador: elige un emulador para cada plataforma",
+  "pt": "A página de configuração do iniciador: escolha um emulador para cada plataforma",
+  "de": "Die Launcher-Einrichtungsseite: wähle für jede Plattform einen Emulator",
+  "ja": "ランチャーの設定ページ：プラットフォームごとにエミュレーターを選択",
+  "it": "La pagina di configurazione del launcher: scegli un emulatore per ogni piattaforma"
+ },
+ "Reports and stats: charts of the whole collection by library, platform, genre and release year, and how complete each platform is": {
+  "fr": "Rapports et statistiques : des graphiques de toute la collection par bibliothèque, plateforme, genre et année de sortie, et le degré de complétude de chaque plateforme",
+  "zh": "报告与统计：按库、平台、类型和发行年份展示整个收藏的图表，以及每个平台的完整度",
+  "es": "Informes y estadísticas: gráficos de toda la colección por biblioteca, plataforma, género y año de lanzamiento, y lo completa que está cada plataforma",
+  "pt": "Relatórios e estatísticas: gráficos de toda a coleção por biblioteca, plataforma, gênero e ano de lançamento, e o quanto cada plataforma está completa",
+  "de": "Berichte und Statistiken: Diagramme der gesamten Sammlung nach Bibliothek, Plattform, Genre und Erscheinungsjahr und wie vollständig jede Plattform ist",
+  "ja": "レポートと統計：ライブラリ、プラットフォーム、ジャンル、発売年ごとのコレクション全体のグラフと、各プラットフォームの充実度",
+  "it": "Report e statistiche: grafici di tutta la collezione per libreria, piattaforma, genere e anno di uscita, e quanto è completa ogni piattaforma"
+ },
+ "Reports and stats: your whole collection in charts": {
+  "fr": "Rapports et statistiques : toute votre collection en graphiques",
+  "zh": "报告与统计：用图表呈现你的全部收藏",
+  "es": "Informes y estadísticas: toda tu colección en gráficos",
+  "pt": "Relatórios e estatísticas: toda a sua coleção em gráficos",
+  "de": "Berichte und Statistiken: deine ganze Sammlung in Diagrammen",
+  "ja": "レポートと統計：コレクション全体をグラフで",
+  "it": "Report e statistiche: tutta la tua collezione in grafici"
+ },
+ "Downloadable content": {
+  "fr": "Contenu téléchargeable",
+  "zh": "追加下载内容",
+  "es": "Contenido descargable",
+  "pt": "Conteúdo para download",
+  "de": "Herunterladbare Inhalte",
+  "ja": "ダウンロードコンテンツ",
+  "it": "Contenuti scaricabili"
+ },
+ "Note the DLC you own for each digital game, with its price, date and where you bought it.": {
+  "fr": "Notez les DLC que vous possédez pour chaque jeu numérique, avec leur prix, la date et le lieu d'achat.",
+  "zh": "记录每款数字游戏拥有的 DLC，以及价格、日期和购买来源。",
+  "es": "Anota los DLC que tienes de cada juego digital, con su precio, la fecha y dónde los compraste.",
+  "pt": "Anote os DLCs que você tem de cada jogo digital, com o preço, a data e onde comprou.",
+  "de": "Notiere die DLCs, die du zu jedem digitalen Spiel besitzt, mit Preis, Datum und Kaufquelle.",
+  "ja": "デジタルゲームごとに所有している DLC を、価格、日付、購入先とともに記録。",
+  "it": "Annota i DLC che possiedi per ogni gioco digitale, con prezzo, data e dove li hai acquistati."
  }
 }
