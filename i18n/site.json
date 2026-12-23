@@ -3113,6 +3113,51 @@
   "ja": "機種チップ",
   "it": "Etichette delle piattaforme"
  },
+ "PC games: bring in your GOG and Epic libraries, or add games from no store, and start them from Big Screen.": {
+  "fr": "Jeux PC : importez vos bibliothèques GOG et Epic, ou ajoutez des jeux hors boutique, et lancez-les depuis Big Screen.",
+  "zh": "PC 游戏：导入你的 GOG 和 Epic 游戏库，或添加非商店游戏，并在 Big Screen 中启动。",
+  "es": "Juegos de PC: importa tus bibliotecas de GOG y Epic, o añade juegos que no sean de ninguna tienda, y ábrelos desde Big Screen.",
+  "pt": "Jogos de PC: importe suas bibliotecas GOG e Epic, ou adicione jogos que não vêm de loja, e inicie-os pelo Big Screen.",
+  "de": "PC-Spiele: Übernimm deine GOG- und Epic-Bibliotheken oder füge Spiele aus keinem Store hinzu und starte sie in Big Screen.",
+  "ja": "PC ゲーム：GOG と Epic のライブラリを取り込んだり、ストア以外のゲームを追加したりして、Big Screen から起動できます。",
+  "it": "Giochi per PC: importa le librerie GOG ed Epic, o aggiungi giochi di nessuno store, e avviali da Big Screen."
+ },
+ "Big Screen and the Carousel now open in full screen.": {
+  "fr": "Big Screen et le Carrousel s'ouvrent désormais en plein écran.",
+  "zh": "Big Screen 和轮播现在会以全屏打开。",
+  "es": "Big Screen y el Carrusel ahora se abren a pantalla completa.",
+  "pt": "O Big Screen e o Carrossel agora abrem em tela cheia.",
+  "de": "Big Screen und das Karussell öffnen sich jetzt im Vollbild.",
+  "ja": "Big Screen とカルーセルが全画面で開くようになりました。",
+  "it": "Big Screen e il Carosello ora si aprono a schermo intero."
+ },
+ "The launcher has a tidier setup page, with a light or dark look.": {
+  "fr": "La page de configuration du lanceur est plus claire, avec un thème clair ou sombre.",
+  "zh": "启动器的设置页面更简洁，并可选择浅色或深色外观。",
+  "es": "La página de configuración del lanzador está más ordenada, con aspecto claro u oscuro.",
+  "pt": "A página de configuração do launcher está mais organizada, com visual claro ou escuro.",
+  "de": "Die Einrichtungsseite des Launchers ist übersichtlicher, hell oder dunkel.",
+  "ja": "ランチャーの設定ページが見やすくなり、ライトとダークを選べます。",
+  "it": "La pagina di configurazione del launcher è più ordinata, in chiaro o scuro."
+ },
+ "Your PC games": {
+  "fr": "Vos jeux PC",
+  "zh": "你的 PC 游戏",
+  "es": "Tus juegos de PC",
+  "pt": "Seus jogos de PC",
+  "de": "Deine PC-Spiele",
+  "ja": "あなたの PC ゲーム",
+  "it": "I tuoi giochi per PC"
+ },
+ "GOG, Epic and games from no store, started from Big Screen or the Carousel on your PC.": {
+  "fr": "GOG, Epic et les jeux hors boutique, lancés depuis Big Screen ou le Carrousel sur votre PC.",
+  "zh": "GOG、Epic 和非商店游戏，可在你的 PC 上从 Big Screen 或轮播启动。",
+  "es": "GOG, Epic y juegos sin tienda, abiertos desde Big Screen o el Carrusel en tu PC.",
+  "pt": "GOG, Epic e jogos sem loja, iniciados pelo Big Screen ou Carrossel no seu PC.",
+  "de": "GOG, Epic und Spiele aus keinem Store, gestartet aus Big Screen oder dem Karussell auf deinem PC.",
+  "ja": "GOG、Epic、ストア以外のゲームを、PC の Big Screen やカルーセルから起動。",
+  "it": "GOG, Epic e giochi di nessuno store, avviati da Big Screen o dal Carosello sul tuo PC."
+ },
  "Random game picker": {
   "fr": "Tirage de jeux au hasard",
   "zh": "随机选游戏",
