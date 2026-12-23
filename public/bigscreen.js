@@ -7,6 +7,7 @@
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
 import { pagedGames } from './paged.js';
 import { pcGamesPath, pcGamesOf, pcLaunchUrl } from './pc-id.js';
+import { thumb } from './thumb.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -99,10 +100,28 @@ export function gameMenu(g, playOnly = false) {   // a play-only account cannot 
 /** A PC game from the Digital Library (Steam, GOG, Epic or added by hand), shaped like a Library game so the wheel, the cross bar and the game page can show it. Only those that can be started on this PC are listed. */
 const PC_STORE_NAMES = { steam: 'Steam', gog: 'GOG', epic: 'Epic Games', pc: 'PC', ea: 'EA', ubisoft: 'Ubisoft', xbox: 'Xbox' };
 export function pcGame(d) {
-  const store = d.store || 'steam', name = PC_STORE_NAMES[store] || 'PC';
+  const store = d.store || 'steam';
+  const source = store === 'steam' ? 'steam' : d.pc_play?.store || store;   // the launcher that starts it; 'own' is a game added by hand
+  const name = source === 'own' ? 'Added' : PC_STORE_NAMES[source] || 'PC';
   const hours = d.hours ? `${Number(d.hours).toLocaleString()} hours played` : 'Not played yet';
   const last = d.last_played ? ` · last played ${new Date(d.last_played * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : '';
-  return { id: store + ':' + d.app_id, digital: true, store, app_id: String(d.app_id), title: d.name, sort_title: d.name, platform: store === 'steam' ? 'steam' : 'pc', platform_name: store !== 'steam' ? name : d.hours ? `${Number(d.hours).toLocaleString()} h` : 'Unplayed', platform_accent: '#1b6aa5', genre: name, cover_url: d.cover_url || '', favorite: Boolean(d.favourite), launch_url: pcLaunchUrl(d), description: `${hours}${last}. ${store === 'steam' ? 'Starts in Steam on this PC.' : 'Starts on this PC.'}`, playable: false, release_year: null };
+  return { id: store + ':' + d.app_id, digital: true, store, app_id: String(d.app_id), title: d.name, sort_title: d.name, platform: store === 'steam' ? 'steam' : 'pc', source, source_name: name, platform_name: name, platform_accent: '#1b6aa5', genre: name, cover_url: d.cover_url || '', cover_fallback_url: d.cover_fallback_url || '', favorite: Boolean(d.favourite), launch_url: pcLaunchUrl(d), description: `${hours}${last}. ${store === 'steam' ? 'Starts in Steam on this PC.' : 'Starts on this PC.'}`, playable: false, release_year: null };
+}
+
+/** The tabs over the PC games grid: everything, your favourites, then each source that has games. Pure, so it can be tested. */
+export function pcTabs(games) {
+  const count = (f) => games.filter(f).length;
+  return [{ id: 'all', name: 'All', n: games.length }, { id: 'fav', name: 'Favourites', n: count((g) => g.favorite) },
+    ...['steam', 'gog', 'epic', 'own'].map((id) => ({ id, name: id === 'own' ? 'Added' : PC_STORE_NAMES[id], n: count((g) => g.source === id) }))]
+    .filter((t) => t.id === 'all' || t.n > 0);
+}
+export const pcFilter = (games, tab) => (tab === 'all' ? games : games.filter((g) => (tab === 'fav' ? g.favorite : g.source === tab)));
+/** Where the highlight goes in a grid of `n` tiles, `cols` wide. Down from the row above a short last row lands on its last tile. */
+export function pcMove(i, dir, cols, n) {
+  if (dir === 'left') return Math.max(0, i - 1);
+  if (dir === 'right') return Math.min(n - 1, i + 1);
+  if (dir === 'up') return i - cols < 0 ? i : i - cols;
+  return Math.floor(i / cols) === Math.floor((n - 1) / cols) ? i : Math.min(n - 1, i + cols);
 }
 
 /** The on-screen keyboard (to name a collection with the pad), and how the pad moves over it. Pure, so it can be tested. */
@@ -186,6 +205,7 @@ export function openBigScreen(host) {
   const paintHints = () => {
     const h = {
       platforms: [hint('A', 'Select'), st.level === 1 ? hint('B', 'Back') : (host.kiosk ? '' : hint('B', 'Close'))],
+      pcgrid: [hint('A', 'Open'), hint('B', 'Back'), hint('LB RB', 'Source'), hint('Y', 'Play on this PC')],
       games: [hint('A', 'Open'), hint('B', 'Back'), hint('LB RB', 'Jump by letter'), hint('X', 'Play in browser'), hint('Y', 'Play on this PC')],
       game: [hint('A', 'Choose'), hint('B', 'Back'), hint('LB RB', 'Previous / next game'), hint('X', 'Play in browser'), hint('Y', 'Play on this PC')],
       pick: [hint('A', 'Add / remove'), hint('B', 'Done')],
@@ -316,6 +336,7 @@ export function openBigScreen(host) {
     const tok = ++st.tok;
     try { st.games = await loadGames(st.src); } catch (err) { if (tok === st.tok) $('#bs-main').innerHTML = `<div class="bs-empty">${esc(err.message || 'Could not load the games')}</div>`; return; }
     if (tok !== st.tok || st.screen !== 'games') return;
+    if (st.src.kind === 'steam') { st.pcAll = st.games; return drawPcGrid(); }
     if (!st.games.length) { $('#bs-main').innerHTML = '<div class="bs-empty">No games here yet.</div>'; return; }
     st.gi = Math.min(st.gi, st.games.length - 1);
     if (wii()) { st.els = new Map(); st.wiFocus = st.wiKeep ? 'plat' : null; st.wiKeep = false; $('#bs-main').innerHTML = wiShell(); placeWii(); if (st.slide) { $('.bs-wii')?.classList.add(st.slide > 0 ? 'slide-r' : 'slide-l'); st.slide = 0; } return; }
@@ -325,6 +346,28 @@ export function openBigScreen(host) {
     $('#bs-main').innerHTML = `<div class="bs-wheel" id="bs-wheel"></div><nav class="bs-az" id="bs-az" aria-label="Jump to letter">${AZ.map((l) => `<button type="button" tabindex="-1" data-l="${l}" class="${st.az.has(l) ? 'has' : ''}">${l}</button>`).join('')}</nav><div class="bs-pos" id="bs-pos"></div>`;
     st.els = new Map(); placeWheel();
   };
+  // ── PC games: a grid of covers, with a tab for each source along the top ──
+  const drawPcGrid = () => {
+    useTheme(null); st.screen = 'pcgrid'; $('#bs-crumb').textContent = st.src.name; paintHints();
+    const tabs = pcTabs(st.pcAll);
+    if (!tabs.some((t) => t.id === st.pcTab)) st.pcTab = 'all';
+    st.games = pcFilter(st.pcAll, st.pcTab);
+    st.gi = Math.max(0, Math.min(st.games.length - 1, st.gi));
+    $('#bs-main').className = 'bs-main';
+    $('#bs-main').innerHTML = `<div class="bs-pcg"><div class="bs-pctabs"><i>LB</i>${tabs.map((t) => `<button type="button" tabindex="-1" class="bs-pctab${t.id === st.pcTab ? ' on' : ''}" data-tab="${t.id}">${t.name} <small>${t.n.toLocaleString()}</small></button>`).join('')}<i>RB</i></div>
+      <div class="bs-pcscroll">${st.games.length ? `<div class="bs-pcgrid">${st.games.map((g, i) => `<button type="button" tabindex="-1" class="bs-pct" data-pc="${i}"><span class="bs-pcart"><span class="bs-pcname">${esc(g.title)}</span>${g.cover_url ? `<img loading="lazy" src="${esc(thumb(g.cover_url))}" data-fb="${esc(g.cover_fallback_url)}" alt="" draggable="false" />` : ''}<span class="bs-pcsrc s-${esc(g.source)}">${esc(g.source_name)}</span>${g.favorite ? '<span class="bs-pcfav" aria-label="Favourite">★</span>' : ''}</span><span class="bs-pctitle">${esc(g.title)}</span></button>`).join('')}</div>` : '<div class="bs-empty">No PC games are ready to play on this PC yet.</div>'}</div></div>`;
+    root.querySelectorAll('.bs-pcart img').forEach((img) => img.addEventListener('error', () => { if (img.dataset.fb) { img.src = img.dataset.fb; img.dataset.fb = ''; } else img.remove(); }));
+    paintPcSel();
+  };
+  const paintPcSel = () => {
+    root.querySelectorAll('.bs-pct').forEach((t) => t.classList.toggle('on', Number(t.dataset.pc) === st.gi));
+    root.querySelector('.bs-pct.on')?.scrollIntoView({ block: 'nearest' });
+    const g = st.games[st.gi]; setBackdrop(g?.cover_url || null, '#1b6aa5');
+  };
+  const pcColumns = () => { const grid = root.querySelector('.bs-pcgrid'); return grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 1; };
+  const pcTab = (id) => { st.pcTab = id; st.gi = 0; drawPcGrid(); };
+  const pcStepTab = (d) => { const tabs = pcTabs(st.pcAll), i = tabs.findIndex((t) => t.id === st.pcTab); pcTab(tabs[(i + d + tabs.length) % tabs.length].id); };
+
   const rowHtml = (g) => {
     const logo = wheelArt(g);
     return `<div class="bs-title">${g.favorite && st.src?.kind !== 'fav' ? '<span class="bs-favmark" aria-label="Favourite">★</span>' : ''}${esc(g.title)}${g.broken ? ' <em class="bs-flag">Issues</em>' : ''}</div><div class="bs-mid${logo ? ' has-logo' : ''}">${logo ? `<img class="bs-logo" src="${esc(logo)}" alt="" draggable="false" decoding="async" onerror="this.closest('.bs-mid').classList.remove('has-logo')" />` : ''}<div class="bs-cov${g.cover_url ? ' has-img' : ''}" style="--gc:${esc(HEX.test(g.platform_accent || '') ? g.platform_accent : '#5b6b88')}">${g.cover_url ? `<img src="${esc(g.cover_url)}" alt="" draggable="false" decoding="async" onerror="this.parentElement.classList.remove('has-img')" />` : ''}<span>${esc(g.title)}</span></div></div><div class="bs-year">${esc(st.src?.kind === 'platform' ? (g.release_year || '') : (g.platform_name || g.release_year || ''))}</div>`;
@@ -853,7 +896,7 @@ export function openBigScreen(host) {
   };
 
   // ── moving between screens ──
-  const backToWheel = () => { useTheme(srcSlug()); st.screen = 'games'; $('#bs-crumb').textContent = st.src?.name || 'Games'; paintHints(); if (wii()) { st.els = new Map(); st.wiFocus = null; $('#bs-main').innerHTML = wiShell(); placeWii(); return; } if (xmb()) { st.els = new Map(); $('#bs-main').innerHTML = xmbShell(); placeXmb(); return; } if (blades()) { $('#bs-main').innerHTML = bladesShell(); placeBlades(); return; } $('#bs-main').innerHTML = '<div class="bs-wheel" id="bs-wheel"></div><div class="bs-pos" id="bs-pos"></div>'; st.els = new Map(); placeWheel(); };
+  const backToWheel = () => { useTheme(srcSlug()); if (st.src?.kind === 'steam') return drawPcGrid(); st.screen = 'games'; $('#bs-crumb').textContent = st.src?.name || 'Games'; paintHints(); if (wii()) { st.els = new Map(); st.wiFocus = null; $('#bs-main').innerHTML = wiShell(); placeWii(); return; } if (xmb()) { st.els = new Map(); $('#bs-main').innerHTML = xmbShell(); placeXmb(); return; } if (blades()) { $('#bs-main').innerHTML = bladesShell(); placeBlades(); return; } $('#bs-main').innerHTML = '<div class="bs-wheel" id="bs-wheel"></div><div class="bs-pos" id="bs-pos"></div>'; st.els = new Map(); placeWheel(); };
   const close = () => {
     if (!root) return;
     document.removeEventListener('keydown', onKey); window.removeEventListener('blur', pauseVideo); window.removeEventListener('focus', resumeVideo); clearInterval(clock); clearInterval(scrollTimer); clearTimeout(heroTimer); clearTimeout(toastTimer); clearTimeout(st.vidT);
@@ -909,6 +952,12 @@ export function openBigScreen(host) {
         else enterSource({ kind: 'platform', slug: x.slug, name: x.name, plat: x });
       }
       else if (a === 'back') { if (st.level === 1) { const wasColls = st.sub === 'colls', k = wasColls ? extraItems().findIndex((f) => f.kind === 'colls') : families().findIndex((f) => f.name === st.fam); st.level = 0; st.sub = null; st.fam = null; st.row = wasColls ? 1 : 0; st.pi = Math.max(0, k); drawPlatforms(); } else if (!host.kiosk) close(); }
+    } else if (s === 'pcgrid') {
+      if (a === 'up' || a === 'down' || a === 'left' || a === 'right') { if (st.games.length) { st.gi = pcMove(st.gi, a, pcColumns(), st.games.length); paintPcSel(); } }
+      else if (a === 'prev-family') pcStepTab(-1); else if (a === 'next-family') pcStepTab(1);
+      else if (a === 'select') { if (game()) drawGame(); }
+      else if (a === 'back') leaveGames();
+      else if (a === 'local') { if (game()) playLocal(game()); }
     } else if (s === 'games') {
       if (wii() && wiNav(a)) { /* handled by the grid */ }
       else if ((blades() || xmb()) && (a === 'left' || a === 'right')) { const m = bladeModel(); if (m.i0 >= 0) switchBlade(m.i0 + (a === 'left' ? -1 : 1)); }   // in the Blades look left and right change blade, as on the dashboard
@@ -943,6 +992,8 @@ export function openBigScreen(host) {
   root.addEventListener('click', (e) => {
     if (e.target.closest('#bs-snd')) { toggleSound(); return; }
     const t = e.target.closest('.bs-ptile'); if (t && st.screen === 'platforms') { const i = Number(t.dataset.i), r = Number(t.dataset.r || 0); if (st.level === 0 && r !== st.row) { switchRow(r); focusPlatform(i); return; } if (i === st.pi) act('select'); else focusPlatform(i); return; }
+    const tab = e.target.closest('.bs-pctab'); if (tab && st.screen === 'pcgrid') { pcTab(tab.dataset.tab); return; }
+    const pct = e.target.closest('.bs-pct'); if (pct && st.screen === 'pcgrid') { st.gi = Number(pct.dataset.pc); paintPcSel(); drawGame(); return; }
     const az = e.target.closest('#bs-az button[data-l]'); if (az && st.screen === 'games') { if (st.az?.has(az.dataset.l)) goGame(st.az.get(az.dataset.l)); return; }   // the A-Z rail: straight to that letter
     const wa = e.target.closest('.wi-arrow'); if (wa && st.screen === 'games' && wii()) { wiPage(Number(wa.dataset.d)); return; }
     if (e.target.closest('#wi-plat') && st.screen === 'games' && wii()) { const m = bladeModel(); if (m.sib.length > 1) switchBlade((m.i0 + 1) % m.sib.length); return; }
