@@ -19,9 +19,10 @@ export function groupedOptions(list, { selected = null, label = (p) => p.name } 
 /** The family each Digital store sits in, as the Library files its consoles (Steam has none: it is last, like Others). */
 export const STORE_FAMILY = { xbox: 'Microsoft', nintendo: 'Nintendo', playstation: 'Sony', pc: 'PC', gog: 'PC', epic: 'PC', ea: 'PC', ubisoft: 'PC' };
 
-/** The Digital Library's store chips in the Library's family order: the families A to Z, Steam (no family) last. */
-export function orderStores(stores) {
-  const fam = (s) => STORE_FAMILY[s.store] || 'Others';
+/** The Digital Library's store chips in the Library's family order: the families A to Z, Steam (no family) last.
+ *  familyFor(store) gives a store's family as it is named now (a person can rename one); without it, the built-in name is used. */
+export function orderStores(stores, familyFor = () => null) {
+  const fam = (s) => familyFor(s.store) || STORE_FAMILY[s.store] || 'Others';
   return [...stores].sort((a, b) => ((fam(a) === 'Others') - (fam(b) === 'Others')) || by(fam(a), fam(b)) || by(a.store, b.store));
 }
 

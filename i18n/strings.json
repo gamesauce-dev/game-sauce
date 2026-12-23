@@ -134,6 +134,9 @@
  ": show its consoles": {
   "files": 1
  },
+ ": show its platforms": {
+  "files": 1
+ },
  "? Use": {
   "files": 1
  },

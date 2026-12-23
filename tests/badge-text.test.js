@@ -60,7 +60,7 @@ test('the badge text wins on every cover badge, in capitals; the chips follow th
   assert.ok(pn.includes("String(p?.badge || BADGE[p?.slug] || p?.short_name"), 'Physical badges and spines');
   assert.ok(pn.includes("platformBadge({ ...p, badge: '' })"), 'a chip never uses the badge text');
   assert.ok(read('public/physical.js').includes('<span>${esc(platformChip(p))}</span>`, n(p.count))'), 'Physical chips');
-  assert.ok(dg.includes('customBadge(g.platform) || st.short') && dg.includes('<span>${esc(platformChip({'), 'Digital tiles use the badge text, its chips the short name');
+  assert.ok(dg.includes('customBadge(g.platform) || st.short') && dg.includes('|| platformChip({ ...libRow(p.platform)'), 'Digital tiles use the badge text, its chips the short name');
   assert.ok(app.includes('rom.platform_badge ? String(rom.platform_badge).toUpperCase() : rom.platform_short'), 'the ROM Library tiles');
   assert.ok(mj.includes('<span>${esc(String(p.short_name || p.name).toUpperCase())}</span>`, pc(p).toLocaleString())'), 'the ROM Library chips');
   assert.ok(read('public/carousel.js').includes('${esc(String(p.short_name || p.name).toUpperCase())}<small>'), 'the Carousel chips');
@@ -87,6 +87,7 @@ test('a short name an admin typed shows on the chip; the default short name stil
   assert.equal(platformChip({ slug: 'xboxseries', short_name: 'XSX', short_default: 'XSX' }), 'X|S', 'the default is not typed');
   assert.equal(platformChip({ slug: 'xboxseries', short_name: 'XBOX S|X', short_default: 'XSX', badge: 'NOPE' }), 'XBOX S|X', 'a chip never uses the badge text');
   assert.equal(familyLabel('Microsoft'), 'MICROSOFT');
+  assert.equal(familyLabel('Xbox'), 'XBOX', 'a family renamed in Settings keeps the new name');
 });
 
 test('Xbox Live Arcade games start in the Xbox 360 emulator: the launcher reports xbla with xbox360 and falls back to it', async () => {

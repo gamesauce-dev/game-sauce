@@ -9,8 +9,8 @@ export const BADGE = {
   xbox: 'XBOX', xbox360: 'XBOX 360', xbla: 'XBLA', xboxone: 'XBOX ONE', xboxseries: 'X|S'
 };
 
-/** The name a family chip shows: Sony's consoles read PlayStation, and Microsoft's (and the Digital Library's Xbox store) read Microsoft, as in the Library. Other families keep their own name. */
-export const FAMILY = { sony: 'PlayStation', playstation: 'PlayStation', microsoft: 'Microsoft', xbox: 'Microsoft' };
+/** The name a family chip shows: Sony's consoles read PlayStation. Every other family keeps its own name, so one renamed in Settings reads the same everywhere. */
+export const FAMILY = { sony: 'PlayStation', playstation: 'PlayStation' };
 
 /** The text on a platform's chip or cover badge, in capitals. p: { slug, short_name?, name?, badge? } (a Library platform row). A badge text an admin set for the platform (Settings > Platforms) wins over everything. */
 export const platformBadge = (p) => String(p?.badge || BADGE[p?.slug] || p?.short_name || p?.name || p?.slug || '').toUpperCase();

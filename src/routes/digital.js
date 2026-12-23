@@ -28,7 +28,7 @@ router.get('/', (req, res) => {
   // visible = not hidden, which is what the chips show (count keeps the total, hidden games included); platforms = each console's own count.
   const seen = countStores(me(req));
   const sl = db.prepare("SELECT updated, plate FROM family_logos WHERE family = 'Steam'").get();   // the Steam logo an admin set (Settings > Platforms), for the Steam button when logos are chosen
-  res.json({ store_logos: { steam: sl ? { v: sl.updated, plate: sl.plate || 0 } : null }, steam: describeAccount(me(req)), stores: stores.map((s) => ({ ...s, visible: seen.stores[s.store] || 0, label: STORE_LABELS[s.store] || s.store })), platforms: seen.platforms.map((p) => ({ ...p, label: platformLabel(p.store, p.platform) })), counts: countGames(me(req), pcOf(req)), details_job: detailsJobStatus() });
+  res.json({ store_logos: { steam: sl ? { v: sl.updated, plate: sl.plate || 0 } : null }, steam: describeAccount(me(req)), stores: stores.map((s) => ({ ...s, visible: seen.stores[s.store] || 0, label: STORE_LABELS[s.store] || s.store })), platforms: seen.platforms.map((p) => ({ ...p, label: platformLabel(p.store, p.platform) })), systems: seen.systems, counts: countGames(me(req), pcOf(req)), details_job: detailsJobStatus() });
 });
 
 // Delete several of this person's own console games at once: { items: [{ store, app_id }] }. Steam games come from Steam and are not removed here.
@@ -44,7 +44,7 @@ router.get('/games', (req, res) => {
   const sort = ['name', '-name', 'platform', 'added', 'year', 'hours', 'recent'].includes(String(req.query.sort || '')) ? String(req.query.sort) : 'name';
   const list = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 40);
   const hidden = ['show', 'only'].includes(String(req.query.hidden || '')) ? String(req.query.hidden) : '';
-  const stores = list(req.query.stores).filter(knownStore), platforms = list(req.query.platforms).filter((p) => /^[a-z0-9]{2,12}$/.test(p));
+  const stores = list(req.query.stores).filter(knownStore), platforms = list(req.query.platforms).filter((p) => /^([a-z0-9]{2,12}|os-(windows|mac|linux))$/.test(p));
   const base = { store, stores, platforms, q: String(req.query.q || '').trim().slice(0, 100), sort, favourites: req.query.favourites === '1', nocover: req.query.nocover === '1', installed: req.query.installed === '1', hidden, pc: pcOf(req) };
   const all = listGames(me(req), base);
   // How many games sit under each letter (# for names that start with a digit or symbol), of the list as filtered so far.

@@ -39,6 +39,7 @@
  "; pick a platform here to use only that platform's pictures (a picture with no folder is then taken to be for it); leave it on Any and each picture's folder says which platform it is for. Only JPEG, PNG and WebP are accepted. Preview shows what would change before anything is saved. Pictures you bring in are kept as your own covers, so a later \"Fetch metadata\" will not replace them.": "；ここでプラットフォームを選ぶと、そのプラットフォームの画像だけを使います（フォルダーのない画像はそのプラットフォームのものとみなします）。「任意」のままにすると、各画像のフォルダーがどのプラットフォームかを示します。JPEG、PNG、WebP のみ受け付けます。プレビューでは、保存前に何が変わるかが表示されます。取り込んだ画像は自分のカバーとして保持されるので、後で「メタデータを取得」しても置き換えられません。",
  ": nothing is copied, so no extra space is used, but a video cannot play while its folder is offline. Only": "：何もコピーしないため余分な容量は使いませんが、フォルダーがオフラインの間は動画を再生できません。",
  ": show its consoles": "：そのハードを表示",
+ ": show its platforms": "：そのプラットフォームを表示",
  "? Use": "？ 次を使います",
  "? Xbox-style pads put A at the bottom; Nintendo-style pads (Switch, many 8BitDo) put A on the right.": "？ Xbox 系のパッドは A が下、Nintendo 系（Switch、多くの 8BitDo）は A が右にあります。",
  "… Importing the same file again adds nothing twice. Preview shows what would change before anything is saved.": "… 同じファイルをもう一度インポートしても、重複して追加されることはありません。プレビューでは、保存前に何が変わるかが表示されます。",

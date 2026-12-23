@@ -12,5 +12,5 @@ test('the Digital chips follow the Library family order: families A to Z, Steam 
   assert.deepEqual(orderConsoles(Object.keys(names).map((platform) => ({ platform })), (p) => names[p.platform]).map((p) => p.platform), ['3ds', 'switch', 'switch2', 'wiiu']);
   const dg = read('public/digital.js');
   assert.match(dg, /const stores = orderStores\(STORE_ORDER/);
-  assert.match(dg, /const subsOf = \(s\) => orderConsoles\(/);
+  assert.match(dg, /const subsOf = \(s\) => \(s === 'pc' \? .* : orderConsoles\(/);
 });

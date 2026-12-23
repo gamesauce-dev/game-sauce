@@ -1,6 +1,7 @@
 // Steam, per person: a member's own Web API key + SteamID64 are kept encrypted, and the owned-games list (with hours played)
 // is fetched from Steam's public Web API when they ask. Nothing here touches ROMs, and nothing is shared between members.
 import fs from 'node:fs';
+import { OPERATING_SYSTEMS, readOs } from './pcos.js';
 import path from 'node:path';
 import db from '../db.js';
 import { encryptSecret, decryptSecret } from '../settings.js';
@@ -110,8 +111,12 @@ export function listGames(userId, { store = '', stores = [], platforms = [], q =
   if (stores.length || platforms.length) {
     const parts = [];
     if (stores.length) { parts.push(`g.store IN (${stores.map(() => '?').join(',')})`); args.push(...stores); }
-    if (platforms.length) { parts.push(`COALESCE(g.platform, CASE WHEN g.store = 'xbox' THEN 'xbox' END) IN (${platforms.map(() => '?').join(',')})`); args.push(...platforms); }
-    where.push('(' + parts.join(' OR ') + ')');
+    // "os-windows", "os-mac" and "os-linux" are the chips under PC: PC games recorded for that operating system.
+    const systems = platforms.map((p) => OPERATING_SYSTEMS.find((o) => p === `os-${o.toLowerCase()}`)).filter(Boolean);
+    const consoles = platforms.filter((p) => !p.startsWith('os-'));
+    if (consoles.length) { parts.push(`COALESCE(g.platform, CASE WHEN g.store = 'xbox' THEN 'xbox' END) IN (${consoles.map(() => '?').join(',')})`); args.push(...consoles); }
+    for (const o of systems) { parts.push("(g.store = 'pc' AND g.os LIKE ?)"); args.push(`%${o}%`); }
+    where.push(parts.length ? '(' + parts.join(' OR ') + ')' : '0');
   }
   if (q) {
     // The words match the name, and also the genres and developer Steam gave (from the cached store details; a game whose details have not been
@@ -158,7 +163,7 @@ export function listGames(userId, { store = '', stores = [], platforms = [], q =
 }
 
 /** Counts for the chips: everything visible, favourites, and hidden. */
-/** The chips: for each store, how many (not hidden) games, and for each console its own count. */
+/** The chips: for each store, how many (not hidden) games, for each console its own count, and for the PC games each operating system's. */
 export function countStores(userId) {
   // GROUP BY 2, not "platform": that name would mean the column, and an Xbox game with no console would get a second XBOX chip.
   const rows = db.prepare(`SELECT g.store, COALESCE(g.platform, CASE WHEN g.store = 'xbox' THEN 'xbox' END) AS platform, COUNT(*) AS n
@@ -166,7 +171,11 @@ export function countStores(userId) {
     WHERE g.user_id = ? AND COALESCE(m.hidden, 0) = 0 GROUP BY g.store, 2`).all(userId);
   const stores = {}; const platforms = [];
   for (const r of rows) { stores[r.store] = (stores[r.store] || 0) + r.n; if (r.platform) platforms.push({ store: r.store, platform: r.platform, count: r.n }); }
-  return { stores, platforms };
+  // A game for two systems counts under both. Only systems with a game are listed, in the one order.
+  const recorded = db.prepare(`SELECT g.os FROM digital_games g LEFT JOIN digital_marks m ON m.user_id = g.user_id AND m.store = g.store AND m.app_id = g.app_id
+    WHERE g.user_id = ? AND g.store = 'pc' AND g.os IS NOT NULL AND COALESCE(m.hidden, 0) = 0`).all(userId).map((r) => readOs(r.os).systems);
+  const systems = OPERATING_SYSTEMS.map((system) => ({ system, count: recorded.filter((s) => s.includes(system)).length })).filter((s) => s.count);
+  return { stores, platforms, systems };
 }
 
 /* A console game's cover can be recorded while its picture file is gone from the disk (a cleaned media folder, a restored backup without the media...).

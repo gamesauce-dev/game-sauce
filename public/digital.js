@@ -53,6 +53,8 @@ DG_PLATFORM.xboxany = { store: 'xbox', label: 'Xbox (console unknown)', short: '
 // The PC game stores are PC games filed under their store's name, with its own badge (not the PC platform's).
 const PC_STORES = new Set(['gog', 'epic', 'ea', 'ubisoft']);
 for (const s of PC_STORES) DG_PLATFORM[s] = { store: s, label: DG_STORE[s].label, short: DG_STORE[s].short, lib: 'pc' };
+// Under PC the chips are operating systems, not consoles: the ids are "os-windows", "os-mac" and "os-linux".
+const osName = (id) => (/^os-/.test(id) ? { 'os-windows': 'Windows', 'os-mac': 'Mac', 'os-linux': 'Linux' }[id] || null : null);
 export const storeLabel = (s) => DG_STORE[s]?.label || s;
 /** The name of a game's store or console, as its badge says it in full ("PlayStation 5", "Nintendo Switch"): used when a game is shared in a message. */
 export const badgeLabel = (g) => badgeOf(g).label;
@@ -64,6 +66,8 @@ const badgeOf = (g) => {
 /** The badge text an admin set for the Library platform behind a Digital console (Settings > Platforms), or null for the default. */
 const customBadge = (platform) => { if (PC_STORES.has(platform)) return null; const p = (window.__platformsCache || []).find((x) => x.slug === DG_PLATFORM[platform]?.lib); const b = String(p?.badge || '').trim(); return b ? b.toUpperCase() : null; };
 const libRow = (platform) => (window.__platformsCache || []).find((x) => x.slug === DG_PLATFORM[platform]?.lib);
+/** The Library family a store's platforms are in, by its name now (null for Steam and the PC game stores, which have none of their own). */
+const storeFamily = (store) => (PC_STORES.has(store) ? null : Object.keys(DG_PLATFORM).filter((id) => DG_PLATFORM[id].store === store).map((id) => libRow(id)?.family).find(Boolean) || null);
 const libAccent = (platform) => { if (PC_STORES.has(platform)) return null; const p = (window.__platformsCache || []).find((x) => x.slug === DG_PLATFORM[platform]?.lib); return /^#[0-9a-f]{6}$/i.test(p?.accent || '') ? p.accent : null; };
 
 const dg = {
@@ -191,23 +195,25 @@ function paintToolbar() {
 
 function renderChips() {
   const host = $('#dg-chips'); if (!host) return;
-  const stores = orderStores(STORE_ORDER.map((s) => (dg.info.stores || []).find((x) => x.store === s)).filter((x) => x && x.visible > 0));   // the Library's family order (platform-order.js)
+  const stores = orderStores(STORE_ORDER.map((s) => (dg.info.stores || []).find((x) => x.store === s)).filter((x) => x && x.visible > 0), storeFamily);   // the Library's family order (platform-order.js)
   if (!stores.length) { host.innerHTML = ''; return; }
   const plats = (dg.info.platforms || []).filter((p) => p.count > 0);
   const total = stores.reduce((t, s) => t + s.visible, 0);
   const pk = new Set(dg.picked);
-  const subsOf = (s) => orderConsoles(plats.filter((p) => p.store === s), (p) => libRow(p.platform)?.name || p.label);
+  const subsOf = (s) => (s === 'pc' ? plats.filter((p) => p.store === s) : orderConsoles(plats.filter((p) => p.store === s), (p) => libRow(p.platform)?.name || p.label));   // PC: Windows, Mac, Linux, as sent
   const whole = (s) => pk.has(tok.store(s));
   const part = (s) => subsOf(s).some((p) => pk.has(tok.plat(p.platform)));
   if (dg.family && !subsOf(dg.family).length) dg.family = null;
   const famState = (s) => (whole(s) ? ' on whole' : part(s) ? ' on part' : '');
-  const logos = useLogos(ctx.state), cacheRows = window.__platformsCache || [], FAMILY_OF_STORE = { playstation: 'sony', nintendo: 'nintendo', xbox: 'microsoft', pc: 'pc' };
+  const logos = useLogos(ctx.state), cacheRows = window.__platformsCache || [];
+  // The Xbox button is named after the family the Xbox consoles are in, so renaming that family renames it too.
+  const chipName = (s) => (s.store === 'xbox' ? storeFamily('xbox') || 'Microsoft' : s.label || storeLabel(s.store));
   host.innerHTML = `
     <div class="ph-chip-row" role="tablist">
       <button type="button" class="ph-chip${pk.size === 0 ? ' on' : ''}" data-dg-chip-all title="All your games">All <small>${n(total)}</small></button>
-      ${stores.map((s) => `<button type="button" class="ph-chip${dg.family === s.store ? ' open' : ''}${famState(s.store)}" data-dg-chip-store="${esc(s.store)}" style="--chip-c:${DG_STORE[s.store]?.chip || '#6b7280'}"${subsOf(s.store).length ? ` aria-expanded="${dg.family === s.store}"` : ''} title="${esc(s.label || storeLabel(s.store))} (${n(s.visible)})${subsOf(s.store).length ? ': show its consoles' : ''}">${chipFace(logos ? (s.store === 'steam' ? familyLogoHtml(dg.info.store_logos?.steam ? { family: 'Steam', family_logo_v: dg.info.store_logos.steam.v, family_logo_plate: dg.info.store_logos.steam.plate } : null) : FAMILY_OF_STORE[s.store] ? familyLogoHtml(cacheRows.find((r) => String(r.family || '').toLowerCase() === FAMILY_OF_STORE[s.store])) : '') : '', esc(familyLabel(s.label || storeLabel(s.store))), n(s.visible))}</button>`).join('')}
+      ${stores.map((s) => `<button type="button" class="ph-chip${dg.family === s.store ? ' open' : ''}${famState(s.store)}" data-dg-chip-store="${esc(s.store)}" style="--chip-c:${DG_STORE[s.store]?.chip || '#6b7280'}"${subsOf(s.store).length ? ` aria-expanded="${dg.family === s.store}"` : ''} title="${esc(chipName(s))} (${n(s.visible)})${subsOf(s.store).length ? (s.store === 'pc' ? ': show its platforms' : ': show its consoles') : ''}">${chipFace(logos ? (s.store === 'steam' ? familyLogoHtml(dg.info.store_logos?.steam ? { family: 'Steam', family_logo_v: dg.info.store_logos.steam.v, family_logo_plate: dg.info.store_logos.steam.plate } : null) : storeFamily(s.store) ? familyLogoHtml(cacheRows.find((r) => r.family === storeFamily(s.store))) : '') : '', esc(familyLabel(chipName(s))), n(s.visible))}</button>`).join('')}
     </div>
-    ${dg.family ? `<div class="ph-chip-row ph-chip-plats">${subsOf(dg.family).map((p) => `<button type="button" class="ph-chip plat${pk.has(tok.plat(p.platform)) && !whole(dg.family) ? ' on' : ''}" data-dg-chip-plat="${esc(p.platform)}" style="--chip-c:${libAccent(p.platform) || DG_STORE[dg.family]?.chip || '#6b7280'}" title="${esc(p.label)} (${n(p.count)}): click to ${pk.has(tok.plat(p.platform)) && !whole(dg.family) ? 'turn off' : 'turn on'}">${chipFace(logos ? platformLogoHtml(libRow(p.platform)) : '', `<span>${esc(platformChip({ ...libRow(p.platform), slug: DG_PLATFORM[p.platform]?.lib || p.platform, short_name: libRow(p.platform)?.short_name || DG_PLATFORM[p.platform]?.short }))}</span>`, n(p.count))}</button>`).join('')}</div>` : ''}`;
+    ${dg.family ? `<div class="ph-chip-row ph-chip-plats">${subsOf(dg.family).map((p) => `<button type="button" class="ph-chip plat${pk.has(tok.plat(p.platform)) && !whole(dg.family) ? ' on' : ''}" data-dg-chip-plat="${esc(p.platform)}" style="--chip-c:${libAccent(p.platform) || DG_STORE[dg.family]?.chip || '#6b7280'}" title="${esc(p.label)} (${n(p.count)}): click to ${pk.has(tok.plat(p.platform)) && !whole(dg.family) ? 'turn off' : 'turn on'}">${chipFace(logos ? platformLogoHtml(libRow(p.platform)) : '', `<span>${esc(osName(p.platform)?.toUpperCase() || platformChip({ ...libRow(p.platform), slug: DG_PLATFORM[p.platform]?.lib || p.platform, short_name: libRow(p.platform)?.short_name || DG_PLATFORM[p.platform]?.short }))}</span>`, n(p.count))}</button>`).join('')}</div>` : ''}`;
   landChips(host, dg.family);
 }
 
@@ -241,9 +247,9 @@ function renderHeading() {
   const asOf = dg.info.steam?.last_sync ? new Date(dg.info.steam.last_sync.replace(' ', 'T') + 'Z') : null;
   const hours = steamOnly && dg.hours ? `<span class="lib-total" title="Hours played are as of the last time you pressed Refresh${asOf ? ' (' + asOf.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + asOf.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + ')' : ''}. Press it again to update them.">${n(dg.hours)} h played</span>` : '';
   if (!dg.picked.length) { box.innerHTML = `<span class="lib-dot" style="background:var(--accent)"></span><h2>All stores</h2><span class="lib-total">${count}</span>`; return; }
-  const names = dg.picked.map((t) => (t.startsWith('s:') ? storeLabel(t.slice(2)) : DG_PLATFORM[t.slice(2)]?.label || t.slice(2)));
+  const names = dg.picked.map((t) => (t.startsWith('s:') ? storeLabel(t.slice(2)) : osName(t.slice(2)) || DG_PLATFORM[t.slice(2)]?.label || t.slice(2)));
   const name = names.length > 3 ? `${names.length} platforms` : names.join(' + ');
-  const first = dg.picked[0], dot = first.startsWith('s:') ? DG_STORE[first.slice(2)]?.chip : libAccent(first.slice(2)) || DG_STORE[DG_PLATFORM[first.slice(2)]?.store]?.chip;
+  const first = dg.picked[0], dot = first.startsWith('s:') ? DG_STORE[first.slice(2)]?.chip : libAccent(first.slice(2)) || DG_STORE[osName(first.slice(2)) ? 'pc' : DG_PLATFORM[first.slice(2)]?.store]?.chip;
   box.innerHTML = `<span class="lib-dot" style="background:${esc(dot || 'var(--accent)')}"></span><h2>${esc(name)}</h2><span class="lib-total">${count}</span>${hours}
     <button type="button" class="btn btn-sm btn-ghost lib-clear" data-dg-clear title="Show every store again">✕ All platforms</button>`;
 }
@@ -257,6 +263,8 @@ export async function loadDigital(keep = false) {
   let info;
   try { info = await ctx.api('/digital?pc=' + pcId()); } catch (err) { msg.textContent = err.message; return; }
   if (token !== dg.token) return;
+  // PC's own row shows the operating systems recorded on its games (none recorded: no row).
+  info.platforms = [...info.platforms.filter((p) => p.store !== 'pc'), ...(info.systems || []).map((s) => ({ store: 'pc', platform: `os-${s.system.toLowerCase()}`, label: s.system, count: s.count }))];
   dg.info = info;
   const connected = info.steam.connected, consoleGames = info.stores.some((s) => s.store !== 'steam');
   // A pick that no longer has games (the last one was removed or hidden) is dropped.

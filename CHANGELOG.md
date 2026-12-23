@@ -4,6 +4,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Added
+
+- Digital Library: clicking **PC** now opens **Windows**, **Mac** and **Linux** chips, from the operating system recorded on your PC games. Each appears once a game has it, and a game for two systems shows under both.
+
 ### Changed
 
 - In Reports & stats, GOG, Epic Games, EA and Ubisoft games each have their own bar, as Steam does, instead of being counted together as PC. Xbox games whose console is not known are shown as such, not as Xbox Series X|S.
@@ -12,6 +16,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Fixed
 
+- A renamed platform family now shows its new name in the Digital and Physical Libraries too (a family renamed to Xbox still read Microsoft there). The Xbox button in Digital follows the name of the family your Xbox consoles are in.
+- The PC button in the Digital Library says it shows platforms, not consoles.
 - In the Modern look, the top bar icons no longer overlap in a half-screen window: a page's tools move to their own line when they do not fit.
 - The launcher's setup page takes a shortcut's Target line pasted whole, such as `"C:\Games\Game\game.exe" -windowed`, and splits it into the program and its arguments, instead of refusing it.
 - On Windows, one of your own games that needs administrator rights and has arguments now starts, with Windows asking for permission, instead of failing with `EACCES`.
