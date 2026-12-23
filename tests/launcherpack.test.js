@@ -28,7 +28,7 @@ test('the launcher as a download: a zip of the launcher folder with a READ ME FI
   const file = path.join(TMP, 'launcher.zip'); fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
   const { listZip, readEntry } = await import('../src/lib/coverzip.js');
   const entries = listZip(file), names = entries.map((e) => e.name);
-  for (const n of ['READ ME FIRST.txt', 'gamesauce-launcher.mjs', 'configure.mjs', 'configure-ui.html', 'platforms.json', 'install-windows.bat', 'install-linux.sh', 'install-macos.sh', 'gamesauce-launcher.vbs']) assert.ok(names.includes(`game-sauce-launcher/${n}`), n);
+  for (const n of ['READ ME FIRST.txt', 'gamesauce-launcher.mjs', 'configure.mjs', 'configure-ui.html', 'platforms.json', 'logo.svg', 'focus.ps1', 'install-windows.bat', 'install-linux.sh', 'install-macos.sh', 'gamesauce-launcher.vbs']) assert.ok(names.includes(`game-sauce-launcher/${n}`), n);
   const txt = readEntry(file, entries.find((e) => e.name.endsWith('READ ME FIRST.txt'))).toString('utf8');
   assert.ok(txt.includes(base) && txt.includes('Node.js 18') && txt.includes('install-windows.bat') && txt.includes('Set up emulators'), 'says what to do, with this server\'s address');
   const real = fs.readFileSync(new URL('../launcher/platforms.json', import.meta.url));

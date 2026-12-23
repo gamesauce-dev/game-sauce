@@ -4,9 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>game-sauce launcher setup</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<script>
+  // Light or dark, as chosen here before. A cookie, because this page is on a different port each time and cookies do not mind that.
+  { const chosen = document.cookie.match(/(?:^|; )gs_theme=(light|dark)/); if (chosen) document.documentElement.dataset.theme = chosen[1]; }
+</script>
 <style>
-  :root { --bg: #f5f4fa; --card: #fff; --ink: #1d2233; --dim: #5b6279; --line: #d9dbe8; --acc: #5b4bd6; --ok: #1f8f5f; --bad: #c0392b; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #14161f; --card: #1d2030; --ink: #eceef8; --dim: #9aa1bd; --line: #343855; --acc: #8b7dff; --ok: #4cc38a; --bad: #ff7b6b; } }
+  :root { --bg: #f5f4fa; --card: #fff; --ink: #1d2233; --dim: #5b6279; --line: #d9dbe8; --acc: #5b4bd6; --ok: #1f8f5f; --bad: #c0392b; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --bg: #14161f; --card: #1d2030; --ink: #eceef8; --dim: #9aa1bd; --line: #343855; --acc: #8b7dff; --ok: #4cc38a; --bad: #ff7b6b; color-scheme: dark; } }
+  :root[data-theme=dark] { --bg: #14161f; --card: #1d2030; --ink: #eceef8; --dim: #9aa1bd; --line: #343855; --acc: #8b7dff; --ok: #4cc38a; --bad: #ff7b6b; color-scheme: dark; }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; } .top img { width: 52px; height: 52px; } .top .name { font-weight: 800; font-size: 1.5rem; line-height: 1.1; } .top .name span { color: #e8143c; } .top h1 { font-size: .95rem; font-weight: 500; color: var(--dim); margin: 0; } .top button { margin-left: auto; }
   * { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
   main { max-width: 980px; margin: 0 auto; padding: 24px 16px 80px; } h1 { font-size: 1.5rem; margin: 0 0 4px; } h2 { font-size: 1.05rem; margin: 26px 0 8px; }
   p.hint { color: var(--dim); margin: 0 0 10px; } code { background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: .88em; }
@@ -35,7 +42,7 @@
 </head>
 <body>
 <main>
-  <h1>game-sauce launcher setup</h1>
+  <header class="top"><img src="/logo.svg" alt=""><div><div class="name">game<span>-sauce</span></div><h1>Launcher setup</h1></div><button type="button" id="theme"></button></header>
   <p class="hint">This page runs on your own PC and is only reachable from it. It edits <code id="file"></code>. Nothing here is sent to the server except the list of platform names, if you choose Save and tell game-sauce, and the names of your PC games, when you press Get my PC games.</p>
 
   <details class="sec" id="sec-servers"><summary><h2>Servers this launcher may download from</h2><span class="count" id="count-servers"></span></summary><div class="body">
@@ -88,6 +95,8 @@ const pager = (key, n) => {
   return `<nav class="pager" aria-label="Pages">${b(at - 1, '‹ Back', '', at === 0)}${Array.from({ length: pages }, (_, k) => b(k, k + 1, k === at ? 'on' : '')).join('')}${b(at + 1, 'Next ›', '', at === pages - 1)}</nav>`;
 };
 const setCount = (key, n, word) => { $(`#count-${key}`).textContent = `${n} ${word}${n === 1 ? '' : 's'}`; };
+const isDark = () => (document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+const paintTheme = () => { $('#theme').textContent = isDark() ? '☀ Light' : '☾ Dark'; };
 const say = (t, cls = '') => { const m = $('#msg'); m.textContent = t; m.className = cls; };
 let platforms = [], servers = [], emus = [], mine = [], canSync = false;
 const gameLines = (list) => (list || []).map((g) => ({ name: g.name, command: g.command, args: g.args ? joinArgs(g.args) : '', found: g.found }));
@@ -166,6 +175,7 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('button'); if (!t) return;
   if (t.id === 'cacherefresh') { loadCache(); return; }
+  if (t.id === 'theme') { const to = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = to; document.cookie = `gs_theme=${to}; max-age=31536000; path=/; SameSite=Strict`; paintTheme(); return; }
   if (t.dataset.jump !== undefined) { const sec = $(`#sec-${t.dataset.jump}`); sec.open = true; sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (t.dataset.page !== undefined) {   // what is typed on this page is read before the next one is drawn
     readRows(); readGameRows(); const key = t.dataset.page; page[key] = Number(t.dataset.to);
@@ -228,6 +238,7 @@ document.addEventListener('click', async (ev) => {
   else if (t.id === 'done') { try { await api('/api/done', {}); } catch { /* closing */ } say('You can close this tab.'); window.close(); }
 });
 document.addEventListener('change', (ev) => { const row = ev.target.closest('#emus .row'); if (row && ev.target.dataset.f === 'command') { readRows(); const i = Number(row.dataset.i); if (Boolean($('[data-corebox]', row)) !== /retroarch/i.test(String(emus[i].command).split(/[\\/]/).pop())) drawEmus(); check(i); } });   // the core button appears for a RetroArch program
+paintTheme();
 $('#newserver').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#addserver').click(); });
 
 (async () => {

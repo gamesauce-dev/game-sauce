@@ -225,6 +225,7 @@ export async function startConfigServer({ configFile = configPath(), addServer =
       if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) { res.writeHead(403).end('Wrong host'); return; }
       const url = new URL(req.url, 'http://127.0.0.1');
       const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+      if (req.method === 'GET' && url.pathname === '/logo.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); res.end(fs.readFileSync(path.join(here, 'logo.svg'))); return; }   // the page's picture: nothing private, so no key
       if (req.method === 'GET' && url.pathname === '/') {
         if (url.searchParams.get('k') !== key) { res.writeHead(403).end('This page needs the link the launcher opened.'); return; }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'", 'X-Frame-Options': 'DENY' });
