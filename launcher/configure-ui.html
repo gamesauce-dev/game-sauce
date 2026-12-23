@@ -26,6 +26,11 @@
   .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 12px 16px; display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
   #msg { min-height: 1.4em; font-weight: 600; } #msg.bad { color: var(--bad); } #msg.ok { color: var(--ok); }
   @media (max-width: 760px) { .row { grid-template-columns: 1fr 1fr; } }
+  details.sec { margin-top: 14px; scroll-margin-top: 8px; } details.sec > summary { cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; list-style: none; }
+  details.sec > summary::-webkit-details-marker { display: none; } details.sec > summary::before { content: '▸'; color: var(--dim); } details.sec[open] > summary::before { content: '▾'; }
+  details.sec > summary h2 { margin: 0; flex: 1; } details.sec > summary .count { color: var(--dim); font-size: .85rem; } details.sec > .body { padding-top: 10px; }
+  .jump { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .pager { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: center; margin: 10px 0 2px; } .pager button { padding: 4px 11px; } .pager button.on { background: var(--acc); border-color: var(--acc); color: #fff; } .pager button:disabled { opacity: .4; cursor: default; }
 </style>
 </head>
 <body>
@@ -33,22 +38,25 @@
   <h1>game-sauce launcher setup</h1>
   <p class="hint">This page runs on your own PC and is only reachable from it. It edits <code id="file"></code>. Nothing here is sent to the server except the list of platform names, if you choose Save and tell game-sauce, and the names of your PC games, when you press Get my PC games.</p>
 
-  <h2>Servers this launcher may download from</h2>
+  <details class="sec" id="sec-servers"><summary><h2>Servers this launcher may download from</h2><span class="count" id="count-servers"></span></summary><div class="body">
   <p class="hint">A safety check: a link pointing anywhere else is refused. Use the address exactly as you type it in the browser, for example <code>http://192.168.1.50:8765</code>.</p>
   <div class="card"><div id="servers"></div><div class="srv"><input type="text" id="newserver" placeholder="http://192.168.1.50:8765" spellcheck="false" autocomplete="off"><button id="addserver" type="button">Add</button></div></div>
-
-  <h2>Emulators on this PC</h2>
+  </div></details>
+  <nav class="jump" aria-label="Jump to"><button type="button" data-jump="games">Your PC games ↓</button><button type="button" data-jump="cache">Quick launch cache ↓</button></nav>
+  <details class="sec" id="sec-emus" open><summary><h2>Emulators on this PC</h2><span class="count" id="count-emus"></span></summary><div class="body">
   <p class="hint">One line per platform. <b>Browse…</b> finds the emulator's program. <b>Arguments</b> are what is passed to it: <code>{rom}</code> becomes the game's file, <code>{romdir}</code> its folder and <code>{romname}</code> its name without the extension (MAME wants that: <code>-rompath "C:\MAME\roms;{romdir}" {romname}</code>). Leave it as <code>{rom}</code> if the emulator just takes the game's file.</p>
   <p class="hint">One game needs a different emulator, such as an older version? Press <b>Game exception</b> under its platform and write the game's title as game-sauce shows it (or its file name without the extension). Every other game on the platform keeps the emulator above.</p>
   <div class="card">
     <div class="row head"><div>Platform</div><div>Emulator program</div><div></div><div>Arguments</div><div></div><div></div></div>
-    <div id="emus"></div>
+    <div id="emus"></div><div id="emupager"></div>
     <div style="margin-top:10px"><button id="addemu" type="button">+ Add a platform</button></div>
   </div>
-  <h2>Your PC games</h2>
+  </div></details>
+  <details class="sec" id="sec-games" open><summary><h2>Your PC games</h2><span class="count" id="count-games"></span></summary><div class="body">
   <p class="hint">Games on this PC that are not from GOG or Epic. Press <b>Browse…</b> and pick the game's program or its shortcut, and check the name. Save, then in game-sauce press <b>Get my PC games</b> under Tools → PC Games. Only the name is sent to the server: the program's location stays on this PC.</p>
-  <div class="card"><div id="mygames"></div><div style="margin-top:10px"><button id="addgame" type="button">+ Add a game</button></div></div>
-  <h2>Quick launch cache</h2>
+  <div class="card"><div id="mygames"></div><div id="gamepager"></div><div style="margin-top:10px"><button id="addgame" type="button">+ Add a game</button></div></div>
+  </div></details>
+  <details class="sec" id="sec-cache"><summary><h2>Quick launch cache</h2><span class="count" id="count-cache"></span></summary><div class="body">
   <p class="hint">A platform with <b>quick launch</b> ticked keeps its games here after the emulator closes, so the next launch of the same game needs no download and no unpacking. If the game changes on the server, the kept copy is replaced. The games played longest ago are removed when a folder passes its limit. Saves an emulator wrote next to a game are copied to <code>~/.gamesauce/rescued</code> before it is removed.</p>
   <div class="card">
     <div class="srv"><span style="flex:0 0 auto;font-family:inherit">Shared folder</span><input type="text" id="cachedir" placeholder="" spellcheck="false" autocomplete="off"><button type="button" data-browsedir="shared">Browse…</button></div>
@@ -57,6 +65,7 @@
     <div id="cachelist"><p class="hint" style="margin:0">Loading…</p></div>
     <div style="margin-top:8px"><button type="button" id="cacherefresh">Refresh</button></div>
   </div>
+  </div></details>
 </main>
 <div class="bar"><span id="msg"></span><button id="save" class="primary" type="button">Save</button><button id="savesync" type="button" hidden>Save and tell game-sauce</button><button id="done" type="button">Close</button></div>
 
@@ -68,13 +77,26 @@ const api = async (p, body) => {
   const res = await fetch(p, { method: body ? 'POST' : 'GET', headers: { 'x-key': K, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || res.statusText); return j;
 };
+const PER_PAGE = 10, page = {};   // which page of each long list is showing (from 0)
+const pageCount = (n) => Math.max(1, Math.ceil(n / PER_PAGE));
+/** The ten on the current page, each with its place in the whole list. */
+const onPage = (key, list) => { page[key] = Math.max(0, Math.min(pageCount(list.length) - 1, page[key] || 0)); return list.slice(page[key] * PER_PAGE, (page[key] + 1) * PER_PAGE).map((item, k) => [item, page[key] * PER_PAGE + k]); };
+const pager = (key, n) => {
+  const pages = pageCount(n), at = page[key] || 0;
+  if (pages < 2) return '';
+  const b = (to, label, cls = '', off = false) => `<button type="button" data-page="${esc(key)}" data-to="${to}" class="${cls}"${off ? ' disabled' : ''}>${label}</button>`;
+  return `<nav class="pager" aria-label="Pages">${b(at - 1, '‹ Back', '', at === 0)}${Array.from({ length: pages }, (_, k) => b(k, k + 1, k === at ? 'on' : '')).join('')}${b(at + 1, 'Next ›', '', at === pages - 1)}</nav>`;
+};
+const setCount = (key, n, word) => { $(`#count-${key}`).textContent = `${n} ${word}${n === 1 ? '' : 's'}`; };
 const say = (t, cls = '') => { const m = $('#msg'); m.textContent = t; m.className = cls; };
 let platforms = [], servers = [], emus = [], mine = [], canSync = false;
 const gameLines = (list) => (list || []).map((g) => ({ name: g.name, command: g.command, args: g.args ? joinArgs(g.args) : '', found: g.found }));
 const nameFrom = (p) => String(p).split(/[\\/]/).filter(Boolean).pop().replace(/\.(exe|lnk|url|bat|cmd|app|sh)$/i, '');
 function drawGames() {
-  $('#mygames').innerHTML = mine.length ? mine.map((g, i) => `<div class="game" data-mine="${i}" style="margin:6px 0"><input type="text" data-m="name" value="${esc(g.name)}" placeholder="Game name" aria-label="Game name" spellcheck="false" autocomplete="off"><input type="text" data-m="command" value="${esc(g.command)}" placeholder="C:\\Games\\Game\\game.exe" aria-label="Program or shortcut" spellcheck="false" autocomplete="off"><button type="button" data-mbrowse="${i}">Browse…</button><input type="text" data-m="args" value="${esc(g.args)}" placeholder="arguments (usually empty)" aria-label="Arguments" spellcheck="false" autocomplete="off"><span class="st">${g.found === true ? '<span class="ok">found</span>' : g.found === false ? '<span class="bad">not found</span>' : ''}</span><button type="button" data-mrm="${i}" aria-label="Remove this game">✕</button></div>`).join('')
+  setCount('games', mine.length, 'game');
+  $('#mygames').innerHTML = mine.length ? onPage('games', mine).map(([g, i]) => `<div class="game" data-mine="${i}" style="margin:6px 0"><input type="text" data-m="name" value="${esc(g.name)}" placeholder="Game name" aria-label="Game name" spellcheck="false" autocomplete="off"><input type="text" data-m="command" value="${esc(g.command)}" placeholder="C:\\Games\\Game\\game.exe" aria-label="Program or shortcut" spellcheck="false" autocomplete="off"><button type="button" data-mbrowse="${i}">Browse…</button><input type="text" data-m="args" value="${esc(g.args)}" placeholder="arguments (usually empty)" aria-label="Arguments" spellcheck="false" autocomplete="off"><span class="st">${g.found === true ? '<span class="ok">found</span>' : g.found === false ? '<span class="bad">not found</span>' : ''}</span><button type="button" data-mrm="${i}" aria-label="Remove this game">✕</button></div>`).join('')
     : '<p class="hint" style="margin:0">None added.</p>';
+  $('#gamepager').innerHTML = pager('games', mine.length);
 }
 const readGameRows = () => { document.querySelectorAll('#mygames [data-mine]').forEach((line) => { const g = mine[Number(line.dataset.mine)]; g.name = $('[data-m=name]', line).value; g.command = $('[data-m=command]', line).value; g.args = $('[data-m=args]', line).value; }); };
 
@@ -84,12 +106,14 @@ const joinArgs = (a) => (a || []).map((x) => (/[\s"]/.test(x) || x === '' ? '"' 
 
 const asLines = (games) => (games || []).map((g) => ({ name: g.name, command: g.command, args: g.args ? joinArgs(g.args) : '', found: g.found }));
 function drawServers() {
+  setCount('servers', servers.length, 'server');
   $('#servers').innerHTML = servers.length ? servers.map((s, i) => `<div class="srv"><span>${esc(s)}</span><button type="button" data-rm-srv="${i}">Remove</button></div>`).join('') : '<p class="hint" style="margin:0">None yet: add your game-sauce address below.</p>';
 }
 function drawEmus() {
   const opts = (sel) => '<option value="">Choose a platform…</option>' + platforms.map((p) => `<option value="${esc(p.slug)}"${p.slug === sel ? ' selected' : ''}>${esc(p.family)} · ${esc(p.name)}</option>`).join('')
     + (sel && !platforms.some((p) => p.slug === sel) ? `<option value="${esc(sel)}" selected>${esc(sel)}</option>` : '');
-  $('#emus').innerHTML = emus.length ? emus.map((e, i) => `<div class="row" data-i="${i}">
+  setCount('emus', emus.length, 'platform');
+  $('#emus').innerHTML = emus.length ? onPage('emus', emus).map(([e, i]) => `<div class="row" data-i="${i}">
       <select data-f="slug">${opts(e.slug)}</select>
       <input type="text" data-f="command" value="${esc(e.command)}" placeholder="C:\\Emulators\\Snes9x\\snes9x-x64.exe" spellcheck="false" autocomplete="off">
       <button type="button" data-browse="${i}">Browse…</button>
@@ -101,6 +125,7 @@ function drawEmus() {
         <div class="games">${(e.games || []).map((g, j) => `<div class="game" data-game="${j}"><input type="text" data-g="name" value="${esc(g.name)}" placeholder="Game title or file name" aria-label="Game title or file name" spellcheck="false" autocomplete="off"><input type="text" data-g="command" value="${esc(g.command)}" placeholder="the emulator for this game" aria-label="Emulator program for this game" spellcheck="false" autocomplete="off"><button type="button" data-gbrowse="${j}">Browse…</button><input type="text" data-g="args" value="${esc(g.args)}" placeholder="arguments (empty: the same as above)" aria-label="Arguments for this game" spellcheck="false" autocomplete="off"><span class="st">${g.found === true ? '<span class="ok">found</span>' : g.found === false ? '<span class="bad">not found</span>' : ''}</span><button type="button" data-grm="${j}" aria-label="Remove this game exception">✕</button></div>`).join('')}
           <div><button type="button" data-gadd="${i}">+ Game exception</button></div></div></div></div>`).join('')
     : '<p class="hint" style="margin:0">No emulators yet: press “Add a platform”.</p>';
+  $('#emupager').innerHTML = pager('emus', emus.length);
 }
 async function check(i) {
   const e = emus[i]; if (!e.command.trim()) { e.found = null; return drawSt(i); }
@@ -113,12 +138,16 @@ const payload = () => { readRows(); readGameRows(); return { myGames: mine.map((
 
 const fmt = (b) => b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : b >= 1048576 ? Math.round(b / 1048576) + ' MB' : Math.max(0, Math.round(b / 1024)) + ' KB';
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(); };
+let cacheFolders = [];
+function drawCache() {
+  const box = $('#cachelist'); if (!box) return;
+  setCount('cache', cacheFolders.reduce((n, f) => n + f.games.length, 0), 'game');
+  box.innerHTML = cacheFolders.map((f, i) => `<div class="cache-folder"><div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><code>${esc(f.dir)}</code> <span class="dim">for ${esc(f.used_by)}</span><br><span class="dim">${f.games.length} game${f.games.length === 1 ? '' : 's'} kept, ${fmt(f.bytes)}${f.exists ? '' : ' (the folder does not exist yet)'}</span></div>${f.games.length ? `<button type="button" data-empty="${i}" data-dir="${esc(f.dir)}">Empty cache</button>` : ''}</div>${onPage('cache' + i, f.games).map(([g]) => `<div class="cache-game"><span class="t">${esc(g.title)} <span class="dim">(${esc(g.platform)}, played ${esc(when(g.last_played))})</span></span><span class="dim">${fmt(g.bytes)}</span>${g.in_use ? '<span class="dim">in use</span>' : `<button type="button" data-empty-one="${esc(g.name)}" data-dir="${esc(f.dir)}">Remove</button>`}</div>`).join('')}${pager('cache' + i, f.games.length)}</div>`).join('');
+}
 async function loadCache() {
   const box = $('#cachelist'); if (!box) return;
-  try {
-    const { folders } = await api('/api/cache');
-    box.innerHTML = folders.map((f, i) => `<div class="cache-folder"><div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><code>${esc(f.dir)}</code> <span class="dim">for ${esc(f.used_by)}</span><br><span class="dim">${f.games.length} game${f.games.length === 1 ? '' : 's'} kept, ${fmt(f.bytes)}${f.exists ? '' : ' (the folder does not exist yet)'}</span></div>${f.games.length ? `<button type="button" data-empty="${i}" data-dir="${esc(f.dir)}">Empty cache</button>` : ''}</div>${f.games.map((g) => `<div class="cache-game"><span class="t">${esc(g.title)} <span class="dim">(${esc(g.platform)}, played ${esc(when(g.last_played))})</span></span><span class="dim">${fmt(g.bytes)}</span>${g.in_use ? '<span class="dim">in use</span>' : `<button type="button" data-empty-one="${esc(g.name)}" data-dir="${esc(f.dir)}">Remove</button>`}</div>`).join('')}</div>`).join('');
-  } catch (e) { box.innerHTML = `<p class="hint bad" style="margin:0">${esc(e.message)}</p>`; }
+  try { cacheFolders = (await api('/api/cache')).folders; drawCache(); }
+  catch (e) { box.innerHTML = `<p class="hint bad" style="margin:0">${esc(e.message)}</p>`; }
 }
 // The arguments with RetroArch's core set: any -L <core> already there is replaced, and the new one goes in front of {rom}.
 const withCore = (args, core) => {
@@ -137,6 +166,12 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('button'); if (!t) return;
   if (t.id === 'cacherefresh') { loadCache(); return; }
+  if (t.dataset.jump !== undefined) { const sec = $(`#sec-${t.dataset.jump}`); sec.open = true; sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (t.dataset.page !== undefined) {   // what is typed on this page is read before the next one is drawn
+    readRows(); readGameRows(); const key = t.dataset.page; page[key] = Number(t.dataset.to);
+    if (key === 'emus') drawEmus(); else if (key === 'games') drawGames(); else drawCache();
+    return;
+  }
   if (t.dataset.empty !== undefined || t.dataset.emptyOne !== undefined) {
     const one = t.dataset.emptyOne;
     if (!confirm(one ? 'Remove this game from the quick launch cache? It downloads again next time.' : 'Empty this quick launch cache? Every game kept in it downloads again next time you play it. Saves an emulator wrote next to a game are copied to ~/.gamesauce/rescued first.')) return;
@@ -167,7 +202,7 @@ document.addEventListener('click', async (ev) => {
     else { say('Choose the emulator program in the window that opened…'); try { const r = await api('/api/pick', {}); if (r.path) { const g = e.games[Number(t.dataset.gbrowse)]; g.command = r.path; g.found = true; drawEmus(); } say(''); } catch (err) { say(err.message, 'bad'); } }
     return;
   }
-  if (t.id === 'addgame') { readGameRows(); mine.push({ name: '', command: '', args: '' }); drawGames(); return; }
+  if (t.id === 'addgame') { readGameRows(); mine.push({ name: '', command: '', args: '' }); page.games = pageCount(mine.length) - 1; drawGames(); return; }
   if (t.dataset.mrm !== undefined) { readGameRows(); mine.splice(Number(t.dataset.mrm), 1); drawGames(); return; }
   if (t.dataset.mbrowse !== undefined) {
     const i = Number(t.dataset.mbrowse); say('Choose the game in the window that opened…');
@@ -176,7 +211,7 @@ document.addEventListener('click', async (ev) => {
   }
   if (t.dataset.rmSrv !== undefined) { servers.splice(Number(t.dataset.rmSrv), 1); drawServers(); }
   else if (t.id === 'addserver') { const v = $('#newserver').value.trim(); if (v) { servers.push(v); $('#newserver').value = ''; drawServers(); } }
-  else if (t.id === 'addemu') { readRows(); emus.push({ slug: '', command: '', args: '{rom}' }); drawEmus(); }
+  else if (t.id === 'addemu') { readRows(); emus.push({ slug: '', command: '', args: '{rom}' }); page.emus = pageCount(emus.length) - 1; drawEmus(); }
   else if (t.dataset.rm !== undefined) { readRows(); emus.splice(Number(t.dataset.rm), 1); drawEmus(); }
   else if (t.dataset.browse !== undefined) {
     const i = Number(t.dataset.browse); readRows(); say('Choose the emulator program in the window that opened…');
@@ -201,6 +236,7 @@ $('#newserver').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#
     emus = c.emulators.map((e) => ({ slug: e.slug, command: e.command, args: e.args ? joinArgs(e.args) : '{rom}', deleteOnExit: e.deleteOnExit, unpack: e.unpack, quickLaunch: e.quickLaunch, cacheDir: e.cacheDir, games: asLines(e.games), found: e.found }));
     $('#cachedir').placeholder = c.cache.default_dir; $('#cachedir').value = c.cache.dir || ''; $('#cachelimit').placeholder = String(c.cache.default_limit_gb); $('#cachelimit').value = c.cache.limit_gb ?? '';
     if (c.warning) say(c.warning, 'bad');
+    if (!c.servers.length || (c.add_server && !servers.includes(c.add_server))) $('#sec-servers').open = true;   // there is something to do in it
     if (c.add_server && !servers.includes(c.add_server)) { servers.push(c.add_server); say(`Added ${c.add_server}: press Save to keep it.`); }
     mine = gameLines(c.my_games); $('#savesync').hidden = !canSync; drawServers(); drawEmus(); drawGames(); loadCache();
   } catch (e) { say(e.message, 'bad'); }

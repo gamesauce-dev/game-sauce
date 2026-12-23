@@ -6,6 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
+- **The launcher's setup page is shorter:** its sections fold away, long lists (platforms, your PC games, the quick launch cache) show ten at a time with numbered pages, and buttons jump to your PC games and the cache.
 - **Big Screen and the Carousel open in full screen** (not on Linux), and leave it when you close them.
 - **A PC game that opens behind the browser is brought to the front** (GOG, Epic and your own, on Windows). Needs the current launcher.
 - **PC games in Big Screen and the Carousel:** every PC game that can be started on this PC (Steam, GOG, Epic and your own) is there, where only Steam was before. Big Screen shows them as a grid of covers with a tab for each source.
