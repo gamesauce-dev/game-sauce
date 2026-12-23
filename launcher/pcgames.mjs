@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync, spawn } from 'node:child_process';
 
 const programData = () => process.env.PROGRAMDATA || 'C:\\ProgramData';
@@ -106,7 +107,7 @@ export function installedGog({ query = regQuery, root = programData() } = {}) {
 
 const EPIC_PART = /^[\w.-]{1,120}$/;
 const epicEntry = (e, dir, complete) => e && [e.ns, e.item, e.app].every((v) => typeof v === 'string' && EPIC_PART.test(v)) && dir && fs.existsSync(dir) && complete !== false
-  ? { source: 'epic', id: e.item, namespace: e.ns, app: e.app } : null;
+  ? { source: 'epic', id: e.item, namespace: e.ns, app: e.app, dir } : null;
 
 /** Epic games on this PC: installations.jsonl (newer launcher), or the Manifests folder (older one). Null when neither can be read. */
 export function installedEpic({ root = programData(), said = epicFromRegistry() } = {}) {
@@ -146,14 +147,14 @@ export function startCommand(source, id, { query = regQuery, ...options } = {}) 
   if (!game) return null;
   if (source === 'epic') {
     const url = `com.epicgames.launcher://apps/${game.namespace}%3A${game.id}%3A${game.app}?action=launch&silent=true`;
-    return { command: 'rundll32.exe', args: ['url.dll,FileProtocolHandler', url] };
+    return { command: 'rundll32.exe', args: ['url.dll,FileProtocolHandler', url], watch: { folder: game.dir } };
   }
   const paths = query(['HKLM\\SOFTWARE\\GOG.com\\GalaxyClient\\paths', '/reg:32']);
   const client = paths && regValue(paths, 'client');
   const exe = client && path.join(client, 'GalaxyClient.exe');
   if (!exe || !fs.existsSync(exe)) throw new Error('GOG Galaxy was not found on this PC.');
   // Galaxy reads its command line as GOG writes it, with the quotes inside /path=, so it is passed exactly so.
-  return { command: exe, args: ['/command=runGame', `/gameId=${game.productId}`, `/path="${game.dir.replace(/"/g, '')}"`], options: { argv0: `"${exe}"`, windowsVerbatimArguments: true } };
+  return { command: exe, args: ['/command=runGame', `/gameId=${game.productId}`, `/path="${game.dir.replace(/"/g, '')}"`], options: { argv0: `"${exe}"`, windowsVerbatimArguments: true }, watch: { folder: game.dir } };
 }
 
 /* ───────────── your own games (from no store) ───────────── */
@@ -177,11 +178,28 @@ export function ownStartCommand(cfg, id, { platform = process.platform, exists =
   if (!game) return null;
   if (!exists(game.command)) throw new Error(`The program for ${game.name} was not found. Choose it again in the launcher's setup window.`);
   const cwd = path.dirname(game.command);
+  // What to bring to the front once it starts: a program's own folder, or the folder of the program a shortcut points at.
+  const watch = /\.exe$/i.test(game.command) ? { folder: path.win32.dirname(game.command) } : /\.lnk$/i.test(game.command) ? { shortcut: game.command } : undefined;
   if (platform === 'darwin' && /\.app\/?$/i.test(game.command)) return { command: 'open', args: [game.command, ...(game.args.length ? ['--args', ...game.args] : [])] };
   // Windows: Explorer opens it as a double-click would, so shortcuts work and a game that needs administrator rights can ask for them.
   // It cannot pass arguments on, so a program with arguments is started directly. The quotes keep a comma in the path from splitting it.
-  if (platform === 'win32' && !(game.args.length && /\.exe$/i.test(game.command))) return { command: 'explorer.exe', args: [`"${game.command}"`], options: { windowsVerbatimArguments: true } };
-  return { command: game.command, args: game.args, options: { cwd } };
+  if (platform === 'win32' && !(game.args.length && /\.exe$/i.test(game.command))) return { command: 'explorer.exe', args: [`"${game.command}"`], options: { windowsVerbatimArguments: true }, watch };
+  return { command: game.command, args: game.args, options: { cwd }, watch: platform === 'win32' ? watch : undefined };
+}
+
+/** Watch for the started game's window and bring it forward (focus.ps1, which says what it did). Windows only; never fails a launch. */
+export function bringForward({ folder, shortcut }, log = () => {}) {
+  const script = fileURLToPath(new URL('./focus.ps1', import.meta.url));
+  return new Promise((done) => {
+    let child, text = '';
+    try {
+      // Not detached: the launcher stays (hidden) until the watch ends, so no console window is ever shown.
+      child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, ...(shortcut ? ['-Shortcut', shortcut] : ['-Folder', folder])], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch (e) { log(`Could not watch for the game's window: ${e.message}`); return done(); }
+    child.stdout.on('data', (d) => { text += d; const lines = text.split(/\r?\n/); text = lines.pop(); for (const l of lines) if (l.trim()) log(l.trim()); });
+    child.once('error', (e) => { log(`Could not watch for the game's window: ${e.message}`); done(); });
+    child.once('close', done);
+  });
 }
 
 /** Run a start command and leave it running. */

@@ -525,6 +525,8 @@ Details and covers are looked up in the background with the providers under **Se
 - **Big Screen and the Carousel:** the games you can start on that PC are under **PC games** there, Steam ones with their Play button on included. Big Screen shows them as a grid of covers with a tab along the top for each source (All, Favourites, Steam, GOG, Epic Games, Added); **LB** and **RB** change tab, **A** opens a game and **Y** plays it.
 - The EA app and Ubisoft Connect are not read.
 
+If a GOG, Epic or added game opens behind the browser, the launcher brings it forward: it watches the game's folder for up to two minutes, and leaves you alone if you have switched to something else. It notes what it did in `.gamesauce\launcher.log` in your user folder. Steam games are started by Steam itself and are not watched.
+
 #### Games from no store
 
 A game you installed some other way (a disc, a download from its maker, another launcher) is added by hand, once on each PC it is on.

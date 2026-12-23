@@ -543,7 +543,7 @@ export async function sendLibrary(rawUrl, { configFile = configPath(), fetchImpl
 }
 
 /** Play on a game in Digital: start it in GOG Galaxy or Epic. Only a listed server may ask, and only a game installed on this PC is started. */
-export async function playPcGame(rawUrl, { configFile = configPath(), platform = process.platform, find, start } = {}) {
+export async function playPcGame(rawUrl, { configFile = configPath(), platform = process.platform, find, start, watch } = {}) {
   const link = parsePlayUrl(rawUrl);
   const cfg = loadConfig(configFile);
   if (!cfg?.servers.includes(link.server)) throw new LaunchError(`${link.server} is not set up on this PC yet. In game-sauce press "Set up this PC", save, then try again.`);
@@ -555,6 +555,8 @@ export async function playPcGame(rawUrl, { configFile = configPath(), platform =
   if (!command) throw new LaunchError('That game is not installed on this PC any more. Press Get my PC games to bring the list up to date.');
   try { await (start || reader.startGame)(command); } catch (e) { throw new LaunchError(`The game could not be started: ${e.message}`); }
   log(own ? 'Started one of your own games' : `Started a ${link.store} game`);
+  const bring = watch || reader?.bringForward;
+  if (platform === 'win32' && command.watch && bring) await bring(command.watch, log);
   return { ok: true };
 }
 

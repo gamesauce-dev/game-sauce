@@ -305,3 +305,16 @@ test('a PC game no source knows still gets a cover by name from SteamGridDB; con
   assert.equal((await lookupConsoleGame('pc', 'Nothing', async () => null, 'pc', async () => null)).details, null);
   assert.deepEqual(asked, ['Killzone 2']);
 });
+
+test('a started game is watched so it can be brought to the front, on Windows only', async () => {
+  const win = { platform: 'win32', exists: () => true };
+  const cfg = { myGames: [{ name: 'E', command: 'C:\\Games\\G\\g.exe' }, { name: 'L', command: 'C:\\Links\\l.lnk' }, { name: 'U', command: 'C:\\Links\\u.url' }] };
+  const watchOf = (n) => reader.ownStartCommand(cfg, reader.ownId(n), win).watch;
+  assert.deepEqual([watchOf('E'), watchOf('L'), watchOf('U')], [{ folder: 'C:\\Games\\G' }, { shortcut: 'C:\\Links\\l.lnk' }, undefined]);
+  const file = path.join(TMP, 'watch.json'); fs.writeFileSync(file, JSON.stringify({ servers: [base], emulators: {} }));
+  const watched = [], link = `gamesauce://pcplay?${new URLSearchParams({ server: base, store: 'epic', id: 'e1' })}`;
+  const deps = { configFile: file, find: () => ({ command: 'x', args: [], watch: { folder: 'C:\\G' } }), start: async () => {}, watch: async (w) => watched.push(w) };
+  await launcher.playPcGame(link, { ...deps, platform: 'linux' }).catch(() => {});
+  await launcher.playPcGame(link, { ...deps, platform: 'win32' });
+  assert.deepEqual(watched.at(-1), { folder: 'C:\\G' }); assert.equal(watched.length, 1);
+});

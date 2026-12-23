@@ -3,6 +3,7 @@
 // The backdrop is the family's colour, drifting slowly, with a wash of the middle cover's own colours that changes as you scroll.
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
 import { pagedGames } from './paged.js';
+import { takeFullScreen } from './fullscreen.js';
 import { pcGamesPath, pcGamesOf, pcLaunchUrl } from './pc-id.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -70,6 +71,7 @@ export function openCarousel(host) {
     <div class="cv-info" id="cv-info" aria-live="polite"></div>
     <div class="cv-pad-hint" aria-hidden="true"><b>◂ ▸</b> games <i>·</i> <b>▲ ▼</b> chips <i>·</i> <b>A</b> play or choose <i>·</i> <b>X</b> browser <i>·</i> <b>Y</b> emulator <i>·</i> <b>B</b> back</div>`;
   document.body.appendChild(root);
+  const leaveFullScreen = takeFullScreen();
   document.body.classList.add('cv-open');
   const $ = (s) => root.querySelector(s);
   const prevFocus = document.activeElement;
@@ -374,6 +376,7 @@ export function openCarousel(host) {
     document.removeEventListener('keydown', onKey); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
     clearTimeout(vTimer);
     root.remove(); root = null; document.body.classList.remove('cv-open');
+    leaveFullScreen();
     try { prevFocus?.focus?.(); } catch { /* the opener is gone */ }
   }
   off = close;
