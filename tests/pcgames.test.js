@@ -266,3 +266,55 @@ test('Play shows only in the browser of the PC that has the game, and a new list
   await sendFrom(PCA, []);
   assert.deepEqual(await playable(PCA), []);
 });
+
+test('your own games: added by name, listed under PC with Play, and only the program in this PC\'s settings is started', async () => {
+  const program = path.join(TMP, 'My Game.exe'); fs.writeFileSync(program, '');
+  const file = path.join(TMP, 'own.json');
+  fs.writeFileSync(file, JSON.stringify({ servers: [base], emulators: {}, myGames: [{ name: 'Home Made Game', command: program }, { name: 'Gone Game', command: path.join(TMP, 'gone.exe') }] }));
+  const pc = 'c'.repeat(32), id = reader.ownId('Home Made Game');
+  const { token } = (await call('/api/digital/pc/link', { method: 'POST', body: { pc } })).body;
+  await launcher.sendLibrary(`gamesauce://library?${new URLSearchParams({ server: base, token })}`, { configFile: file, platform: 'linux' });
+  const shown = (await call('/api/digital/pc')).body;
+  assert.equal(shown.installed, 1, 'a game whose program is gone is not installed');
+  assert.doesNotMatch(JSON.stringify(shown), /My Game\.exe/);
+  assert.equal((await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['own'] } })).body.added, 2);
+  const listed = (await call(`/api/digital?pc=${pc}`)).status;
+  assert.equal(listed, 200);
+  const row = mine().find((r) => r.name === 'Home Made Game');
+  assert.deepEqual([row.store, row.platform, row.source_id], ['pc', 'pc', id]);
+
+  const link = (game) => `gamesauce://pcplay?${new URLSearchParams({ server: base, store: 'own', id: game })}`;
+  const started = [];
+  await launcher.playPcGame(link(id), { configFile: file, platform: 'linux', start: async (c) => started.push(c) });
+  assert.deepEqual([started[0].command, started[0].args, started[0].options.cwd], [program, [], TMP]);
+  await assert.rejects(launcher.playPcGame(link(reader.ownId('Gone Game')), { configFile: file }), /was not found/);
+  await assert.rejects(launcher.playPcGame(link('own_' + '0'.repeat(16)), { configFile: file }), /not installed/);
+  assert.throws(() => launcher.parsePlayUrl(link('C:\\x.exe')), /no valid game/);
+
+  const cfg = { myGames: [{ name: 'A', command: 'C:\\Games\\40,000\\a.lnk' }, { name: 'B', command: 'C:\\b.exe', args: ['-w'] }] }, win = { platform: 'win32', exists: () => true };
+  assert.deepEqual(reader.ownStartCommand(cfg, reader.ownId('A'), win).args, ['"C:\\Games\\40,000\\a.lnk"']);
+  assert.equal(reader.ownStartCommand(cfg, reader.ownId('B'), win).command, 'C:\\b.exe');
+});
+
+test('a PC game no source knows still gets a cover by name from SteamGridDB; consoles are left alone', async () => {
+  const { lookupConsoleGame } = await import('../src/lib/consoles.js');
+  const asked = [], art = async (t) => { asked.push(t); return 'https://art.example/kz2.png'; };
+  const found = await lookupConsoleGame('pc', 'Killzone 2', async () => null, 'pc', art);
+  assert.deepEqual([found.details.cover_url, found.details.source, found.details.name], ['https://art.example/kz2.png', 'steamgriddb', 'Killzone 2']);
+  assert.equal((await lookupConsoleGame('playstation', 'Killzone 2', async () => null, 'ps3', art)).details, null);
+  assert.equal((await lookupConsoleGame('pc', 'Nothing', async () => null, 'pc', async () => null)).details, null);
+  assert.deepEqual(asked, ['Killzone 2']);
+});
+
+test('a started game is watched so it can be brought to the front, on Windows only', async () => {
+  const win = { platform: 'win32', exists: () => true };
+  const cfg = { myGames: [{ name: 'E', command: 'C:\\Games\\G\\g.exe' }, { name: 'L', command: 'C:\\Links\\l.lnk' }, { name: 'U', command: 'C:\\Links\\u.url' }] };
+  const watchOf = (n) => reader.ownStartCommand(cfg, reader.ownId(n), win).watch;
+  assert.deepEqual([watchOf('E'), watchOf('L'), watchOf('U')], [{ folder: 'C:\\Games\\G' }, { shortcut: 'C:\\Links\\l.lnk' }, undefined]);
+  const file = path.join(TMP, 'watch.json'); fs.writeFileSync(file, JSON.stringify({ servers: [base], emulators: {} }));
+  const watched = [], link = `gamesauce://pcplay?${new URLSearchParams({ server: base, store: 'epic', id: 'e1' })}`;
+  const deps = { configFile: file, find: () => ({ command: 'x', args: [], watch: { folder: 'C:\\G' } }), start: async () => {}, watch: async (w) => watched.push(w) };
+  await launcher.playPcGame(link, { ...deps, platform: 'linux' }).catch(() => {});
+  await launcher.playPcGame(link, { ...deps, platform: 'win32' });
+  assert.deepEqual(watched.at(-1), { folder: 'C:\\G' }); assert.equal(watched.length, 1);
+});

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+<title>game-sauce</title>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc400"/><stop offset=".5" stop-color="#ff4d7a"/><stop offset="1" stop-color="#7b3ff2"/></linearGradient>
+<linearGradient id="bottle" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5a3c"/><stop offset=".55" stop-color="#e8143c"/><stop offset="1" stop-color="#b80f35"/></linearGradient>
+<linearGradient id="cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe45c"/><stop offset="1" stop-color="#ffab00"/></linearGradient>
+</defs>
+<g transform="translate(-13.283 -13.887) scale(0.30189)"><!-- a sunburst behind the bottle -->
+<circle cx="256" cy="262" r="196" fill="#fff6d9" stroke="#1b1035" stroke-width="6"/>
+<circle cx="256" cy="262" r="168" fill="none" stroke="#ffc400" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round"/>
+<!-- the bottle -->
+<g stroke="#1b1035" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M256 52l-25 56h50z" fill="url(#cap)"/>
+<rect x="222" y="106" width="68" height="34" rx="9" fill="url(#cap)"/>
+<path d="M236 140h40l6 28c28 12 54 36 54 70v170a38 38 0 0 1-38 38H214a38 38 0 0 1-38-38V238c0-34 26-58 54-70z" fill="url(#bottle)"/>
+<rect x="188" y="304" width="136" height="92" rx="14" fill="#fff8e6"/>
+</g>
+<!-- shine -->
+<path d="M200 214l8-14" stroke="#ffffff" stroke-opacity=".7" stroke-width="8" stroke-linecap="round" fill="none"/>
+<!-- the label: pixel G S -->
+<rect x="206" y="316" width="10" height="10" fill="#12c4e6"/><rect x="216" y="316" width="10" height="10" fill="#12c4e6"/><rect x="226" y="316" width="10" height="10" fill="#12c4e6"/><rect x="236" y="316" width="10" height="10" fill="#12c4e6"/><rect x="196" y="326" width="10" height="10" fill="#12c4e6"/><rect x="196" y="336" width="10" height="10" fill="#12c4e6"/><rect x="196" y="346" width="10" height="10" fill="#12c4e6"/><rect x="216" y="346" width="10" height="10" fill="#12c4e6"/><rect x="226" y="346" width="10" height="10" fill="#12c4e6"/><rect x="236" y="346" width="10" height="10" fill="#12c4e6"/><rect x="196" y="356" width="10" height="10" fill="#12c4e6"/><rect x="236" y="356" width="10" height="10" fill="#12c4e6"/><rect x="196" y="366" width="10" height="10" fill="#12c4e6"/><rect x="236" y="366" width="10" height="10" fill="#12c4e6"/><rect x="206" y="376" width="10" height="10" fill="#12c4e6"/><rect x="216" y="376" width="10" height="10" fill="#12c4e6"/><rect x="226" y="376" width="10" height="10" fill="#12c4e6"/><rect x="266" y="316" width="10" height="10" fill="#ff3b8d"/><rect x="276" y="316" width="10" height="10" fill="#ff3b8d"/><rect x="286" y="316" width="10" height="10" fill="#ff3b8d"/><rect x="296" y="316" width="10" height="10" fill="#ff3b8d"/><rect x="256" y="326" width="10" height="10" fill="#ff3b8d"/><rect x="256" y="336" width="10" height="10" fill="#ff3b8d"/><rect x="266" y="346" width="10" height="10" fill="#ff3b8d"/><rect x="276" y="346" width="10" height="10" fill="#ff3b8d"/><rect x="286" y="346" width="10" height="10" fill="#ff3b8d"/><rect x="296" y="356" width="10" height="10" fill="#ff3b8d"/><rect x="296" y="366" width="10" height="10" fill="#ff3b8d"/><rect x="256" y="376" width="10" height="10" fill="#ff3b8d"/><rect x="266" y="376" width="10" height="10" fill="#ff3b8d"/><rect x="276" y="376" width="10" height="10" fill="#ff3b8d"/><rect x="286" y="376" width="10" height="10" fill="#ff3b8d"/>
+<g fill="#1b1035"><rect x="196" y="388" width="6" height="0"/></g>
+<!-- the face -->
+<g stroke="#1b1035" stroke-width="5" stroke-linecap="round">
+<ellipse cx="226" cy="246" rx="19" ry="22" fill="#ffffff"/><ellipse cx="286" cy="246" rx="19" ry="22" fill="#ffffff"/>
+<circle cx="230" cy="250" r="9" fill="#1b1035" stroke="none"/><circle cx="282" cy="250" r="9" fill="#1b1035" stroke="none"/>
+<circle cx="233" cy="246" r="3.4" fill="#ffffff" stroke="none"/><circle cx="285" cy="246" r="3.4" fill="#ffffff" stroke="none"/>
+<path d="M236 278q20 20 40 0" fill="none"/>
+</g>
+<circle cx="204" cy="276" r="9" fill="#ff8fb3" fill-opacity=".85"/><circle cx="308" cy="276" r="9" fill="#ff8fb3" fill-opacity=".85"/>
+<!-- sauce drip from the nozzle -->
+<path d="M256 52c0-10 8-10 8-20" stroke="none" fill="none"/>
+</g>
+</svg>

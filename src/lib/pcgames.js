@@ -14,7 +14,8 @@ const MAX_GAMES = 15000, MAX_LINKS = 200, MAX_HELD = 50, MAX_INSTALLED = 3000, M
 const PC_ID = /^[a-f0-9]{32}$/;
 
 /** Where a sent game is filed. GOG and Epic have their own store and badge; an Xbox game's console is not known, and it is filed as that. */
-const SOURCES = { gog: { store: 'gog', platform: 'gog', label: 'GOG' }, epic: { store: 'epic', platform: 'epic', label: 'Epic Games' }, xbox: { store: 'xbox', platform: 'xboxany', label: 'Xbox' } };
+const SOURCES = { gog: { store: 'gog', platform: 'gog', label: 'GOG' }, epic: { store: 'epic', platform: 'epic', label: 'Epic Games' }, xbox: { store: 'xbox', platform: 'xboxany', label: 'Xbox' },
+  own: { store: 'pc', platform: 'pc', label: 'Added on this PC' } };
 
 const links = new Map();   // hashToken(token) -> { userId, expires }
 const held = new Map();    // userId -> { games, problems, at, expires }
@@ -62,7 +63,7 @@ export function readGames(list) {
  * launcher could read, so a store it could not read keeps what it had. A game listed twice by a store is marked under both of its ids.
  */
 export function saveInstalled(userId, pc, games, installed, read) {
-  const stores = (Array.isArray(read) ? read : []).filter((x) => x === 'gog' || x === 'epic');
+  const stores = (Array.isArray(read) ? read : []).filter((x) => x === 'gog' || x === 'epic' || x === 'own');
   if (!pc || !stores.length) return 0;
   const list = (Array.isArray(installed) ? installed.slice(0, MAX_INSTALLED) : []).filter((g) => g && stores.includes(g.source) && /^[\w.-]{1,120}$/.test(String(g.id)));
   const ids = new Map();

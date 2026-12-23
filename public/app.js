@@ -11,7 +11,7 @@ import * as hardware from './hardware.js';
 import * as digital from './digital.js';
 import { renderArtImport } from './artimport-ui.js';
 import { renderGameVideos } from './gamevideos-ui.js';
-import { initPcGames } from './pcgames-ui.js';   // Tools > PC Games
+import { initPcGames } from './pcgames-ui.js';   // Tools > Game Configurator
 import { splitByLibrary, importLine, ownLines } from './csvsplit.js';   // Add My Games: the Library column
 import { assetWords } from './video.js';   // the video in a game's details window
 import * as carousel from './carousel.js';
@@ -395,7 +395,7 @@ document.addEventListener('click', (e) => {
 // The cover carousel (full screen): opened from the Library bar, in Classic and in Modern.
 // It starts where you are: the platform the Library shows, or the Steam games when you come from Digital.
 function openCarouselView() {
-  const start = state.view === 'digital' ? 'steam:installed' : (state.platform !== 'all' ? state.platform : null);
+  const start = state.view === 'digital' ? 'pc:installed' : (state.platform !== 'all' ? state.platform : null);
   carousel.openCarousel({ api, toast, platforms: () => window.__platformsCache || [], user: () => authState.user, openPlayer, platformIcon: platformIconSvg, start: { platform: start } });
 }
 document.addEventListener('click', (e) => {
@@ -1252,7 +1252,7 @@ function closePlayer() {
   const host = $('#player-game');
   if (host) host.innerHTML = '';
   $('#player-scrim')?.classList.add('hidden');
-  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  if (document.fullscreenElement && document.fullscreenElement === $('#player-scrim')) document.exitFullscreen?.().catch(() => {});   // only the player's own full screen: Big Screen underneath keeps its
   // The game just played moves to the front of "Continue playing".
   if (state.view === 'home') renderPlayedRow?.();
 }
@@ -4818,12 +4818,11 @@ $('#to-top')?.addEventListener('click', () => {
 
 /* Tools: the things a person does for themselves (their emulators and controller, adding their own games and game assets, their Steam). One row of tiles; the tile picked shows its panel. */
 const TOOLS_MODULES = [
-  { id: 'playpc', label: 'Emulators', mi: 'emulators-2' },
+  { id: 'playpc', label: 'Game Configurator', mi: 'emulators-2' },   // emulators and PC games on this computer
   { id: 'controller', label: 'Controller', mi: 'gamepad' },
   { id: 'addgames', label: 'Add My Games', mi: 'game-add', own: true },
   { id: 'gameassets', label: 'Game Assets', mi: 'game-assets', own: true },
   { id: 'steam', label: 'Steam', mi: 'steam', own: true },
-  { id: 'pcgames', label: 'PC Games', mi: 'digital-library', own: true },
   { id: 'collreports', label: 'Collection Reports', mi: 'stats', ico: '📈', own: true }
 ];
 /** A play-only account has no Digital or Physical list, so it gets the Emulators and the Controller only. */
@@ -4850,11 +4849,13 @@ function showToolsModule(id) {
     const off = authState.user?.can_download === false;
     $('#playpc-download')?.classList.toggle('hidden', off);
     $('#playpc-dl-note')?.classList.toggle('hidden', !off);
+    const playOnly = !!authState.user?.play_only;   // a play-only account has no Digital list to bring PC games into
+    $('#mod-pcgames')?.classList.toggle('hidden', playOnly);
+    if (!playOnly) initPcGames({ api, toast, onSaved: () => digital.load(true) });
   }
   $(`#mod-${id}`)?.classList.remove('hidden');
   if (id === 'controller') initPadLayoutPanel();
   if (id === 'steam') initSteamPanel();
-  if (id === 'pcgames') initPcGames({ api, toast, onSaved: () => digital.load(true) });
   if (id === 'addgames') initConsoleImport();
   if (id === 'gameassets') paintGameAssets();
   if (id === 'collreports') renderCollectionReports({ api, toast, state }, $('#cr-body'));
@@ -5995,7 +5996,12 @@ $('#art-share')?.addEventListener('change', async (e) => {
 // Play on this PC: the launcher's setup page, and "Check my PC" (the launcher reports which platforms have an emulator). Both are links that the launcher on this PC answers.
 async function launcherLink(kind) {
   const state = $('#playpc-state');
-  if (authState.user?.can_download === false) { state.textContent = 'This account cannot play on a local emulator (downloads are turned off for it).'; return; }
+  if (authState.user?.can_download === false) {
+    // The setup page still opens (PC games are set up on it); only what needs a game file from the server is refused.
+    if (kind === 'configure') location.href = 'gamesauce://configure?' + new URLSearchParams({ server: location.origin });
+    else state.textContent = 'This account cannot play on a local emulator (downloads are turned off for it).';
+    return;
+  }
   const readAt = async () => { try { return JSON.parse((await api('/prefs')).launcher_platforms || 'null'); } catch { return null; } };
   try {
     const before = (await readAt())?.at || null;

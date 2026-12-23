@@ -1,4 +1,4 @@
-// Tools > PC Games: "Get my PC games". The button opens a gamesauce://library link; the launcher on that PC reads the store launchers and sends
+// Tools > Game Configurator: "Get my PC games". The button opens a gamesauce://library link; the launcher on that PC reads the store launchers and sends
 // the list (src/lib/pcgames.js), which is shown here to choose from. Nothing is saved until Add is pressed.
 import { pcId } from './pc-id.js';
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -12,7 +12,7 @@ export function initPcGames({ api, toast, onSaved }) {
   const paint = (p) => {
     if (!p.waiting) { box.innerHTML = ''; return; }
     const problems = p.problems.map((x) => `<p class="note pc-problem">${esc(x)}</p>`).join('');
-    if (!p.stores.length) { box.innerHTML = `${problems}<p class="note">No store games were found on that PC.</p>`; return; }
+    if (!p.stores.length) { box.innerHTML = `${problems}<p class="note">No games were found on that PC.</p>`; return; }
     const installed = p.installed ? `<p class="note">Installed on this PC: ${n(p.installed)}. Their Play buttons are on already.</p>` : '';
     box.innerHTML = `${problems}${installed}${p.stores.map((s) => `
       <div class="pc-store" data-source="${esc(s.source)}">
@@ -41,7 +41,6 @@ export function initPcGames({ api, toast, onSaved }) {
     };
   };
 
-  $('#pc-setup').onclick = () => { location.href = 'gamesauce://configure?' + new URLSearchParams({ server: location.origin }); };
   $('#pc-get').onclick = async () => {
     const mine = ++asking;
     try {

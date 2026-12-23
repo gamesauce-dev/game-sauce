@@ -224,3 +224,25 @@ body.bs-open #gp-legend { display: none !important; }
 .bs-az button { all: unset; box-sizing: border-box; width: 1.5em; height: 1.35em; line-height: 1.35em; text-align: center; font-size: .78em; font-weight: 700; color: rgba(207, 213, 226, .28); border-radius: .5em; cursor: pointer; }
 .bs-az button.has { color: rgba(231, 236, 247, .78); }
 .bs-az button.on { color: #0b1020; background: var(--ac, #fff); transform: scale(1.25); }
+
+/* PC games: a grid of covers under a tab for each source */
+.bs-pcg { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.bs-pctabs { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; padding: .9em 2em .5em; }
+.bs-pctabs i { font-style: normal; font-size: .7em; font-weight: 700; border: 1px solid rgba(255, 255, 255, .25); border-radius: .4em; padding: .15em .45em; opacity: .7; }
+.bs-pctab { font: inherit; color: inherit; background: none; border: 0; border-radius: 2em; padding: .3em 1em; cursor: pointer; font-weight: 650; opacity: .75; }
+.bs-pctab small { font-size: .75em; opacity: .7; }
+.bs-pctab.on { background: #f2f4f8; color: #0b0d12; opacity: 1; }
+.bs-pcscroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: .8em 2em 1.5em; }
+.bs-pcgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9em, 1fr)); gap: 1.3em 1.2em; }
+.bs-pct { display: flex; flex-direction: column; align-self: start; font: inherit; color: inherit; background: none; border: 0; padding: 0; min-width: 0; cursor: pointer; scroll-margin: 1em; }
+.bs-pcart { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; overflow: hidden; border-radius: .6em; border: .18em solid transparent; background: linear-gradient(160deg, #24476a, #171b26); transition: transform .15s; }
+.bs-pcart img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bs-pcname { padding: .6em; font-weight: 700; }
+.bs-pcsrc { position: absolute; left: .45em; top: .45em; padding: .15em .55em; border-radius: .4em; font-size: .68em; font-weight: 750; letter-spacing: .03em; text-transform: uppercase; background: rgba(8, 10, 15, .82); }
+.bs-pcsrc.s-steam { background: #12486f; }
+.bs-pcsrc.s-gog { background: #5b2a86; }
+.bs-pcsrc.s-own { background: #1f6f4a; }
+.bs-pcfav { position: absolute; right: .45em; top: .35em; color: #ffd257; text-shadow: 0 0 .3em #000; }
+.bs-pctitle { position: relative; z-index: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: .8em; font-size: .85em; font-weight: 650; line-height: 1.25; }
+.bs-pct.on .bs-pcart { transform: scale(1.04); border-color: #fff; box-shadow: 0 .6em 1.6em rgba(0, 0, 0, .55); }
+@media (prefers-reduced-motion: reduce) { .bs-pcart { transition: none; } }

@@ -136,7 +136,7 @@ export function parsePlayUrl(raw) {
   if (u.protocol !== 'gamesauce:' || u.hostname !== 'pcplay') throw new LaunchError('That is not a game-sauce play link.');
   const server = normalizeOrigin(u.searchParams.get('server')), store = String(u.searchParams.get('store') || ''), id = String(u.searchParams.get('id') || '');
   if (!server) throw new LaunchError('The link has no valid server address.');
-  if (!(store === 'gog' ? /^gog_\d{1,20}$/ : store === 'epic' ? /^[\w.-]{1,120}$/ : /(?!)/).test(id)) throw new LaunchError('The link has no valid game.');
+  if (!(store === 'gog' ? /^gog_\d{1,20}$/ : store === 'epic' ? /^[\w.-]{1,120}$/ : store === 'own' ? /^own_[a-f0-9]{16}$/ : /(?!)/).test(id)) throw new LaunchError('The link has no valid game.');
   return { server, store, id };
 }
 
@@ -192,6 +192,7 @@ export function loadConfig(file) {
   const emulators = cfg.emulators && typeof cfg.emulators === 'object' ? cfg.emulators : {};
   return {
     servers, emulators,
+    myGames: Array.isArray(cfg.myGames) ? cfg.myGames : [],   // games from no store (pcgames.mjs)
     sevenZip: typeof cfg.sevenZip === 'string' && cfg.sevenZip.trim() ? cfg.sevenZip.trim() : undefined,
     cacheDir: typeof cfg.cacheDir === 'string' && cfg.cacheDir.trim() ? cfg.cacheDir.trim() : undefined,   // quick launch: the folder games are kept in (each platform may have its own)
     cacheLimitGb: typeof cfg.cacheLimitGb === 'number' ? cfg.cacheLimitGb : undefined
@@ -521,14 +522,17 @@ export async function syncPlatforms(rawUrl, { configFile = configPath(), fetchIm
   return { ok: true, platforms };
 }
 
-/** "Get my PC games": read the store launchers on this PC and send the list, only to a server the person has listed. */
+/** "Get my PC games": read the store launchers on this PC, and the games added by hand, and send the list only to a server the person has listed. */
 export async function sendLibrary(rawUrl, { configFile = configPath(), fetchImpl = fetch, read, platform = process.platform } = {}) {
   const link = parseLibraryUrl(rawUrl);
   const cfg = loadConfig(configFile);
   if (!cfg?.servers.includes(link.server)) throw new LaunchError(`${link.server} is not set up on this PC yet. In game-sauce press "Set up this PC", save, then press Get my PC games again.`);
-  if (!read && platform !== 'win32') throw new LaunchError('Get my PC games works on Windows only for now.');
-  const reader = read ? null : await import('./pcgames.mjs');
-  const { games, problems, installed, read: looked } = await (read || (async () => ({ ...await reader.readPcGames(), ...reader.readInstalled() })))();
+  const reader = await import('./pcgames.mjs');
+  const own = reader.readOwn(cfg);
+  const readStores = read || (platform === 'win32' ? async () => ({ ...await reader.readPcGames(), ...reader.readInstalled() }) : null);
+  if (!readStores && !own.games.length) throw new LaunchError('GOG and Epic games can only be read on Windows for now. Games you add yourself in "Set up this PC" work here too.');
+  const found = readStores ? await readStores() : { games: [], problems: [], installed: [], read: [] };
+  const games = [...found.games, ...own.games], problems = found.problems, installed = [...(found.installed || []), ...own.installed], looked = [...(found.read || []), 'own'];
   let res;
   try {
     res = await fetchImpl(`${link.server}/api/launcher/library`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: link.token, games, problems, installed, installed_read: looked }) });
@@ -539,16 +543,20 @@ export async function sendLibrary(rawUrl, { configFile = configPath(), fetchImpl
 }
 
 /** Play on a game in Digital: start it in GOG Galaxy or Epic. Only a listed server may ask, and only a game installed on this PC is started. */
-export async function playPcGame(rawUrl, { configFile = configPath(), platform = process.platform, find, start } = {}) {
+export async function playPcGame(rawUrl, { configFile = configPath(), platform = process.platform, find, start, watch } = {}) {
   const link = parsePlayUrl(rawUrl);
-  if (!loadConfig(configFile)?.servers.includes(link.server)) throw new LaunchError(`${link.server} is not set up on this PC yet. In game-sauce press "Set up this PC", save, then try again.`);
-  if (!find && platform !== 'win32') throw new LaunchError('Starting PC games works on Windows only for now.');
+  const cfg = loadConfig(configFile);
+  if (!cfg?.servers.includes(link.server)) throw new LaunchError(`${link.server} is not set up on this PC yet. In game-sauce press "Set up this PC", save, then try again.`);
+  const own = link.store === 'own';
+  if (!own && !find && platform !== 'win32') throw new LaunchError('Starting GOG and Epic games works on Windows only for now.');
   const reader = find && start ? null : await import('./pcgames.mjs');
   let command;
-  try { command = (find || reader.startCommand)(link.store, link.id); } catch (e) { throw new LaunchError(e.message); }
+  try { command = find ? find(link.store, link.id) : own ? reader.ownStartCommand(cfg, link.id, { platform }) : reader.startCommand(link.store, link.id); } catch (e) { throw new LaunchError(e.message); }
   if (!command) throw new LaunchError('That game is not installed on this PC any more. Press Get my PC games to bring the list up to date.');
   try { await (start || reader.startGame)(command); } catch (e) { throw new LaunchError(`The game could not be started: ${e.message}`); }
-  log(`Started a ${link.store} game`);
+  log(own ? 'Started one of your own games' : `Started a ${link.store} game`);
+  const bring = watch || reader?.bringForward;
+  if (platform === 'win32' && command.watch && bring) await bring(command.watch, log);
   return { ok: true };
 }
 
@@ -580,7 +588,7 @@ async function main() {
     if (/^gamesauce:\/\/pcplay[?/]/i.test(arg)) { await playPcGame(arg); return; }
     if (/^gamesauce:\/\/library[?/]/i.test(arg)) {
       const r = await sendLibrary(arg);
-      notify(r.games ? `Found ${r.games} games. Go back to game-sauce to choose what to add.` : (r.problems.join(' ') || 'No store games were found on this PC.'));
+      notify(r.games ? `Found ${r.games} games. Go back to game-sauce to choose what to add.` : (r.problems.join(' ') || 'No games were found on this PC.'));
       return;
     }
     await launch(arg);

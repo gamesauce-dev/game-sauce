@@ -100,7 +100,30 @@ export function cleanSettings(body) {
     cacheLimitGb = Number(body.cacheLimitGb);
     if (!Number.isFinite(cacheLimitGb) || cacheLimitGb < 0 || cacheLimitGb > 100000) throw new Error('The quick launch size limit is a number of GB (0 for no limit).');
   }
-  return { servers, emulators, cacheDir, cacheLimitGb };
+  const myGames = body?.myGames === undefined ? undefined : cleanMyGames(body.myGames);
+  return { servers, emulators, cacheDir, cacheLimitGb, myGames };
+}
+
+/** Games from no store, as the page sends them ([{ name, command, args }]). */
+function cleanMyGames(list) {
+  const games = [], seen = new Set();
+  for (const g of Array.isArray(list) ? list : []) {
+    const name = String(g?.name || '').trim(), command = String(g?.command || '').trim();
+    if (!name && !command) continue;
+    if (!name || name.length > 200) throw new Error('Write a name for each of your PC games.');
+    if (!command) throw new Error(`Choose the program or shortcut for ${name}.`);
+    if (command.length > 500 || !(path.isAbsolute(command) || /^[A-Za-z]:[\\/]/.test(command))) throw new Error(`Write the full path of the program for ${name}, or choose it with Browse.`);
+    if (seen.has(name.toLowerCase())) throw new Error(`${name} appears twice in your PC games: keep one line for it.`);
+    seen.add(name.toLowerCase());
+    const game = { name, command };
+    if (Array.isArray(g.args) && g.args.length) {
+      if (g.args.length > 40 || g.args.some((a) => typeof a !== 'string' || a.length > 500)) throw new Error(`The arguments for ${name} are too long.`);
+      game.args = g.args;
+    }
+    games.push(game);
+  }
+  if (games.length > 500) throw new Error('That is more than 500 PC games.');
+  return games;
 }
 
 /** One-game exceptions as the page sends them ([{ name, command, args }]), as launcher.json keeps them ({ name: { command, args } }). */
@@ -133,15 +156,16 @@ function cleanDir(v, what) {
 }
 
 /** The window that chooses a file on this computer. Resolves to the path, or '' when cancelled; rejects when this system has no way to show one. */
-export function pickFile() {
+export function pickFile(kind = 'emulator') {
+  const game = kind === 'game', title = game ? 'Choose the game or its shortcut' : 'Choose the emulator program';
   return new Promise((resolve, reject) => {
     let cmd, args;
     if (process.platform === 'win32') {
       cmd = 'powershell.exe';
-      args = ['-NoProfile', '-STA', '-Command', "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.TopMost = $true; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = 'Choose the emulator program'; $d.Filter = 'Programs|*.exe;*.bat;*.cmd;*.lnk|All files|*.*'; if ($d.ShowDialog($f) -eq 'OK') { [Console]::Out.Write($d.FileName) }"];
+      args = ['-NoProfile', '-STA', '-Command', "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.TopMost = $true; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = '" + title + "'; $d.Filter = 'Programs and shortcuts|*.exe;*.lnk;*.url;*.bat;*.cmd|All files|*.*';" + (game ? ' $d.DereferenceLinks = $false;' : '') + " if ($d.ShowDialog($f) -eq 'OK') { [Console]::Out.Write($d.FileName) }"];
     } else if (process.platform === 'darwin') {
-      cmd = 'osascript'; args = ['-e', 'POSIX path of (choose file with prompt "Choose the emulator program")'];
-    } else { cmd = 'zenity'; args = ['--file-selection', '--title=Choose the emulator program']; }
+      cmd = 'osascript'; args = ['-e', `POSIX path of (choose file with prompt "${title}")`];
+    } else { cmd = 'zenity'; args = ['--file-selection', `--title=${title}`]; }
     let out = '', done = false;
     const finish = (fn, v) => { if (!done) { done = true; fn(v); } };
     let c;
@@ -201,6 +225,7 @@ export async function startConfigServer({ configFile = configPath(), addServer =
       if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) { res.writeHead(403).end('Wrong host'); return; }
       const url = new URL(req.url, 'http://127.0.0.1');
       const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+      if (req.method === 'GET' && url.pathname === '/logo.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); res.end(fs.readFileSync(path.join(here, 'logo.svg'))); return; }   // the page's picture: nothing private, so no key
       if (req.method === 'GET' && url.pathname === '/') {
         if (url.searchParams.get('k') !== key) { res.writeHead(403).end('This page needs the link the launcher opened.'); return; }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'", 'X-Frame-Options': 'DENY' });
@@ -215,6 +240,8 @@ export async function startConfigServer({ configFile = configPath(), addServer =
       }
       const describe = (emulators) => Object.entries(emulators || {}).filter(([, e]) => e && typeof e.command === 'string')
         .map(([slug, e]) => ({ slug, command: e.command, args: Array.isArray(e.args) ? e.args : undefined, deleteOnExit: e.deleteOnExit === false ? false : undefined, unpack: typeof e.unpack === 'boolean' ? e.unpack : undefined, quickLaunch: e.quickLaunch === true ? true : undefined, cacheDir: typeof e.cacheDir === 'string' && e.cacheDir.trim() ? e.cacheDir : undefined, games: Object.entries(e.games || {}).filter(([, g]) => g && typeof g.command === 'string').map(([name, g]) => ({ name, command: g.command, args: Array.isArray(g.args) ? g.args : undefined, found: programExists(g.command) })), found: programExists(e.command) }));
+      const describeGames = (list) => (Array.isArray(list) ? list : []).filter((g) => g && typeof g.command === 'string')
+        .map((g) => ({ name: String(g.name || ''), command: g.command, args: Array.isArray(g.args) ? g.args : undefined, found: fs.existsSync(g.command) }));
       const rescueDir = () => process.env.GAMESAUCE_LAUNCHER_RESCUE || path.join(os.homedir(), '.gamesauce', 'rescued');
       // The cache folders in use: the shared (or default) one, and any platform's own. Only these may be listed or emptied from this page.
       const cacheFolders = (cfg) => {
@@ -226,7 +253,7 @@ export async function startConfigServer({ configFile = configPath(), addServer =
       if (url.pathname === '/api/config') {
         let cfg = null, warning = '';
         try { cfg = loadConfig(configFile); } catch (e) { warning = `${e.message} Saving here will replace it (the old file is kept as a .bak copy).`; }
-        return send(200, { file: configFile, servers: cfg?.servers || [], emulators: describe(cfg?.emulators), platforms: await platformsWithServer(syncToken), can_sync: Boolean(syncToken), add_server: addServer, warning, cache: { dir: cfg?.cacheDir || '', limit_gb: cfg?.cacheLimitGb ?? null, default_dir: defaultCacheDir(), default_limit_gb: DEFAULT_LIMIT_GB } });
+        return send(200, { file: configFile, servers: cfg?.servers || [], emulators: describe(cfg?.emulators), my_games: describeGames(cfg?.myGames), platforms: await platformsWithServer(syncToken), can_sync: Boolean(syncToken), add_server: addServer, warning, cache: { dir: cfg?.cacheDir || '', limit_gb: cfg?.cacheLimitGb ?? null, default_dir: defaultCacheDir(), default_limit_gb: DEFAULT_LIMIT_GB } });
       }
       if (url.pathname === '/api/test') return send(200, { found: programExists(body.command) });
       if (url.pathname === '/api/cores') return send(200, retroarchCores(body.command));   // the cores a RetroArch has, for the core picker
@@ -244,7 +271,7 @@ export async function startConfigServer({ configFile = configPath(), addServer =
         const r = emptyCache(dir, { name, rescueParent: rescueDir() });
         return send(200, r);
       }
-      if (url.pathname === '/api/pick') { try { return send(200, { path: await pick() }); } catch (e) { return send(400, { error: e.message }); } }
+      if (url.pathname === '/api/pick') { try { return send(200, { path: await pick(body.kind === 'game' ? 'game' : 'emulator') }); } catch (e) { return send(400, { error: e.message }); } }
       if (url.pathname === '/api/save') {
         let clean; try { clean = cleanSettings(body); } catch (e) { return send(400, { error: e.message }); }
         let old = {}; try { old = JSON.parse(fs.readFileSync(configFile, 'utf8')); } catch { /* new or broken */ }
@@ -258,10 +285,11 @@ export async function startConfigServer({ configFile = configPath(), addServer =
           for (const [name, own] of Object.entries(e.games || {})) if (was?.games && Object.hasOwn(was.games, name)) { const { command, args, ...byHand } = was.games[name] || {}; Object.assign(own, byHand); }
         }
         const out = { ...(old && typeof old === 'object' && !Array.isArray(old) ? old : {}), servers: clean.servers, emulators: clean.emulators };
+        if (clean.myGames) out.myGames = clean.myGames;
         for (const [k, v] of [['cacheDir', clean.cacheDir], ['cacheLimitGb', clean.cacheLimitGb]]) { if (v === undefined) delete out[k]; else out[k] = v; }
         delete out._help;
         fs.writeFileSync(configFile, JSON.stringify(out, null, 2) + '\n');
-        return send(200, { file: configFile, servers: clean.servers, emulators: describe(clean.emulators) });
+        return send(200, { file: configFile, servers: clean.servers, emulators: describe(clean.emulators), my_games: describeGames(out.myGames) });
       }
       if (url.pathname === '/api/sync') {
         if (!syncToken) return send(400, { error: 'This page was not opened from game-sauce: use Check my PC there.' });

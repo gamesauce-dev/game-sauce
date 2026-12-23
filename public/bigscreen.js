@@ -6,6 +6,9 @@
 // The pad is read by public/gamepad.js, which sends what was pressed to this layer as a 'cv-pad' event (the same way the cover carousel is driven).
 import { trackLaunch } from './launch-progress.js';   // the progress card for Play on this PC
 import { pagedGames } from './paged.js';
+import { pcGamesPath, pcGamesOf, pcLaunchUrl } from './pc-id.js';
+import { thumb } from './thumb.js';
+import { takeFullScreen } from './fullscreen.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -91,15 +94,35 @@ export function gameMenu(g, playOnly = false) {   // a play-only account cannot 
     { k: 'broken', label: 'Broken', on: Boolean(g?.broken) },   // a toggle too: the word stays, it turns red when it is on
     { k: 'hide', label: 'Hide' }
   ];
-  if (g?.steam) return items.filter((m) => ['play', 'fav'].includes(m.k) && !(playOnly && m.k === 'fav'));   // a Steam game: Play (opens Steam) and Favourite
+  if (g?.digital) return items.filter((m) => ['play', 'fav'].includes(m.k) && !(playOnly && m.k === 'fav'));   // a PC game from the Digital Library: Play and Favourite
   return playOnly ? items.filter((m) => !['coll', 'broken', 'hide'].includes(m.k)) : items;
 }
 
-/** A Steam game from the Digital Library, shaped like a Library game so the wheel, the cross bar and the game page can show it. Only the ones with the play button switched on are listed. */
-export function steamGame(d) {
+/** A PC game from the Digital Library (Steam, GOG, Epic or added by hand), shaped like a Library game so the wheel, the cross bar and the game page can show it. Only those that can be started on this PC are listed. */
+const PC_STORE_NAMES = { steam: 'Steam', gog: 'GOG', epic: 'Epic Games', pc: 'PC', ea: 'EA', ubisoft: 'Ubisoft', xbox: 'Xbox' };
+export function pcGame(d) {
+  const store = d.store || 'steam';
+  const source = store === 'steam' ? 'steam' : d.pc_play?.store || store;   // the launcher that starts it; 'own' is a game added by hand
+  const name = source === 'own' ? 'Added' : PC_STORE_NAMES[source] || 'PC';
   const hours = d.hours ? `${Number(d.hours).toLocaleString()} hours played` : 'Not played yet';
   const last = d.last_played ? ` · last played ${new Date(d.last_played * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}` : '';
-  return { id: 'steam:' + d.app_id, steam: true, app_id: String(d.app_id), title: d.name, sort_title: d.name, platform: 'steam', platform_name: d.hours ? `${Number(d.hours).toLocaleString()} h` : 'Unplayed', platform_accent: '#1b6aa5', genre: 'Steam', cover_url: d.cover_url || '', favorite: Boolean(d.favourite), launch_url: d.launch_url || '', description: `${hours}${last}. Starts in Steam on this PC.`, playable: false, release_year: null };
+  return { id: store + ':' + d.app_id, digital: true, store, app_id: String(d.app_id), title: d.name, sort_title: d.name, platform: store === 'steam' ? 'steam' : 'pc', source, source_name: name, platform_name: name, platform_accent: '#1b6aa5', genre: name, cover_url: d.cover_url || '', cover_fallback_url: d.cover_fallback_url || '', favorite: Boolean(d.favourite), launch_url: pcLaunchUrl(d), description: `${hours}${last}. ${store === 'steam' ? 'Starts in Steam on this PC.' : 'Starts on this PC.'}`, playable: false, release_year: null };
+}
+
+/** The tabs over the PC games grid: everything, your favourites, then each source that has games. Pure, so it can be tested. */
+export function pcTabs(games) {
+  const count = (f) => games.filter(f).length;
+  return [{ id: 'all', name: 'All', n: games.length }, { id: 'fav', name: 'Favourites', n: count((g) => g.favorite) },
+    ...['steam', 'gog', 'epic', 'own'].map((id) => ({ id, name: id === 'own' ? 'Added' : PC_STORE_NAMES[id], n: count((g) => g.source === id) }))]
+    .filter((t) => t.id === 'all' || t.n > 0);
+}
+export const pcFilter = (games, tab) => (tab === 'all' ? games : games.filter((g) => (tab === 'fav' ? g.favorite : g.source === tab)));
+/** Where the highlight goes in a grid of `n` tiles, `cols` wide. Down from the row above a short last row lands on its last tile. */
+export function pcMove(i, dir, cols, n) {
+  if (dir === 'left') return Math.max(0, i - 1);
+  if (dir === 'right') return Math.min(n - 1, i + 1);
+  if (dir === 'up') return i - cols < 0 ? i : i - cols;
+  return Math.floor(i / cols) === Math.floor((n - 1) / cols) ? i : Math.min(n - 1, i + cols);
 }
 
 /** The on-screen keyboard (to name a collection with the pad), and how the pad moves over it. Pure, so it can be tested. */
@@ -121,7 +144,7 @@ export function kbMove(r, c, dir) {
 }
 
 /** Tell public/music.js which game is highlighted ('' for one with no music), and when a game is started on this PC. */
-const musicRest = (g) => document.dispatchEvent(new CustomEvent('gs-music-rest', { detail: { key: g?.has_music && !g.steam && g.id != null ? `rom:${g.id}` : '' } }));
+const musicRest = (g) => document.dispatchEvent(new CustomEvent('gs-music-rest', { detail: { key: g?.has_music && !g.digital && g.id != null ? `rom:${g.id}` : '' } }));
 /** Sounds off in Big Screen silences the game music too (and on brings it back). */
 const musicMute = (on) => document.dispatchEvent(new CustomEvent('gs-music-mute', { detail: { muted: Boolean(on) } }));
 const musicStop = () => document.dispatchEvent(new CustomEvent('gs-music-stop'));
@@ -147,7 +170,7 @@ export function openBigScreen(host) {
   const gameAccent = (g) => (HEX.test(g?.platform_accent || '') ? g.platform_accent : accent(st.plats.find((p) => p.slug === g?.platform)));
   // the first row: Favourites and Collections (when there are any), then the families; then the platforms of one family, or the collections
   const families = () => { const m = new Map(); for (const p of st.plats) { const k = p.family || 'Others'; if (!m.has(k)) m.set(k, { kind: 'family', name: k, colour: famColour(p), logo_v: p.family_logo_v, plate: p.family_logo_plate, plats: [], games: 0 }); const f = m.get(k); f.plats.push(p); f.games += count(p); } return [...m.values()]; };
-  const extraItems = () => [...(st.favCount > 0 ? [{ kind: 'fav', name: 'Favourites', colour: '#e11d48', games: st.favCount }] : []), ...(st.steamCount > 0 ? [{ kind: 'steam', name: 'Steam', colour: '#1b6aa5', games: st.steamCount }] : []), ...(st.colls.length ? [{ kind: 'colls', name: 'Collections', colour: '#7c3aed', n: st.colls.length, covers: st.colls.flatMap((c) => (c.covers || []).slice(0, 1)).slice(0, 4) }] : [])];   // the row of their own below the families
+  const extraItems = () => [...(st.favCount > 0 ? [{ kind: 'fav', name: 'Favourites', colour: '#e11d48', games: st.favCount }] : []), ...(st.steamCount > 0 ? [{ kind: 'steam', name: 'PC games', colour: '#1b6aa5', games: st.steamCount }] : []), ...(st.colls.length ? [{ kind: 'colls', name: 'Collections', colour: '#7c3aed', n: st.colls.length, covers: st.colls.flatMap((c) => (c.covers || []).slice(0, 1)).slice(0, 4) }] : [])];   // the row of their own below the families
   const collItems = () => st.colls.map((c) => ({ kind: 'collection', id: c.id, name: c.name, games: Number(c.count || 0), covers: (c.covers || []).slice(0, 4), colour: '#7c3aed' }));
   const switchRow = (r) => { if (r === st.row || (r === 1 && !extraItems().length)) return false; st.pis[st.row] = st.pi; st.row = r; st.pi = st.pis[r] || 0; return true; };
   const railItems = () => (st.level === 0 ? (st.row === 1 ? extraItems() : families()) : st.sub === 'colls' ? collItems() : (families().find((f) => f.name === st.fam)?.plats || []));
@@ -166,6 +189,7 @@ export function openBigScreen(host) {
     <div class="bs-toast" id="bs-toast" role="status" aria-live="polite"></div>`;
   document.body.appendChild(root);
   document.body.classList.add('bs-open');
+  const leaveFullScreen = takeFullScreen();
   const $ = (s) => root.querySelector(s);
   const prevFocus = document.activeElement;
 
@@ -183,6 +207,7 @@ export function openBigScreen(host) {
   const paintHints = () => {
     const h = {
       platforms: [hint('A', 'Select'), st.level === 1 ? hint('B', 'Back') : (host.kiosk ? '' : hint('B', 'Close'))],
+      pcgrid: [hint('A', 'Open'), hint('B', 'Back'), hint('LB RB', 'Source'), hint('Y', 'Play on this PC')],
       games: [hint('A', 'Open'), hint('B', 'Back'), hint('LB RB', 'Jump by letter'), hint('X', 'Play in browser'), hint('Y', 'Play on this PC')],
       game: [hint('A', 'Choose'), hint('B', 'Back'), hint('LB RB', 'Previous / next game'), hint('X', 'Play in browser'), hint('Y', 'Play on this PC')],
       pick: [hint('A', 'Add / remove'), hint('B', 'Done')],
@@ -211,8 +236,8 @@ export function openBigScreen(host) {
   const loadGames = (s) => {
     const key = srcKey(s);
     if (st.cache.has(key)) return st.cache.get(key);
-    if (s.kind === 'steam') {   // the Steam games the person switched the play button on for (their Digital Library): a list of their own, not the Library's
-      const sj = host.api('/digital/games?stores=steam&installed=1&sort=name').then((d) => (d.items || []).map(steamGame));
+    if (s.kind === 'steam') {   // the PC games that can be started on this PC (their Digital Library): a list of their own, not the Library's
+      const sj = host.api(pcGamesPath()).then((d) => pcGamesOf(d).map(pcGame));
       st.cache.set(key, sj); sj.catch(() => st.cache.delete(key));
       return sj;
     }
@@ -246,7 +271,7 @@ export function openBigScreen(host) {
     if (k === 'family') inner = x.logo_v ? `<img${plated(x) ? ' class="bs-plate"' : ''} src="/api/platforms/families/logo?family=${encodeURIComponent(x.name)}&v=${x.logo_v}" alt="" draggable="false" />` : `<b>${esc(x.name)}</b>`;
     else if (k === 'platform') { colour = accent(x); inner = x.logo_v ? `<img${plated(x) ? ' class="bs-plate"' : ''} src="/api/platforms/${encodeURIComponent(x.slug)}/logo?v=${x.logo_v}" alt="" draggable="false" />` : `<span class="bs-pico">${pico(x)}</span><b>${esc(x.name)}</b>`; }
     else if (k === 'fav') { cls = ' bs-t-fav'; inner = `<span data-mos="fav">${mosaic([])}</span><span class="bs-ticon">${HEART}</span><span class="bs-ttxt"><b>Favourites</b><small>${plural(x.games, 'game')}</small></span>`; }
-    else if (k === 'steam') { cls = ' bs-t-steam'; inner = `<span data-mos="steam">${mosaic([])}</span><span class="bs-ticon">${PCICON}</span><span class="bs-ttxt"><b>Steam</b><small>${plural(x.games, 'game')}</small></span>`; }
+    else if (k === 'steam') { cls = ' bs-t-steam'; inner = `<span data-mos="steam">${mosaic([])}</span><span class="bs-ticon">${PCICON}</span><span class="bs-ttxt"><b>PC games</b><small>${plural(x.games, 'game')}</small></span>`; }
     else if (k === 'colls') { cls = ' bs-t-colls'; inner = `${mosaic(x.covers)}<span class="bs-ticon">${STACK}</span><span class="bs-ttxt"><b>Collections</b><small>${plural(x.n, 'collection')}</small></span>`; }
     else { cls = ' bs-t-coll'; inner = `${mosaic(x.covers)}<span class="bs-ticon">${STACK}</span><span class="bs-ttxt"><b>${esc(x.name)}</b><small>${plural(x.games, 'game')}</small></span>`; }
     return `<div class="bs-ptile${cls}" data-i="${i}" data-r="${r}" style="--pc:${esc(colour)}">${inner}</div>`;
@@ -313,6 +338,7 @@ export function openBigScreen(host) {
     const tok = ++st.tok;
     try { st.games = await loadGames(st.src); } catch (err) { if (tok === st.tok) $('#bs-main').innerHTML = `<div class="bs-empty">${esc(err.message || 'Could not load the games')}</div>`; return; }
     if (tok !== st.tok || st.screen !== 'games') return;
+    if (st.src.kind === 'steam') { st.pcAll = st.games; return drawPcGrid(); }
     if (!st.games.length) { $('#bs-main').innerHTML = '<div class="bs-empty">No games here yet.</div>'; return; }
     st.gi = Math.min(st.gi, st.games.length - 1);
     if (wii()) { st.els = new Map(); st.wiFocus = st.wiKeep ? 'plat' : null; st.wiKeep = false; $('#bs-main').innerHTML = wiShell(); placeWii(); if (st.slide) { $('.bs-wii')?.classList.add(st.slide > 0 ? 'slide-r' : 'slide-l'); st.slide = 0; } return; }
@@ -322,6 +348,28 @@ export function openBigScreen(host) {
     $('#bs-main').innerHTML = `<div class="bs-wheel" id="bs-wheel"></div><nav class="bs-az" id="bs-az" aria-label="Jump to letter">${AZ.map((l) => `<button type="button" tabindex="-1" data-l="${l}" class="${st.az.has(l) ? 'has' : ''}">${l}</button>`).join('')}</nav><div class="bs-pos" id="bs-pos"></div>`;
     st.els = new Map(); placeWheel();
   };
+  // ── PC games: a grid of covers, with a tab for each source along the top ──
+  const drawPcGrid = () => {
+    useTheme(null); st.screen = 'pcgrid'; $('#bs-crumb').textContent = st.src.name; paintHints();
+    const tabs = pcTabs(st.pcAll);
+    if (!tabs.some((t) => t.id === st.pcTab)) st.pcTab = 'all';
+    st.games = pcFilter(st.pcAll, st.pcTab);
+    st.gi = Math.max(0, Math.min(st.games.length - 1, st.gi));
+    $('#bs-main').className = 'bs-main';
+    $('#bs-main').innerHTML = `<div class="bs-pcg"><div class="bs-pctabs"><i>LB</i>${tabs.map((t) => `<button type="button" tabindex="-1" class="bs-pctab${t.id === st.pcTab ? ' on' : ''}" data-tab="${t.id}">${t.name} <small>${t.n.toLocaleString()}</small></button>`).join('')}<i>RB</i></div>
+      <div class="bs-pcscroll">${st.games.length ? `<div class="bs-pcgrid">${st.games.map((g, i) => `<button type="button" tabindex="-1" class="bs-pct" data-pc="${i}"><span class="bs-pcart"><span class="bs-pcname">${esc(g.title)}</span>${g.cover_url ? `<img loading="lazy" src="${esc(thumb(g.cover_url))}" data-fb="${esc(g.cover_fallback_url)}" alt="" draggable="false" />` : ''}<span class="bs-pcsrc s-${esc(g.source)}">${esc(g.source_name)}</span>${g.favorite ? '<span class="bs-pcfav" aria-label="Favourite">★</span>' : ''}</span><span class="bs-pctitle">${esc(g.title)}</span></button>`).join('')}</div>` : '<div class="bs-empty">No PC games are ready to play on this PC yet.</div>'}</div></div>`;
+    root.querySelectorAll('.bs-pcart img').forEach((img) => img.addEventListener('error', () => { if (img.dataset.fb) { img.src = img.dataset.fb; img.dataset.fb = ''; } else img.remove(); }));
+    paintPcSel();
+  };
+  const paintPcSel = () => {
+    root.querySelectorAll('.bs-pct').forEach((t) => t.classList.toggle('on', Number(t.dataset.pc) === st.gi));
+    root.querySelector('.bs-pct.on')?.scrollIntoView({ block: 'nearest' });
+    const g = st.games[st.gi]; setBackdrop(g?.cover_url || null, '#1b6aa5');
+  };
+  const pcColumns = () => { const grid = root.querySelector('.bs-pcgrid'); return grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 1; };
+  const pcTab = (id) => { st.pcTab = id; st.gi = 0; drawPcGrid(); };
+  const pcStepTab = (d) => { const tabs = pcTabs(st.pcAll), i = tabs.findIndex((t) => t.id === st.pcTab); pcTab(tabs[(i + d + tabs.length) % tabs.length].id); };
+
   const rowHtml = (g) => {
     const logo = wheelArt(g);
     return `<div class="bs-title">${g.favorite && st.src?.kind !== 'fav' ? '<span class="bs-favmark" aria-label="Favourite">★</span>' : ''}${esc(g.title)}${g.broken ? ' <em class="bs-flag">Issues</em>' : ''}</div><div class="bs-mid${logo ? ' has-logo' : ''}">${logo ? `<img class="bs-logo" src="${esc(logo)}" alt="" draggable="false" decoding="async" onerror="this.closest('.bs-mid').classList.remove('has-logo')" />` : ''}<div class="bs-cov${g.cover_url ? ' has-img' : ''}" style="--gc:${esc(HEX.test(g.platform_accent || '') ? g.platform_accent : '#5b6b88')}">${g.cover_url ? `<img src="${esc(g.cover_url)}" alt="" draggable="false" decoding="async" onerror="this.parentElement.classList.remove('has-img')" />` : ''}<span>${esc(g.title)}</span></div></div><div class="bs-year">${esc(st.src?.kind === 'platform' ? (g.release_year || '') : (g.platform_name || g.release_year || ''))}</div>`;
@@ -709,10 +757,10 @@ export function openBigScreen(host) {
   // ── playing ──
   const canBrowser = (g) => Boolean(g && g.playable && !g.missing);
   const canLocalPlay = (g) => Boolean(g && host.user()?.can_download !== false && launchable(g.platform));
-  const openBrowser = (g) => { if (g?.steam) return say('A Steam game starts in Steam on this PC: press Y.', true); if (!canBrowser(g)) return say('This game cannot be played in the browser.', true); pauseVideo(); host.api(`/roms/${g.id}`).then(host.openPlayer).catch((err) => say(err.message, true)); };
-  const playSteam = (g) => { if (!g.launch_url) return say('Switch the play button on for this game in the Digital Library first.', true); pauseVideo(); musicStop(); say('Starting in Steam…'); location.href = g.launch_url; };   // steam://rungameid/...: Steam on this PC takes it from here
+  const openBrowser = (g) => { if (g?.digital) return say('This game starts on this PC: press Y.', true); if (!canBrowser(g)) return say('This game cannot be played in the browser.', true); pauseVideo(); host.api(`/roms/${g.id}`).then(host.openPlayer).catch((err) => say(err.message, true)); };
+  const playPc = (g) => { if (!g.launch_url) return say('This game cannot be started from this PC.', true); pauseVideo(); musicStop(); say(g.store === 'steam' ? 'Starting in Steam…' : 'Starting the game…'); location.href = g.launch_url; };   // steam:// or gamesauce://pcplay: Steam or the launcher on this PC takes it from here
   const playLocal = async (g) => {
-    if (g.steam) return playSteam(g);
+    if (g.digital) return playPc(g);
     if (!canLocalPlay(g)) return say('No emulator is set up on this PC for this platform.', true);
     pauseVideo(); musicStop();
     try {
@@ -722,7 +770,7 @@ export function openBigScreen(host) {
     } catch (err) { say(err.message || 'Could not start the game', true); }
   };
   // a game with issues can often still be played: Play only says so, and starts it
-  const play = (g) => { if (!g) return; if (g.steam) return playSteam(g); if (g.broken) say('Emulation has issues with this game, so it may not run well. Starting it anyway…'); if (canLocalPlay(g)) return playLocal(g); if (canBrowser(g)) return openBrowser(g); say('This game cannot be started from this PC.', true); };
+  const play = (g) => { if (!g) return; if (g.digital) return playPc(g); if (g.broken) say('Emulation has issues with this game, so it may not run well. Starting it anyway…'); if (canLocalPlay(g)) return playLocal(g); if (canBrowser(g)) return openBrowser(g); say('This game cannot be started from this PC.', true); };
 
   // ── the questions on top: a yes/no, the keyboard, the collection chooser ──
   const overlay = (id, html) => { $('#' + id)?.remove(); const d = document.createElement('div'); d.className = 'bs-ov'; d.id = id; d.innerHTML = html; root.appendChild(d); return d; };
@@ -821,8 +869,8 @@ export function openBigScreen(host) {
     st.gi = Math.min(st.gi, st.games.length - 1); backToWheel();
   };
   const toggleFav = async (g) => {
-    if (g.steam) {   // a Steam game's favourite is its own mark in the Digital Library
-      try { await host.api(`/digital/games/steam/${encodeURIComponent(g.app_id)}/mark`, { method: 'PUT', body: JSON.stringify({ field: 'favourite', value: !g.favorite }) }); g.favorite = !g.favorite; st.dirty = true; paintMenu(); $('.bs-favstar')?.classList.toggle('on', Boolean(g.favorite)); say(g.favorite ? 'Added to your favourites.' : 'Removed from your favourites.'); } catch (err) { say(err.message, true); }
+    if (g.digital) {   // a PC game's favourite is its own mark in the Digital Library
+      try { await host.api(`/digital/games/${g.store}/${encodeURIComponent(g.app_id)}/mark`, { method: 'PUT', body: JSON.stringify({ field: 'favourite', value: !g.favorite }) }); g.favorite = !g.favorite; st.dirty = true; paintMenu(); $('.bs-favstar')?.classList.toggle('on', Boolean(g.favorite)); say(g.favorite ? 'Added to your favourites.' : 'Removed from your favourites.'); } catch (err) { say(err.message, true); }
       return;
     }
     try {
@@ -850,11 +898,12 @@ export function openBigScreen(host) {
   };
 
   // ── moving between screens ──
-  const backToWheel = () => { useTheme(srcSlug()); st.screen = 'games'; $('#bs-crumb').textContent = st.src?.name || 'Games'; paintHints(); if (wii()) { st.els = new Map(); st.wiFocus = null; $('#bs-main').innerHTML = wiShell(); placeWii(); return; } if (xmb()) { st.els = new Map(); $('#bs-main').innerHTML = xmbShell(); placeXmb(); return; } if (blades()) { $('#bs-main').innerHTML = bladesShell(); placeBlades(); return; } $('#bs-main').innerHTML = '<div class="bs-wheel" id="bs-wheel"></div><div class="bs-pos" id="bs-pos"></div>'; st.els = new Map(); placeWheel(); };
+  const backToWheel = () => { useTheme(srcSlug()); if (st.src?.kind === 'steam') return drawPcGrid(); st.screen = 'games'; $('#bs-crumb').textContent = st.src?.name || 'Games'; paintHints(); if (wii()) { st.els = new Map(); st.wiFocus = null; $('#bs-main').innerHTML = wiShell(); placeWii(); return; } if (xmb()) { st.els = new Map(); $('#bs-main').innerHTML = xmbShell(); placeXmb(); return; } if (blades()) { $('#bs-main').innerHTML = bladesShell(); placeBlades(); return; } $('#bs-main').innerHTML = '<div class="bs-wheel" id="bs-wheel"></div><div class="bs-pos" id="bs-pos"></div>'; st.els = new Map(); placeWheel(); };
   const close = () => {
     if (!root) return;
     document.removeEventListener('keydown', onKey); window.removeEventListener('blur', pauseVideo); window.removeEventListener('focus', resumeVideo); clearInterval(clock); clearInterval(scrollTimer); clearTimeout(heroTimer); clearTimeout(toastTimer); clearTimeout(st.vidT);
     root.remove(); root = null; document.body.classList.remove('bs-open'); musicStop();
+    leaveFullScreen();
     try { prevFocus?.focus?.(); } catch { /* the opener is gone */ }
   };
   off = close;
@@ -899,13 +948,19 @@ export function openBigScreen(host) {
       else if (a === 'select' && item()) {
         const x = item(), k = x.kind || 'platform';
         if (k === 'fav') enterSource({ kind: 'fav', name: 'Favourites' });
-        else if (k === 'steam') enterSource({ kind: 'steam', name: 'Steam' });
+        else if (k === 'steam') enterSource({ kind: 'steam', name: 'PC games' });
         else if (k === 'colls') { st.pis[1] = st.pi; st.level = 1; st.sub = 'colls'; st.pi = 0; drawPlatforms(); }
         else if (k === 'collection') enterSource({ kind: 'coll', id: x.id, name: x.name });
         else if (k === 'family') { st.pis[0] = st.pi; if (x.plats.length === 1) enterSource({ kind: 'platform', slug: x.plats[0].slug, name: x.plats[0].name, plat: x.plats[0] }); else { st.level = 1; st.sub = 'family'; st.fam = x.name; st.pi = 0; drawPlatforms(); } }
         else enterSource({ kind: 'platform', slug: x.slug, name: x.name, plat: x });
       }
       else if (a === 'back') { if (st.level === 1) { const wasColls = st.sub === 'colls', k = wasColls ? extraItems().findIndex((f) => f.kind === 'colls') : families().findIndex((f) => f.name === st.fam); st.level = 0; st.sub = null; st.fam = null; st.row = wasColls ? 1 : 0; st.pi = Math.max(0, k); drawPlatforms(); } else if (!host.kiosk) close(); }
+    } else if (s === 'pcgrid') {
+      if (a === 'up' || a === 'down' || a === 'left' || a === 'right') { if (st.games.length) { st.gi = pcMove(st.gi, a, pcColumns(), st.games.length); paintPcSel(); } }
+      else if (a === 'prev-family') pcStepTab(-1); else if (a === 'next-family') pcStepTab(1);
+      else if (a === 'select') { if (game()) drawGame(); }
+      else if (a === 'back') leaveGames();
+      else if (a === 'local') { if (game()) playLocal(game()); }
     } else if (s === 'games') {
       if (wii() && wiNav(a)) { /* handled by the grid */ }
       else if ((blades() || xmb()) && (a === 'left' || a === 'right')) { const m = bladeModel(); if (m.i0 >= 0) switchBlade(m.i0 + (a === 'left' ? -1 : 1)); }   // in the Blades look left and right change blade, as on the dashboard
@@ -940,6 +995,8 @@ export function openBigScreen(host) {
   root.addEventListener('click', (e) => {
     if (e.target.closest('#bs-snd')) { toggleSound(); return; }
     const t = e.target.closest('.bs-ptile'); if (t && st.screen === 'platforms') { const i = Number(t.dataset.i), r = Number(t.dataset.r || 0); if (st.level === 0 && r !== st.row) { switchRow(r); focusPlatform(i); return; } if (i === st.pi) act('select'); else focusPlatform(i); return; }
+    const tab = e.target.closest('.bs-pctab'); if (tab && st.screen === 'pcgrid') { pcTab(tab.dataset.tab); return; }
+    const pct = e.target.closest('.bs-pct'); if (pct && st.screen === 'pcgrid') { st.gi = Number(pct.dataset.pc); paintPcSel(); drawGame(); return; }
     const az = e.target.closest('#bs-az button[data-l]'); if (az && st.screen === 'games') { if (st.az?.has(az.dataset.l)) goGame(st.az.get(az.dataset.l)); return; }   // the A-Z rail: straight to that letter
     const wa = e.target.closest('.wi-arrow'); if (wa && st.screen === 'games' && wii()) { wiPage(Number(wa.dataset.d)); return; }
     if (e.target.closest('#wi-plat') && st.screen === 'games' && wii()) { const m = bladeModel(); if (m.sib.length > 1) switchBlade((m.i0 + 1) % m.sib.length); return; }
@@ -960,7 +1017,7 @@ export function openBigScreen(host) {
   if (want) { st.plat = want; const f = families().find((x) => x.name === (want.family || 'Others')); if (f && f.plats.length > 1) { st.level = 1; st.sub = 'family'; st.fam = f.name; st.pi = f.plats.indexOf(want); } else st.pi = Math.max(0, families().findIndex((x) => x.name === (want.family || 'Others'))); }
   drawPlatforms();
   const refreshTop = () => { if (root && st.screen === 'platforms' && st.level === 0) { const cur = item()?.name; st.pi = Math.max(0, railItems().findIndex((x) => x.name === cur)); drawPlatforms(); } };
-  host.api('/digital/games?stores=steam&installed=1').then((d) => { st.steamCount = Number(d.total || 0); refreshTop(); }).catch(() => {});
+  host.api(pcGamesPath()).then((d) => { st.steamCount = pcGamesOf(d).length; refreshTop(); }).catch(() => {});
   host.api('/roms?favorite=1&limit=1').then((d) => { st.favCount = Number(d.total || 0); refreshTop(); }).catch(() => {});
   host.api('/collections').then((d) => { st.colls = d.items || d || []; refreshTop(); }).catch(() => {});
   host.api('/prefs').then((p) => { const lp = parseLp(p); if (!lp && root && !noLauncher()) say('Showing every platform. Run Check my PC in the Carousel so only the ones this PC can start show here.'); if (lp && root) { st.lp = lp.platforms; st.plats = platList(); st.level = 0; st.row = 0; st.sub = null; st.fam = null; st.pi = 0; if (st.screen === 'platforms') drawPlatforms(); } }).catch(() => {});

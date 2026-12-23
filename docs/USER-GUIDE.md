@@ -189,7 +189,7 @@ A scan goes by each platform's **file extensions** under **Settings → System s
 | ScreenScraper | Developer ID + password (forum approval) plus your ScreenScraper username (not your email) and password | Retro systems, matches by file hash or name; also the first place a game video is looked for |
 | TheGamesDB | Free API key | Broad coverage, quick setup |
 | IGDB | Twitch Client ID and Secret | Modern systems |
-| SteamGridDB | Free API key | Cover art when nothing else has any |
+| SteamGridDB | Free API key | Cover art when nothing else has any (PC games are looked for by name alone) |
 | EmuMovies | Account login (supporting member) and API access from EmuMovies | Game videos, fetched when you press **Find video** in a game's details |
 
 Each card has **Save** and **Test connection**. Credentials are encrypted at rest; set
@@ -512,17 +512,31 @@ Details and covers are looked up in the background with the providers under **Se
 
 ### GOG and Epic games (from your Windows PC)
 
-**Tools → PC Games** brings the games your **GOG Galaxy** and **Epic Games** launchers know about into your Digital list, with play time where GOG records it. Only you see them. Nothing is signed in to and no password is asked for: the game-sauce launcher reads those launchers' files on your PC and sends the titles, the stores' own game numbers, play time, last played and which games are installed.
+**Tools → Game Configurator** brings the games your **GOG Galaxy** and **Epic Games** launchers know about into your Digital list, with play time where GOG records it. Only you see them. Nothing is signed in to and no password is asked for: the game-sauce launcher reads those launchers' files on your PC and sends the titles, the stores' own game numbers, play time, last played and which games are installed.
 
 1. On the Windows PC, install the game-sauce launcher ([how](LOCAL-LAUNCH.md#set-it-up-once-per-pc)), or use the desktop app, which has it built in. If you installed the launcher before this feature, download it again. Reading GOG Galaxy needs **Node.js 22.13 or newer**.
-2. In a browser on that PC, open game-sauce, go to **Tools → PC Games** and press **Set up this PC**, then **Save** on the page that opens.
+2. In a browser on that PC, open game-sauce, go to **Tools → Game Configurator** and press **Set up this PC**, then **Save** on the page that opens.
 3. Press **Get my PC games** and let the browser open the launcher.
 4. Choose what to add. You can untick a whole store, or single games under **Choose which new games**. Nothing is saved until you press **Add to my Digital library**.
 
 - **Press it again** whenever you buy something or want newer play times. It only adds games and updates play time: nothing is removed, and titles, covers, notes and platforms you have changed are kept.
 - **Xbox:** GOG Galaxy can also hold an Xbox list. It may include games you do not own, or miss some, so it is off unless you tick it. It does not say which console a game is for: a title that names one (such as *Xbox Series X|S* or *Windows*) is filed there, and the rest show as **XBOX ?**. Choose that chip and use **Change platform** (below) to file them.
 - **Play:** a game installed on that PC has a green controller mark at the top left of its tile, as playable games do in the Library, and a **▶** button on the tile and in its details, which starts it through GOG Galaxy or Epic. It shows only in the browser you pressed **Get my PC games** in, so each PC needs its own press. Press it again after installing or removing games. **Installed** above the list shows just those.
+- **Big Screen and the Carousel:** the games you can start on that PC are under **PC games** there, Steam ones with their Play button on included. Big Screen shows them as a grid of covers with a tab along the top for each source (All, Favourites, Steam, GOG, Epic Games, Added); **LB** and **RB** change tab, **A** opens a game and **Y** plays it.
 - The EA app and Ubisoft Connect are not read.
+
+If a GOG, Epic or added game opens behind the browser, the launcher brings it forward: it watches the game's folder for up to two minutes, and leaves you alone if you have switched to something else. It notes what it did in `.gamesauce\launcher.log` in your user folder. Steam games are started by Steam itself and are not watched.
+
+#### Games from no store
+
+A game you installed some other way (a disc, a download from its maker, another launcher) is added by hand, once on each PC it is on.
+
+1. Press **Set up this PC**. Under **Your PC games** press **+ Add a game**, then **Browse…**, and choose the game's program or its shortcut. Check the name, then **Save**.
+2. Press **Get my PC games** and add them. They are listed under **PC**, with a **▶** button in the browser on that PC.
+
+Only the name is sent to the server. The program's location stays in the launcher's settings on your PC, and Play can start only what is listed there. Use the same name on two PCs and it is one game in game-sauce. Renaming it in the launcher adds it again under the new name. Arguments are passed only to a program (`.exe`), not to a shortcut.
+
+A game no metadata source knows under PC, such as a recompiled console game, can still get a cover: save a **SteamGridDB** key under the metadata providers, then press **Fetch missing covers** on the Digital page. The first picture found for the name is used; upload your own if it is wrong.
 
 ### Changing the platform of many games
 
