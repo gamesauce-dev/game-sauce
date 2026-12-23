@@ -6,6 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
+- **Big Screen opens in full screen** (not on Linux), and leaves it when you close it.
 - **PC games in Big Screen and the Carousel:** every PC game that can be started on this PC (Steam, GOG, Epic and your own) is there, where only Steam was before. Big Screen shows them as a grid of covers with a tab for each source.
 - **Covers for PC games no other source knows** (a recompiled console game, say) are looked for on SteamGridDB by name, when a key is saved. Use Fetch missing covers for games already added.
 - **A controller no longer drives game-sauce while another window is in front.**

@@ -188,6 +188,13 @@ export function openBigScreen(host) {
     <div class="bs-toast" id="bs-toast" role="status" aria-live="polite"></div>`;
   document.body.appendChild(root);
   document.body.classList.add('bs-open');
+  // Full screen, asked for while the click that opened this still counts (before anything is awaited). Refusal is fine: it fills the window
+  // anyway, as when it opens by itself at start-up. Not on Linux, where the web view can stop the whole app when a page goes full screen.
+  let wentFull = false;
+  if (!(/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) && document.fullscreenEnabled && !document.fullscreenElement) {
+    wentFull = true;
+    try { document.documentElement.requestFullscreen().catch(() => { wentFull = false; }); } catch { wentFull = false; }
+  }
   const $ = (s) => root.querySelector(s);
   const prevFocus = document.activeElement;
 
@@ -901,6 +908,7 @@ export function openBigScreen(host) {
     if (!root) return;
     document.removeEventListener('keydown', onKey); window.removeEventListener('blur', pauseVideo); window.removeEventListener('focus', resumeVideo); clearInterval(clock); clearInterval(scrollTimer); clearTimeout(heroTimer); clearTimeout(toastTimer); clearTimeout(st.vidT);
     root.remove(); root = null; document.body.classList.remove('bs-open'); musicStop();
+    if (wentFull && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});   // a window that was full screen already stays so
     try { prevFocus?.focus?.(); } catch { /* the opener is gone */ }
   };
   off = close;

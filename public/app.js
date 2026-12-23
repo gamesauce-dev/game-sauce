@@ -1252,7 +1252,7 @@ function closePlayer() {
   const host = $('#player-game');
   if (host) host.innerHTML = '';
   $('#player-scrim')?.classList.add('hidden');
-  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  if (document.fullscreenElement && document.fullscreenElement === $('#player-scrim')) document.exitFullscreen?.().catch(() => {});   // only the player's own full screen: Big Screen underneath keeps its
   // The game just played moves to the front of "Continue playing".
   if (state.view === 'home') renderPlayedRow?.();
 }
