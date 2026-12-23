@@ -12,6 +12,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Fixed
 
+- In the Modern look, the top bar icons no longer overlap in a half-screen window: a page's tools move to their own line when they do not fit.
 - The launcher's setup page takes a shortcut's Target line pasted whole, such as `"C:\Games\Game\game.exe" -windowed`, and splits it into the program and its arguments, instead of refusing it.
 - On Windows, one of your own games that needs administrator rights and has arguments now starts, with Windows asking for permission, instead of failing with `EACCES`.
 - The ring round a picked platform logo now hugs the logo in both themes, instead of leaving an uneven border round a logo with a white background.

@@ -449,8 +449,18 @@ function toolClick(e) {
   return true;
 }
 
+/** Drop the page's tools onto their own line when they do not fit between the icons and the switches: how much room they need depends on the
+ *  page, the account and the window, so it is measured rather than guessed from the window's width. */
+function fitBar() {
+  const host = $('#mb-library-tools'); if (!host) return;
+  document.body.classList.remove('mb-stack');
+  if (host.scrollWidth > host.clientWidth + 1) document.body.classList.add('mb-stack');
+}
+addEventListener('resize', fitBar);
+
 /** Make the icons reflect the real filters, and the fetch button show a spinner while a metadata run is going. */
 function syncTools() {
+  fitBar();
   { const v = $('#mb-library-tools')?.dataset.view; if (LISTS.includes(v)) { syncListTools(v); return; } }
   { const r = $('#tl-reset'); if (r) { const act = Boolean(ctx.filtersActive?.() || chipFamily); /* an open family row (the platform pills) counts too, even with nothing picked in it */ r.classList.toggle('is-dim', !act); r.disabled = !act; } }
   const on = (sel) => Boolean(q(sel)?.classList.contains('is-active'));

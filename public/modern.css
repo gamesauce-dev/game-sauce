@@ -113,6 +113,11 @@ body.ui-modern .mh-strips .strip { margin: 0; }
   body.ui-modern .mh-ticker { margin: 0; max-width: none; flex: 1 1 100%; }
   body.ui-modern .tl-search { max-width: none; }
 }
+/* The same at any width when a page's tools do not fit beside the icons (modern.js measures them and sets mb-stack). */
+body.ui-modern.mb-stack .modern-bar { flex-wrap: wrap; row-gap: 0.4rem; }
+body.ui-modern.mb-stack .mb-slot { order: 6; flex: 1 1 100%; }
+body.ui-modern.mb-stack .tl-search { max-width: none; }
+body.ui-modern:is(.mb-stack) .mb-library-tools { flex-wrap: wrap; }
 @media (max-width: 720px) {
   body.ui-modern .modern-bar { flex-wrap: wrap; gap: 0.4rem; padding: 0.4rem 0.6rem; }
   body.ui-modern .mb-nav { order: 5; width: 100%; margin: 0; overflow-x: auto; }
