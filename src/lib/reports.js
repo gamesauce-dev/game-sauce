@@ -10,6 +10,7 @@ const yearOf = (v) => { const y = Number(/\b(19[5-9]\d|20\d\d)\b/.exec(String(v 
 const splitGenres = (s) => clean(s).split(/[,;|]/).map(clean).filter(Boolean).slice(0, 4);
 const has = (v) => clean(v).length > 0;
 
+const PC_STORES = new Set(['gog', 'epic', 'ea', 'ubisoft']);
 const normName = (n) => clean(n).toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 /** Every game of every library as one list of { kind, title, platform, pkey, slug, gen, genres, year, cover, desc }.
@@ -34,6 +35,13 @@ function gather() {
     let d = {}; try { d = JSON.parse(r.json || '{}') || {}; } catch { d = {}; }
     const rest = { genres: (Array.isArray(d.genres) ? d.genres : []).map(clean).filter(Boolean).slice(0, 4), year: yearOf(d.release) };
     if (r.store === 'steam') { add('digital', r.name, null, 'Steam (PC)', null, { ...rest, cover: true, desc: true }); continue; }
+    // Each PC store has a bar of its own, as Steam does; "PC" is the shelf, the ROM library and games added by hand. An Xbox game whose console is
+    // not known yet stays apart too, rather than counting as one of the consoles.
+    if (PC_STORES.has(r.store) || r.platform === 'xboxany') {
+      const label = platformLabel(r.store, r.platform);
+      add('digital', r.name, null, PC_STORES.has(r.store) ? `${label} (PC)` : label, null, { ...rest, cover: has(r.cover_path), desc: has(d.description) });
+      continue;
+    }
     const cp = CONSOLE_PLATFORMS[r.platform], slug = cp && cp.store === r.store ? cp.meta?.[0] : (r.store === 'xbox' ? 'xbox' : null);
     add('digital', r.name, slug, (slug && nameOf.get(slug)) || platformLabel(r.store, r.platform), genOf.get(slug), { ...rest, cover: has(r.cover_path), desc: has(d.description) });
   }

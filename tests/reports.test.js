@@ -100,6 +100,17 @@ test('One console is one platform whichever library it is in, and Digital takes 
   assert.deepEqual(g.platforms.find((p) => p.name === 'XBOX 360').kinds, ['digital', 'roms']);
 });
 
+test('Each PC store has its own bar; a game added by hand is PC, and an Xbox of unknown console is not counted as a Series X', async () => {
+  const uid = db.prepare("SELECT id FROM users WHERE username = 'sam'").get().id;
+  const add = db.prepare('INSERT INTO digital_games (user_id, store, app_id, name, platform) VALUES (?, ?, ?, ?, ?)');
+  const games = [['gog', 'gog'], ['epic', 'epic'], ['ea', 'ea'], ['ubisoft', 'ubisoft'], ['pc', 'pc'], ['xbox', 'xboxany']];
+  for (const [store, platform] of games) add.run(uid, store, `bar-${platform}`, `Bar ${platform}`, platform);
+  try {
+    const counts = Object.fromEntries((await call('/api/admin/reports')).body.platforms.map((p) => [p.label, p.count]));
+    for (const label of ['GOG (PC)', 'Epic Games (PC)', 'EA (PC)', 'Ubisoft (PC)', 'PC', 'Xbox (console unknown)']) assert.equal(counts[label], 1, label);
+  } finally { db.prepare("DELETE FROM digital_games WHERE app_id LIKE 'bar-%'").run(); }
+});
+
 test('Check a title says what the report knows about a game, and is for the admin only', async () => {
   assert.equal((await call('/api/admin/reports/find?q=far', userTok)).status, 403);
   const { items } = (await call('/api/admin/reports/find?q=far%20cry')).body;
