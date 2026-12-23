@@ -4,6 +4,12 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+
+- The launcher's setup page takes a shortcut's Target line pasted whole, such as `"C:\Games\Game\game.exe" -windowed`, and splits it into the program and its arguments, instead of refusing it.
+
 ## [0.34.0] - 2026-12-23
 
 ### Added

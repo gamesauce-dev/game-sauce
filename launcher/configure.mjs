@@ -104,21 +104,33 @@ export function cleanSettings(body) {
   return { servers, emulators, cacheDir, cacheLimitGb, myGames };
 }
 
+/** A Windows shortcut's Target line pasted whole ("C:\\Games\\a.exe" -windowed) as the program and its arguments. Quotes around a path alone come off. */
+function splitTarget(line) {
+  const quoted = /^"([^"]+)"(?:\s+(.*))?$/.exec(line);
+  const bare = !quoted && !fs.existsSync(line) && /^(.+?\.(?:exe|bat|cmd))\s+(.+)$/i.exec(line);
+  const [, command, rest = ''] = quoted || bare || [null, line];
+  return { command: command.trim(), args: (rest.match(/(?:"[^"]*"|[^\s"])+/g) || []).map((a) => a.replace(/"/g, '')) };
+}
+
 /** Games from no store, as the page sends them ([{ name, command, args }]). */
 function cleanMyGames(list) {
   const games = [], seen = new Set();
   for (const g of Array.isArray(list) ? list : []) {
-    const name = String(g?.name || '').trim(), command = String(g?.command || '').trim();
-    if (!name && !command) continue;
+    const name = String(g?.name || '').trim(), line = String(g?.command || '').trim();
+    if (!name && !line) continue;
+    const { command, args: pasted } = splitTarget(line);
     if (!name || name.length > 200) throw new Error('Write a name for each of your PC games.');
     if (!command) throw new Error(`Choose the program or shortcut for ${name}.`);
     if (command.length > 500 || !(path.isAbsolute(command) || /^[A-Za-z]:[\\/]/.test(command))) throw new Error(`Write the full path of the program for ${name}, or choose it with Browse.`);
     if (seen.has(name.toLowerCase())) throw new Error(`${name} appears twice in your PC games: keep one line for it.`);
     seen.add(name.toLowerCase());
     const game = { name, command };
-    if (Array.isArray(g.args) && g.args.length) {
-      if (g.args.length > 40 || g.args.some((a) => typeof a !== 'string' || a.length > 500)) throw new Error(`The arguments for ${name} are too long.`);
-      game.args = g.args;
+    const own = Array.isArray(g.args) ? g.args : [];
+    // The same arguments typed in their own box as well are not given twice.
+    const args = JSON.stringify(own) === JSON.stringify(pasted) ? own : [...pasted, ...own];
+    if (args.length) {
+      if (args.length > 40 || args.some((a) => typeof a !== 'string' || a.length > 500)) throw new Error(`The arguments for ${name} are too long.`);
+      game.args = args;
     }
     games.push(game);
   }
@@ -130,8 +142,9 @@ function cleanMyGames(list) {
 function cleanGames(list, slug) {
   const games = {}, seen = new Set();
   for (const g of Array.isArray(list) ? list : []) {
-    const name = String(g?.name || '').trim(), command = String(g?.command || '').trim();
-    if (!name && !command) continue;
+    const name = String(g?.name || '').trim(), line = String(g?.command || '').trim();
+    if (!name && !line) continue;
+    const { command, args: pasted } = splitTarget(line);
     if (!name || name.length > 200) throw new Error(`Write the game's title for each game exception on ${slug}.`);
     if (!command) throw new Error(`Choose the emulator program for ${name}.`);
     if (seen.has(name.toLowerCase())) throw new Error(`${name} appears twice on ${slug}: keep one line for it.`);

@@ -731,6 +731,15 @@ test('one game can have its own emulator: matched by title or file name, saved b
   assert.throws(() => cleanSettings({ emulators: [{ slug: 'wiiu', command: 'c', games: [{ name: 'A', command: 'x' }, { name: 'a', command: 'y' }] }] }), /twice/);
 });
 
+test('setup page: a shortcut\'s Target line pasted whole is split into program and arguments', async () => {
+  const { cleanSettings } = await import('../launcher/configure.mjs');
+  const one = (command, args) => cleanSettings({ emulators: [], myGames: [{ name: 'G', command, args }] }).myGames[0];
+  assert.deepEqual(one('"C:\\My Games\\a.exe" -windowed -dir "D:\\x y"'), { name: 'G', command: 'C:\\My Games\\a.exe', args: ['-windowed', '-dir', 'D:\\x y'] });
+  assert.deepEqual(one('"C:\\My Games\\a.exe"'), { name: 'G', command: 'C:\\My Games\\a.exe' });
+  assert.deepEqual(one('C:\\My Games\\a.exe -windowed', ['-windowed']), { name: 'G', command: 'C:\\My Games\\a.exe', args: ['-windowed'] });
+  assert.deepEqual(one('"C:\\a.exe" -one', ['-two']).args, ['-one', '-two']);
+});
+
 test('setup page: your PC games are saved, checked and read back, and an older page leaves them alone', async () => {
   const { s, file, get, post } = await cfgUrl();
   try {
