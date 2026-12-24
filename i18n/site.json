@@ -3265,5 +3265,41 @@
   "de": "Notiere die DLCs, die du zu jedem digitalen Spiel besitzt, mit Preis, Datum und Kaufquelle.",
   "ja": "デジタルゲームごとに所有している DLC を、価格、日付、購入先とともに記録。",
   "it": "Annota i DLC che possiedi per ogni gioco digitale, con prezzo, data e dove li hai acquistati."
+ },
+ "The Physical Library in the light theme: boxed game covers with tabs for Microsoft, Nintendo and PlayStation": {
+   "fr": "La ludothèque physique en thème clair : des jaquettes de jeux en boîte avec des onglets pour Microsoft, Nintendo et PlayStation",
+   "zh": "浅色主题下的实体游戏库：盒装游戏封面，带有 Microsoft、Nintendo 和 PlayStation 标签",
+   "es": "La biblioteca física en el tema claro: carátulas de juegos en caja con pestañas para Microsoft, Nintendo y PlayStation",
+   "pt": "A biblioteca física no tema claro: capas de jogos em caixa com separadores para Microsoft, Nintendo e PlayStation",
+   "de": "Die physische Bibliothek im hellen Design: Cover von Spielen in Hüllen mit Reitern für Microsoft, Nintendo und PlayStation",
+   "ja": "ライトテーマの実物ライブラリ：パッケージ版ゲームのカバーと、Microsoft・Nintendo・PlayStation のタブ",
+   "it": "La libreria fisica nel tema chiaro: copertine di giochi in scatola con schede per Microsoft, Nintendo e PlayStation"
+ },
+ "The Physical Library in the light theme": {
+   "fr": "La ludothèque physique en thème clair",
+   "zh": "浅色主题下的实体游戏库",
+   "es": "La biblioteca física en el tema claro",
+   "pt": "A biblioteca física no tema claro",
+   "de": "Die physische Bibliothek im hellen Design",
+   "ja": "ライトテーマの実物ライブラリ",
+   "it": "La libreria fisica nel tema chiaro"
+ },
+ "The ROM Library with the condensed grid: rows of twelve small covers under tabs for each platform family": {
+   "fr": "La ludothèque de ROM en grille condensée : des rangées de douze petites jaquettes sous des onglets pour chaque famille de plateformes",
+   "zh": "紧凑网格下的 ROM 库：每行十二个小封面，上方是各平台系列的标签",
+   "es": "La biblioteca de ROM con la cuadrícula compacta: filas de doce carátulas pequeñas bajo pestañas de cada familia de plataformas",
+   "pt": "A biblioteca de ROM com a grelha compacta: filas de doze capas pequenas sob separadores de cada família de plataformas",
+   "de": "Die ROM-Bibliothek mit kompaktem Raster: Reihen mit zwölf kleinen Covern unter Reitern für jede Plattformfamilie",
+   "ja": "コンパクト表示の ROM ライブラリ：機種シリーズごとのタブの下に、小さなカバーが1列に12本",
+   "it": "La libreria ROM con la griglia compatta: file di dodici piccole copertine sotto le schede di ogni famiglia di piattaforme"
+ },
+ "The condensed grid: more games on the screen": {
+   "fr": "La grille condensée : plus de jeux à l’écran",
+   "zh": "紧凑网格：屏幕上显示更多游戏",
+   "es": "La cuadrícula compacta: más juegos en pantalla",
+   "pt": "A grelha compacta: mais jogos no ecrã",
+   "de": "Das kompakte Raster: mehr Spiele auf dem Bildschirm",
+   "ja": "コンパクト表示：1画面により多くのゲーム",
+   "it": "La griglia compatta: più giochi sullo schermo"
  }
 }

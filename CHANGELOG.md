@@ -13,6 +13,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Changed
 
+- In Reports & stats, the chart cards say **show all** instead of "tap to show all", so their headings stay on one line and level.
 - In Reports & stats, GOG, Epic Games, EA and Ubisoft games each have their own bar, as Steam does, instead of being counted together as PC. Xbox games whose console is not known are shown as such, not as Xbox Series X|S.
 
 ## [Unreleased]

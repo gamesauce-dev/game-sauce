@@ -5,6 +5,8 @@
 .rp-card > header { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.55rem 0.9rem; background: var(--bg-2); border-bottom: 1px solid var(--line); }
 .rp-card > header b { font-size: 1rem; font-weight: 600; }
 .rp-card > header small { font-size: 0.8rem; color: var(--muted); }
+/* A heading that needs two lines (some languages) does not push its card's rows below the neighbours'. */
+.rp-card:not(.rp-wide) > header { min-height: 3.6rem; line-height: 1.25; }
 .rp-more { background: none; border: 0; padding: 0.15rem 0.3rem; cursor: pointer; font: inherit; font-size: 0.8rem; color: var(--muted); }
 .rp-more:hover { color: var(--text); }
 .rp-body { padding: 0.7rem 0.8rem 0.8rem; }

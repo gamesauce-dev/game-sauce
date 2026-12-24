@@ -20,7 +20,7 @@ function draw() {
   const tile = (k, v) => `<div class="rp-tile"><b>${num(v)}</b><span>${esc(t(k))}</span></div>`;
   const hist = (data.history || []).map((h) => ({ label: `${h.day.slice(8, 10)}-${h.day.slice(5, 7)}`, count: h.all || 0 })).slice(-30);
   const years = (data.years || []).map((y) => ({ label: y.label, count: y.count })).sort((a, b) => Number(a.label) - Number(b.label)).slice(-40);
-  const card = (id, title, kind) => rankedCard({ id, title: t(title), rows: rows(kind), all: open.has(id), more: t('tap to show all'), less: t('show top 5'), empty: t('Nothing to show yet.') });
+  const card = (id, title, kind) => rankedCard({ id, title: t(title), rows: rows(kind), all: open.has(id), more: t('show all'), less: t('show top 5'), empty: t('Nothing to show yet.') });
   root.innerHTML = `
     <div class="rp-tiles">${tile('Games in all lists', T.all)}${tile('Platforms (ROM, Physical and Digital)', T.platforms)}${tile('With a cover', T.with_cover)}${tile('Complete (cover and description)', T.complete)}</div>
     <div class="rp-grid">
