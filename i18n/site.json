@@ -3301,5 +3301,32 @@
    "de": "Das kompakte Raster: mehr Spiele auf dem Bildschirm",
    "ja": "コンパクト表示：1画面により多くのゲーム",
    "it": "La griglia compatta: più giochi sullo schermo"
+ },
+ "Find your own PC games in the launcher with a search box, and see each one&#x27;s page and place in game-sauce.": {
+   "fr": "Retrouvez vos jeux PC dans le lanceur avec un champ de recherche, et voyez la page et la place de chacun dans game-sauce.",
+   "zh": "在启动器中用搜索框查找你自己的 PC 游戏，并在 game-sauce 中查看每款游戏所在的页码和位置。",
+   "es": "Encuentra tus juegos de PC en el launcher con un cuadro de búsqueda, y mira en game-sauce la página y el puesto de cada uno.",
+   "pt": "Encontre os seus jogos de PC no launcher com uma caixa de pesquisa e veja no game-sauce a página e a posição de cada um.",
+   "de": "Finde deine PC-Spiele im Launcher mit einem Suchfeld und sieh in game-sauce Seite und Platz jedes Spiels.",
+   "ja": "ランチャーの検索欄で自分の PC ゲームを探せます。各ゲームのページと順番は game-sauce にも表示されます。",
+   "it": "Trova i tuoi giochi PC nel launcher con una casella di ricerca e guarda in game-sauce la pagina e il posto di ognuno."
+ },
+ "Windows, Mac and Linux chips under PC in the Digital Library.": {
+   "fr": "Des filtres Windows, Mac et Linux sous PC dans la ludothèque numérique.",
+   "zh": "数字游戏库的 PC 下新增 Windows、Mac 和 Linux 标签。",
+   "es": "Filtros de Windows, Mac y Linux bajo PC en la biblioteca digital.",
+   "pt": "Filtros Windows, Mac e Linux em PC na biblioteca digital.",
+   "de": "Windows-, Mac- und Linux-Filter unter PC in der digitalen Bibliothek.",
+   "ja": "デジタルライブラリの PC に Windows・Mac・Linux のチップを追加。",
+   "it": "Filtri Windows, Mac e Linux sotto PC nella libreria digitale."
+ },
+ "Reports give GOG, Epic Games, EA and Ubisoft their own bars.": {
+   "fr": "Les rapports donnent à GOG, Epic Games, EA et Ubisoft leur propre barre.",
+   "zh": "报告中 GOG、Epic Games、EA 和 Ubisoft 各有自己的条形。",
+   "es": "Los informes dan a GOG, Epic Games, EA y Ubisoft su propia barra.",
+   "pt": "Os relatórios dão a GOG, Epic Games, EA e Ubisoft a sua própria barra.",
+   "de": "Berichte geben GOG, Epic Games, EA und Ubisoft jeweils einen eigenen Balken.",
+   "ja": "レポートで GOG、Epic Games、EA、Ubisoft がそれぞれ別のバーになりました。",
+   "it": "I report danno a GOG, Epic Games, EA e Ubisoft la propria barra."
  }
 }

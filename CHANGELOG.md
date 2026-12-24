@@ -4,6 +4,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-24
+
 ### Added
 
 - **Launcher setup:** a search box over **Your PC games**, and a number beside each game giving its page and place (**15.7** is the seventh game on page 15). **Get my PC games** sends the number, and the game shows it in Digital as **Launcher position**. Download the launcher again for both.
@@ -15,8 +17,6 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 - In Reports & stats, the chart cards say **show all** instead of "tap to show all", so their headings stay on one line and level.
 - In Reports & stats, GOG, Epic Games, EA and Ubisoft games each have their own bar, as Steam does, instead of being counted together as PC. Xbox games whose console is not known are shown as such, not as Xbox Series X|S.
-
-## [Unreleased]
 
 ### Fixed
 
