@@ -534,6 +534,8 @@ A game you installed some other way (a disc, a download from its maker, another 
 1. Press **Set up this PC**. Under **Your PC games** press **+ Add a game**, then **Browse…**, and choose the game's program or its shortcut. Check the name, then **Save**.
 2. Press **Get my PC games** and add them. They are listed under **PC**, with a **▶** button in the browser on that PC.
 
+**Finding a game again in the launcher:** the setup page has a search box over **Your PC games**, and numbers each game by page and place: **15.7** is the seventh game on page 15. A game's details in Digital show the same number as **Launcher position**, in the browser you pressed **Get my PC games** in. Removing a game moves those after it up, so after a change press **Save**, then **Get my PC games** again. A game you removed from the launcher stays in Digital, with no number, until you remove it there.
+
 Only the name is sent to the server. The program's location stays in the launcher's settings on your PC, and Play can start only what is listed there. Use the same name on two PCs and it is one game in game-sauce. Renaming it in the launcher adds it again under the new name. Arguments are passed only to a program (`.exe`), not to a shortcut.
 
 A game no metadata source knows under PC, such as a recompiled console game, can still get a cover: save a **SteamGridDB** key under the metadata providers, then press **Fetch missing covers** on the Digital page. The first picture found for the name is used; upload your own if it is wrong.

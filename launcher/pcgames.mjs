@@ -163,13 +163,14 @@ export function startCommand(source, id, { query = regQuery, ...options } = {}) 
 export const ownId = (name) => 'own_' + crypto.createHash('sha1').update(String(name).normalize('NFC').trim().toLowerCase()).digest('hex').slice(0, 16);
 
 const ownList = (cfg) => (Array.isArray(cfg?.myGames) ? cfg.myGames : [])
-  .filter((g) => g && typeof g.name === 'string' && g.name.trim() && typeof g.command === 'string' && g.command.trim())
-  .map((g) => ({ id: ownId(g.name), name: g.name.trim(), command: g.command.trim(), args: Array.isArray(g.args) ? g.args.filter((a) => typeof a === 'string') : [] }));
+  .map((g, i) => ({ g, position: i + 1 }))   // its place in the setup window's list, counted before anything is left out
+  .filter(({ g }) => g && typeof g.name === 'string' && g.name.trim() && typeof g.command === 'string' && g.command.trim())
+  .map(({ g, position }) => ({ id: ownId(g.name), name: g.name.trim(), command: g.command.trim(), args: Array.isArray(g.args) ? g.args.filter((a) => typeof a === 'string') : [], position }));
 
 /** { games, installed } for the games added by hand: all are listed, and those whose program is still there count as installed. */
 export function readOwn(cfg, { exists = (p) => fs.existsSync(p) } = {}) {
   const list = ownList(cfg);
-  return { games: list.map((g) => ({ source: 'own', id: g.id, name: g.name })), installed: list.filter((g) => exists(g.command)).map((g) => ({ source: 'own', id: g.id })) };
+  return { games: list.map((g) => ({ source: 'own', id: g.id, name: g.name, position: g.position })), installed: list.filter((g) => exists(g.command)).map((g) => ({ source: 'own', id: g.id })) };
 }
 
 /** How to start one of your own games: only ever what this PC's own settings say. Null when it is not listed; throws when its program is gone. */

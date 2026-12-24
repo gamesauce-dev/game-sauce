@@ -85,6 +85,24 @@ export function saveInstalled(userId, pc, games, installed, read) {
   return list.length;
 }
 
+/**
+ * Remember where each of your own games sits in one PC's launcher list, so it can be found there again. Replaced whole each time, because
+ * removing one game moves all those after it: a game no longer in the list is left with no number.
+ */
+export function savePositions(userId, pc, games, read) {
+  if (!pc || !(Array.isArray(read) && read.includes('own'))) return;
+  const list = (Array.isArray(games) ? games.slice(0, MAX_GAMES) : []).filter((g) => g?.source === 'own' && /^[\w.-]{1,120}$/.test(String(g.id)) && whole(g.position, MAX_GAMES));
+  const now = Date.now();
+  db.transaction(() => {
+    db.prepare('DELETE FROM digital_positions WHERE user_id = ? AND pc = ?').run(userId, pc);
+    const put = db.prepare('INSERT OR IGNORE INTO digital_positions (user_id, pc, source_id, position, updated) VALUES (?, ?, ?, ?, ?)');
+    for (const g of list) put.run(userId, pc, String(g.id), whole(g.position, MAX_GAMES), now);
+    for (const old of db.prepare('SELECT pc FROM digital_positions WHERE user_id = ? GROUP BY pc ORDER BY MAX(updated) DESC LIMIT -1 OFFSET ?').all(userId, MAX_PCS)) {
+      db.prepare('DELETE FROM digital_positions WHERE user_id = ? AND pc = ?').run(userId, old.pc);
+    }
+  })();
+}
+
 /** POST /api/launcher/library: public (the one-time token is the credential): { token, games: [{ source, id, name, minutes?, last_played? }], problems: [] }. */
 export function libraryUploadHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -96,6 +114,7 @@ export function libraryUploadHandler(req, res) {
   const games = readGames(req.body?.games);
   const problems = (Array.isArray(req.body?.problems) ? req.body.problems : []).slice(0, 10).map((p) => String(p).slice(0, 200));
   const installed = saveInstalled(link.userId, link.pc, games, req.body?.installed, req.body?.installed_read);
+  savePositions(link.userId, link.pc, req.body?.games, req.body?.installed_read);
   held.delete(link.userId);
   prune(held, MAX_HELD);
   held.set(link.userId, { games, problems, installed, os: knownOs(req.body?.os), at: new Date().toISOString(), expires: Date.now() + HELD_MS });

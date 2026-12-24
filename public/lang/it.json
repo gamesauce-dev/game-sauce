@@ -3504,5 +3504,6 @@
  "Installed on this PC: {count}. Their Play buttons are on already.": "Installati su questo PC: {count}. I loro pulsanti Gioca sono già attivi.",
  "Starting the game…": "Avvio del gioco…",
  "Show installed games ({count})": "Mostra i giochi installati ({count})",
- "Show installed games": "Mostra i giochi installati"
+ "Show installed games": "Mostra i giochi installati",
+ "Launcher position": "Posizione nel launcher"
 }

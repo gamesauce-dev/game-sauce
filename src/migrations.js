@@ -939,3 +939,14 @@ db.exec(`CREATE TABLE IF NOT EXISTS game_music (
   PRIMARY KEY (platform, title_key)
 )`);
 db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '83') ON CONFLICT(key) DO UPDATE SET value = '83'").run();
+
+/* ── v84: where each of your own PC games sits in the launcher's list on one PC (src/lib/pcgames.js), shown on the game in Digital. ── */
+db.exec(`CREATE TABLE IF NOT EXISTS digital_positions (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  pc TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  updated INTEGER NOT NULL,
+  PRIMARY KEY (user_id, pc, source_id)
+)`);
+db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '84') ON CONFLICT(key) DO UPDATE SET value = '84'").run();

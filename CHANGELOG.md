@@ -6,6 +6,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
+- **Launcher setup:** a search box over **Your PC games**, and a number beside each game giving its page and place (**15.7** is the seventh game on page 15). **Get my PC games** sends the number, and the game shows it in Digital as **Launcher position**. Download the launcher again for both.
+- **Launcher setup:** a section you open or close stays that way the next time.
 - Digital Library: clicking **PC** now opens **Windows**, **Mac** and **Linux** chips, from the operating system recorded on your PC games. Each appears once a game has it, and a game for two systems shows under both.
 - **Get my PC games** records the Operating System: your own games take that of the PC that sent them, and Xbox games filed under PC are Windows. It only fills blanks. Download the launcher again for your own games to be marked.
 

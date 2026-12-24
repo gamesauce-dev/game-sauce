@@ -3493,5 +3493,6 @@
  "Installed on this PC: {count}. Their Play buttons are on already.": "この PC にインストール済み：{count} 本。プレイボタンはすでに有効です。",
  "Starting the game…": "ゲームを起動しています…",
  "Show installed games ({count})": "インストール済みのゲームを表示（{count}）",
- "Show installed games": "インストール済みのゲームを表示"
+ "Show installed games": "インストール済みのゲームを表示",
+ "Launcher position": "ランチャー内の位置"
 }

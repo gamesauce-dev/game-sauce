@@ -18,14 +18,15 @@
   main { max-width: 980px; margin: 0 auto; padding: 24px 16px 80px; } h1 { font-size: 1.5rem; margin: 0 0 4px; } h2 { font-size: 1.05rem; margin: 26px 0 8px; }
   p.hint { color: var(--dim); margin: 0 0 10px; } code { background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; font-size: .88em; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-  input[type=text], select { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  input[type=text], input[type=search], select { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
   button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
   button.primary { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; } button:hover { filter: brightness(1.06); }
   .row { display: grid; grid-template-columns: 250px 1.2fr auto 1fr auto auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
   .row:first-child { border-top: 0; } .head { color: var(--dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
   .sub { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-left: 4px; } .sub input[type=text] { flex: 1 1 260px; width: auto; }
+  .find { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; } .find input { max-width: 340px; } .pos { color: var(--dim); font-size: .85rem; font-variant-numeric: tabular-nums; } #mygames .game { grid-template-columns: 3.5em 230px 1.2fr auto 1fr auto auto; }
   .games { flex: 1 1 100%; display: grid; gap: 6px; } .game { display: grid; grid-template-columns: 230px 1.2fr auto 1fr auto auto; gap: 8px; align-items: center; }
-  @media (max-width: 760px) { .game { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 760px) { .game, #mygames .game { grid-template-columns: 1fr 1fr; } }
   .cache-folder { border-top: 1px solid var(--line); padding: 10px 0; } .cache-folder:first-child { border-top: 0; } .cache-game { display: flex; gap: 10px; align-items: center; padding: 3px 0 3px 14px; font-size: .9rem; } .cache-game .t { flex: 1; } .dim { color: var(--dim); }
   .srv { display: flex; gap: 8px; align-items: center; margin: 6px 0; } .srv span { flex: 1; font-family: ui-monospace, monospace; }
   .st { font-size: .85rem; min-width: 7ch; } .st.ok { color: var(--ok); } .st.bad { color: var(--bad); }
@@ -61,7 +62,8 @@
   </div></details>
   <details class="sec" id="sec-games" open><summary><h2>Your PC games</h2><span class="count" id="count-games"></span></summary><div class="body">
   <p class="hint">Games on this PC that are not from GOG or Epic. Press <b>Browse…</b> and pick the game's program or its shortcut, and check the name. Save, then in game-sauce press <b>Get my PC games</b> under Tools → Game Configurator. Only the name is sent to the server: the program's location stays on this PC.</p>
-  <div class="card"><div id="mygames"></div><div id="gamepager"></div><div style="margin-top:10px"><button id="addgame" type="button">+ Add a game</button></div></div>
+  <p class="hint">The number beside a game is its page and its place on that page: <b>15.7</b> is the seventh game on page 15. game-sauce shows the same number on the game once you press <b>Get my PC games</b>.</p>
+  <div class="card"><div class="find"><input type="search" id="findgame" placeholder="Search your games" aria-label="Search your games" spellcheck="false" autocomplete="off"><span class="dim" id="findcount" role="status"></span></div><div id="mygames"></div><div id="gamepager"></div><div style="margin-top:10px"><button id="addgame" type="button">+ Add a game</button></div></div>
   </div></details>
   <details class="sec" id="sec-cache"><summary><h2>Quick launch cache</h2><span class="count" id="count-cache"></span></summary><div class="body">
   <p class="hint">A platform with <b>quick launch</b> ticked keeps its games here after the emulator closes, so the next launch of the same game needs no download and no unpacking. If the game changes on the server, the kept copy is replaced. The games played longest ago are removed when a folder passes its limit. Saves an emulator wrote next to a game are copied to <code>~/.gamesauce/rescued</code> before it is removed.</p>
@@ -88,6 +90,8 @@ const PER_PAGE = 10, page = {};   // which page of each long list is showing (fr
 const pageCount = (n) => Math.max(1, Math.ceil(n / PER_PAGE));
 /** The ten on the current page, each with its place in the whole list. */
 const onPage = (key, list) => { page[key] = Math.max(0, Math.min(pageCount(list.length) - 1, page[key] || 0)); return list.slice(page[key] * PER_PAGE, (page[key] + 1) * PER_PAGE).map((item, k) => [item, page[key] * PER_PAGE + k]); };
+/** Where the game at this place in the list sits on the pages: 15.7 is page 15, seventh. game-sauce works it out the same way. */
+const position = (i) => `${Math.floor(i / PER_PAGE) + 1}.${(i % PER_PAGE) + 1}`;
 const pager = (key, n) => {
   const pages = pageCount(n), at = page[key] || 0;
   if (pages < 2) return '';
@@ -103,9 +107,12 @@ const gameLines = (list) => (list || []).map((g) => ({ name: g.name, command: g.
 const nameFrom = (p) => String(p).split(/[\\/]/).filter(Boolean).pop().replace(/\.(exe|lnk|url|bat|cmd|app|sh)$/i, '');
 function drawGames() {
   setCount('games', mine.length, 'game');
-  $('#mygames').innerHTML = mine.length ? onPage('games', mine).map(([g, i]) => `<div class="game" data-mine="${i}" style="margin:6px 0"><input type="text" data-m="name" value="${esc(g.name)}" placeholder="Game name" aria-label="Game name" spellcheck="false" autocomplete="off"><input type="text" data-m="command" value="${esc(g.command)}" placeholder="C:\\Games\\Game\\game.exe" aria-label="Program or shortcut" spellcheck="false" autocomplete="off"><button type="button" data-mbrowse="${i}">Browse…</button><input type="text" data-m="args" value="${esc(g.args)}" placeholder="arguments (usually empty)" aria-label="Arguments" spellcheck="false" autocomplete="off"><span class="st">${g.found === true ? '<span class="ok">found</span>' : g.found === false ? '<span class="bad">not found</span>' : ''}</span><button type="button" data-mrm="${i}" aria-label="Remove this game">✕</button></div>`).join('')
-    : '<p class="hint" style="margin:0">None added.</p>';
-  $('#gamepager').innerHTML = pager('games', mine.length);
+  const words = $('#findgame').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = mine.map((g, i) => [g, i]).filter(([g]) => words.every((w) => g.name.toLowerCase().includes(w)));   // each keeps its place in the whole list
+  $('#findcount').textContent = words.length ? `${shown.length} found` : '';
+  $('#mygames').innerHTML = shown.length ? onPage('games', shown).map(([[g, i]]) => `<div class="game" data-mine="${i}" style="margin:6px 0"><span class="pos" title="Page ${Math.floor(i / PER_PAGE) + 1}, number ${(i % PER_PAGE) + 1}">${position(i)}</span><input type="text" data-m="name" value="${esc(g.name)}" placeholder="Game name" aria-label="Game name" spellcheck="false" autocomplete="off"><input type="text" data-m="command" value="${esc(g.command)}" placeholder="C:\\Games\\Game\\game.exe" aria-label="Program or shortcut" spellcheck="false" autocomplete="off"><button type="button" data-mbrowse="${i}">Browse…</button><input type="text" data-m="args" value="${esc(g.args)}" placeholder="arguments (usually empty)" aria-label="Arguments" spellcheck="false" autocomplete="off"><span class="st">${g.found === true ? '<span class="ok">found</span>' : g.found === false ? '<span class="bad">not found</span>' : ''}</span><button type="button" data-mrm="${i}" aria-label="Remove this game">✕</button></div>`).join('')
+    : `<p class="hint" style="margin:0">${words.length ? 'No game by that name.' : 'None added.'}</p>`;
+  $('#gamepager').innerHTML = pager('games', shown.length);
 }
 const readGameRows = () => { document.querySelectorAll('#mygames [data-mine]').forEach((line) => { const g = mine[Number(line.dataset.mine)]; g.name = $('[data-m=name]', line).value; g.command = $('[data-m=command]', line).value; g.args = $('[data-m=args]', line).value; }); };
 
@@ -167,6 +174,15 @@ const withCore = (args, core) => {
   if (at < 0) out.push('{rom}');
   return joinArgs(out);
 };
+$('#findgame').addEventListener('input', () => { readGameRows(); page.games = 0; drawGames(); });
+// A section stays open or closed as you left it. A cookie, as for the theme. Only your own clicks are kept, not a section the page opens itself.
+const keptSections = () => Object.fromEntries((document.cookie.match(/(?:^|; )gs_sections=([\w:.]*)/)?.[1] || '').split('.').filter(Boolean).map((x) => x.split(':')));
+const keepSection = (sec) => {
+  const kept = { ...keptSections(), [sec.id.slice(4)]: sec.open ? '1' : '0' };
+  document.cookie = `gs_sections=${Object.entries(kept).map((x) => x.join(':')).join('.')}; max-age=31536000; path=/; SameSite=Strict`;
+};
+for (const [name, open] of Object.entries(keptSections())) { const sec = $(`#sec-${name}`); if (sec) sec.open = open === '1'; }
+document.addEventListener('click', (ev) => { const head = ev.target.closest('details.sec > summary'); if (head) setTimeout(() => keepSection(head.parentElement)); });   // after it has opened or closed
 document.addEventListener('change', (ev) => {
   const sel = ev.target.closest('select[data-corepick]'); if (!sel || !sel.value) return;
   const i = Number(sel.dataset.corepick); readRows(); emus[i].args = withCore(emus[i].args, sel.value); drawEmus();
@@ -176,7 +192,7 @@ document.addEventListener('click', async (ev) => {
   const t = ev.target.closest('button'); if (!t) return;
   if (t.id === 'cacherefresh') { loadCache(); return; }
   if (t.id === 'theme') { const to = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = to; document.cookie = `gs_theme=${to}; max-age=31536000; path=/; SameSite=Strict`; paintTheme(); return; }
-  if (t.dataset.jump !== undefined) { const sec = $(`#sec-${t.dataset.jump}`); sec.open = true; sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (t.dataset.jump !== undefined) { const sec = $(`#sec-${t.dataset.jump}`); sec.open = true; keepSection(sec); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (t.dataset.page !== undefined) {   // what is typed on this page is read before the next one is drawn
     readRows(); readGameRows(); const key = t.dataset.page; page[key] = Number(t.dataset.to);
     if (key === 'emus') drawEmus(); else if (key === 'games') drawGames(); else drawCache();
@@ -212,7 +228,7 @@ document.addEventListener('click', async (ev) => {
     else { say('Choose the emulator program in the window that opened…'); try { const r = await api('/api/pick', {}); if (r.path) { const g = e.games[Number(t.dataset.gbrowse)]; g.command = r.path; g.found = true; drawEmus(); } say(''); } catch (err) { say(err.message, 'bad'); } }
     return;
   }
-  if (t.id === 'addgame') { readGameRows(); mine.push({ name: '', command: '', args: '' }); page.games = pageCount(mine.length) - 1; drawGames(); return; }
+  if (t.id === 'addgame') { readGameRows(); $('#findgame').value = ''; mine.push({ name: '', command: '', args: '' }); page.games = pageCount(mine.length) - 1; drawGames(); return; }
   if (t.dataset.mrm !== undefined) { readGameRows(); mine.splice(Number(t.dataset.mrm), 1); drawGames(); return; }
   if (t.dataset.mbrowse !== undefined) {
     const i = Number(t.dataset.mbrowse); say('Choose the game in the window that opened…');

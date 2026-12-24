@@ -137,11 +137,12 @@ export function listGames(userId, { store = '', stores = [], platforms = [], q =
   const rows = db.prepare(`SELECT g.id AS row_id, g.store, g.app_id, g.name, g.minutes, g.last_played, g.country, g.platform, g.os, COALESCE(um.cover_path, dd.cover_path) AS cover_path, dd.json AS details_json, um.json AS user_json,
       COALESCE(m.favourite, 0) AS favourite, COALESCE(m.hidden, 0) AS hidden, COALESCE(m.play, 0) AS play, COALESCE(m.physical, 0) AS physical,
       EXISTS (SELECT 1 FROM physical_games pg WHERE pg.user_id = g.user_id AND pg.digital_app_id = g.app_id AND g.store = 'xbox') AS disc_linked, g.source_id,
-      (SELECT di.source FROM digital_installed di WHERE di.user_id = g.user_id AND di.pc = ? AND di.source_id = g.source_id) AS pc_source
+      (SELECT di.source FROM digital_installed di WHERE di.user_id = g.user_id AND di.pc = ? AND di.source_id = g.source_id) AS pc_source,
+      (SELECT dp.position FROM digital_positions dp WHERE dp.user_id = g.user_id AND dp.pc = ? AND dp.source_id = g.source_id) AS launcher_position
     FROM digital_games g LEFT JOIN digital_marks m ON m.user_id = g.user_id AND m.store = g.store AND m.app_id = g.app_id
       LEFT JOIN digital_details dd ON dd.store = g.store AND dd.app_id = g.app_id
       LEFT JOIN digital_user_meta um ON um.user_id = g.user_id AND um.store = g.store AND um.app_id = g.app_id
-    WHERE ${where.join(' AND ')} ORDER BY ${order}`).all(String(pc), ...args);
+    WHERE ${where.join(' AND ')} ORDER BY ${order}`).all(String(pc), String(pc), ...args);
   const byName = (a, b) => fileKey(a.name).localeCompare(fileKey(b.name), 'en', { numeric: true }) || String(a.name).localeCompare(String(b.name));
   // The year a game came out: the person's own correction first, then what the store or provider said ("16 Nov, 2004", "2019"). None sorts last.
   const yearOf = (r) => { for (const j of [r.user_json, r.details_json]) { try { const m = /(\d{4})/.exec(String(JSON.parse(j || 'null')?.release || '')); if (m) return Number(m[1]); } catch { /* not JSON */ } } return 9999; };

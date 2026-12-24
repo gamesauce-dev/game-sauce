@@ -475,6 +475,8 @@ function renderConsoleDetail(g, d, store, appId, custom, bought, dlc = []) {
   const list = (a) => (Array.isArray(a) ? a.join(', ') : '');
   const rows = [
     ['Platform', esc(g.store_label || st.label)],
+    // Its page and place in the launcher's list on this PC (ten to a page), as the launcher's setup window numbers it.
+    ...(g.launcher_position ? [['Launcher position', `<span translate="no">${Math.floor((g.launcher_position - 1) / 10) + 1}.${((g.launcher_position - 1) % 10) + 1}</span>`]] : []),
     ...(g.platform === 'pc' ? [['Operating System', g.os ? `<span translate="no">${esc(g.os.split('; ').join(', '))}</span>` : 'Not recorded']] : []),
     ['Store country', g.country_name ? esc(g.country_name) : '—'],
     ...(g.hours ? [['Hours played', esc(g.hours.toLocaleString() + ' h')]] : []),

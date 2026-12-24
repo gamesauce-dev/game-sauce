@@ -356,3 +356,22 @@ test('a PC game sent by the launcher records its operating system, only where no
   sendAs('Mac', [own]);
   assert.equal(osOf(own.name), 'Linux', 'what is recorded stays');
 });
+
+test('your own games carry their place in the launcher list, kept per PC and replaced each time', async () => {
+  db.prepare('DELETE FROM digital_games').run();
+  const pc = 'ab'.repeat(16), exe = path.join(TMP, 'game.exe'), f = path.join(TMP, 'own.json');
+  const send = async (names) => {
+    fs.writeFileSync(f, JSON.stringify({ servers: [base], emulators: {}, myGames: names.map((name) => ({ name, command: exe })) }));
+    const { token } = (await call('/api/digital/pc/link', { method: 'POST', body: { pc } })).body;
+    await launcher.sendLibrary(`gamesauce://library?${new URLSearchParams({ server: base, token })}`, { configFile: f, read });
+  };
+  const at = async (which = pc) => (await call(`/api/digital/games?pc=${which}`)).body.items.map((g) => [g.name, g.launcher_position]);
+  const names = Array.from({ length: 12 }, (_, i) => `Own ${String(i + 1).padStart(2, '0')}`);
+  await send(names);
+  await call('/api/digital/pc/apply', { method: 'POST', body: { sources: ['own'] } });
+  assert.deepEqual(await at(), names.map((n, i) => [n, i + 1]));
+  assert.equal((await at('cd'.repeat(16)))[0][1], null, 'another PC has its own list');
+  await send(names.slice(1));   // the first is removed in the launcher: the rest move up, without pressing Add
+  const after = await at();
+  assert.deepEqual([after[0], after[1], after[11]], [['Own 01', null], ['Own 02', 1], ['Own 12', 11]]);
+});
