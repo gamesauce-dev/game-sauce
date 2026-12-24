@@ -16,7 +16,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
@@ -224,6 +224,21 @@ export function configuredPlatforms(cfg, exists = (p) => fs.existsSync(p)) {
   return out.sort();
 }
 
+/** A Mac .app is a folder, which cannot be run: this gives the program inside it, the one its Info.plist names. Anything else
+ *  (another system, not a .app, nothing usable inside) is returned as it was. Started directly, not with `open`, so the launcher
+ *  can tell when the emulator closes. */
+export function programInApp(command, platform = process.platform) {
+  if (platform !== 'darwin' || !/\.app\/*$/i.test(command)) return command;
+  const app = command.replace(/\/+$/, ''), plist = path.join(app, 'Contents', 'Info.plist');
+  let name = '';
+  try {
+    name = /<key>CFBundleExecutable<\/key>\s*<string>([^<]+)<\/string>/.exec(fs.readFileSync(plist, 'utf8'))?.[1]
+      || execFileSync('plutil', ['-extract', 'CFBundleExecutable', 'raw', plist], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();   // a binary plist
+  } catch { /* no readable Info.plist: try the usual name */ }
+  const program = path.join(app, 'Contents', 'MacOS', path.basename(name || path.basename(app).slice(0, -4)));
+  return fs.existsSync(program) ? program : command;
+}
+
 /** The command line for a ROM: the configured command, its args with {rom} (the file), {romdir} (its folder) and {romname} (the file's name without .zip or .7z or any extension: what MAME wants) filled in. No shell is involved. */
 export function buildCommand(entry, romPath) {
   if (!entry || typeof entry.command !== 'string' || !entry.command.trim()) throw new LaunchError('This platform has no "command" in the config.');
@@ -232,7 +247,7 @@ export function buildCommand(entry, romPath) {
   const sub = (a) => a.replaceAll('{rom}', romPath).replaceAll('{romdir}', path.dirname(romPath)).replaceAll('{romname}', path.basename(romPath, path.extname(romPath)));
   const args = rawArgs.map(sub);
   if (!rawArgs.some((a) => a.includes('{rom}') || a.includes('{romname}'))) args.push(romPath);
-  return { command: entry.command, args };
+  return { command: programInApp(entry.command), args };
 }
 
 /* ───────────────────────────── download, run, clean up ───────────────────────────── */

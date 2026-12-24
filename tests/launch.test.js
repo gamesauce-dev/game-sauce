@@ -166,6 +166,19 @@ test('buildCommand fills {rom} and {romdir}, appends the ROM when missing, and n
 
 /* ───────────── launcher: the whole trip ───────────── */
 
+test('a Mac .app as the emulator starts the program inside it', () => {
+  const app = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gs-app-')), 'Some Emu.app');
+  fs.mkdirSync(path.join(app, 'Contents', 'MacOS'), { recursive: true });
+  const program = path.join(app, 'Contents', 'MacOS', 'emu-bin');
+  fs.writeFileSync(program, '');
+  fs.writeFileSync(path.join(app, 'Contents', 'Info.plist'), '<plist><dict>\n<key>CFBundleExecutable</key>\n<string>emu-bin</string>\n</dict></plist>');
+  assert.equal(launcher.programInApp(app, 'darwin'), program);
+  assert.equal(launcher.programInApp(`${app}/`, 'darwin'), program);
+  assert.equal(launcher.programInApp(app, 'linux'), app);
+  assert.equal(launcher.programInApp('/usr/bin/emu', 'darwin'), '/usr/bin/emu');
+  fs.rmSync(path.dirname(app), { recursive: true, force: true });
+});
+
 test('download, launch the emulator with the ROM, then delete the temporary copy', async () => {
   fs.rmSync(OUT, { force: true });
   const cfg = writeConfig({ snes: { command: process.execPath, args: [FAKE, '{rom}', '--fullscreen'] } });
