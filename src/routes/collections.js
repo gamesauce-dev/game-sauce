@@ -1,7 +1,11 @@
 import express from 'express';
+import path from 'node:path';
 import db from '../db.js';
 import { playableCore } from './roms.js';
 import { listedSql, visibleSql } from '../lib/visibility.js';
+
+// ?v= changes with the picture file, so a browser never shows its day-old copy under a game number that has a new cover.
+const coverUrl = (id, file) => `/api/roms/${id}/cover?v=${encodeURIComponent(path.basename(file))}`;
 
 const router = express.Router();
 
@@ -21,9 +25,9 @@ router.get('/', (req, res) => {
     GROUP BY c.id ORDER BY c.name
   `).all(mine(req));
   // Up to five covers per collection, fanned out on its card.
-  const pick = db.prepare(`SELECT r.id FROM collection_roms cr JOIN roms r ON r.id = cr.rom_id
+  const pick = db.prepare(`SELECT r.id, r.cover_path FROM collection_roms cr JOIN roms r ON r.id = cr.rom_id
     WHERE cr.collection_id = ? AND r.cover_path IS NOT NULL AND ${listedSql(req.user)} ORDER BY cr.rowid DESC LIMIT 5`);
-  for (const c of rows) c.covers = pick.all(c.id).map((x) => `/api/roms/${x.id}/cover`);
+  for (const c of rows) c.covers = pick.all(c.id).map((x) => coverUrl(x.id, x.cover_path));
   res.json({ items: rows });
 });
 
@@ -53,7 +57,7 @@ router.get('/:id', (req, res) => {
     ORDER BY r.sort_title
   `).all(collection.id).map(({ cover_path, ...r }) => ({
     ...r,
-    cover_url: cover_path ? `/api/roms/${r.id}/cover` : r.cover_url
+    cover_url: cover_path ? coverUrl(r.id, cover_path) : r.cover_url
   })).map(({ play_override, missing, ...r }) => ({ ...r, playable: !missing && playableCore(r.platform, r.release_year, play_override) ? true : false }));
 
   res.json({ ...collection, items });

@@ -4,6 +4,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Fixed
+
+- A new game could show a deleted game's cover in **Recently added** for up to a day, while the Library showed the right one. Recently added, Collections and Duplicates now show a changed cover at once.
+
 ## [0.35.0] - 2026-12-24
 
 ### Added

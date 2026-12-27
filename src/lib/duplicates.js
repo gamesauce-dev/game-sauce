@@ -135,7 +135,7 @@ function computeDuplicates({ platform = null, uid = null } = {}) {
         path: x.r.source_path || x.r.storage_path || null, source_name: x.r.source_name || null,
         region: x.r.region, revision: x.r.revision, year: x.r.release_year,
         dat_status: x.r.dat_status, favorite: !!x.r.favorite,
-        cover_url: x.r.cover_path ? `/api/roms/${x.r.id}/cover` : null,
+        cover_url: x.r.cover_path ? `/api/roms/${x.r.id}/cover?v=${encodeURIComponent(path.basename(x.r.cover_path))}` : null,
         keep: pinned ? x.r.keep_override === 1 : i === 0,
         chosen: x.r.keep_override === 1 ? 'keep' : x.r.keep_override === 0 ? 'drop' : null,
         tie: tied && x.score === ranked[0].score,

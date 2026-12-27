@@ -658,7 +658,7 @@ export function createApp() {
         FROM roms r JOIN platforms p ON p.id = r.platform_id
         WHERE ${unhiddenSql(req.user)} AND NOT EXISTS (SELECT 1 FROM hidden_roms hr WHERE hr.rom_id = r.id AND hr.user_id = ${mine == null ? -1 : mine})
         ORDER BY r.created_at DESC LIMIT 24
-      `).all().map(({ cover_path, ...r }) => ({ ...r, cover_url: cover_path ? `/api/roms/${r.id}/cover` : null })),
+      `).all().map(({ cover_path, ...r }) => ({ ...r, cover_url: cover_path ? `/api/roms/${r.id}/cover?v=${encodeURIComponent(path.basename(cover_path))}` : null })),
       downloads: db.prepare(`SELECT COUNT(*) AS n FROM downloads WHERE kind = 'download' AND ${refWithinLimitsSql(req.user, 'downloads.rom_id')}`).get().n,
       // Most-downloaded counts ACTUAL manual downloads only (kind='download').
       // Browser-play streams are kind='play' and excluded, so this number is

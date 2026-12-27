@@ -168,3 +168,19 @@ test('a cover file shared by two games is not deleted when one of them loses its
   assert.equal((await send(b, PNG)).status, 200);
   assert.equal(fs.existsSync(f), false, 'nobody uses it any more');
 });
+
+test('Recently added and collections give a cover address that changes with the picture, even when a game number is used again', async () => {
+  const col = (await j('/api/collections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Versioned' }) })).body.id;
+  db.prepare('INSERT INTO collection_roms (collection_id, rom_id) VALUES (?, ?)').run(col, a);
+  const addresses = async () => [
+    (await j('/api/stats')).body.recent.find((r) => r.id === Number(a)).cover_url,
+    (await j('/api/collections')).body.items.find((c) => c.id === col).covers[0],
+    (await j(`/api/collections/${col}`)).body.items[0].cover_url
+  ];
+  await send(a, PNG);
+  const first = await addresses();
+  for (const url of first) assert.match(url, new RegExp(`^/api/roms/${a}/cover\\?v=.+`));
+  await new Promise((r) => setTimeout(r, 5));   // an uploaded file is named by the time
+  await send(a, JPG, 'a.jpg', 'image/jpeg');
+  (await addresses()).forEach((url, i) => assert.notEqual(url, first[i]));
+});
