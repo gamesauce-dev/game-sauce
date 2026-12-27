@@ -246,7 +246,7 @@ re-runs matching after importing new DATs.
   the library.
 - **★ Favourite** is per user.
 - **Modern look.** New installs and new accounts start in it. It is a personal choice, remembered for your account: the switch at the right of the bar takes you to Classic, and ◐ beside the cog (bottom left) brings you back.
-- **Random game picker (Home).** Press **Spin** and three games from your library fall into place; choose one to open it. Narrow it by platform, genre or what can be played in the browser, and rest the mouse on a game in a reel to play its video.
+- **Random game picker (Home).** Press **Spin** and three games from your library fall into place; choose one to open it. Your Digital games that have a **▶** in the browser you are using are in the draw too (their stores are listed under **Digital** in the platform menu), so the picks can differ between computers. Narrow it by platform, genre or what can be played in the browser, and rest the mouse on a game in a reel to play its video.
   - **Top bar:** page icons, a rolling ticker (the game-sauce name first, then library facts and, for an admin, notices such as an available update), and your avatar menu with the light / dark switch, the retro-font switch and a deeper-black switch.
   - **Library tools** replace the sidebar's controls: search, **reset** (clears search, platform and filters), sort, favourites, hidden, no cover, select, fetch metadata (admin) and **⋯ More filters** (Locked, System items, No source, Needs a match).
   - **Platform chips** along the top: a chip per family, then that family's platforms; click several to combine them. Counts are of what you can see. A play-only account sees only platforms with browser-playable games.

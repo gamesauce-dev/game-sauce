@@ -5,6 +5,7 @@
 
 import { thumb } from './thumb.js';
 import { t } from './i18n.js';
+import { pcId } from './pc-id.js';
 
 const KEY = 'gamesauce_reels';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,7 +13,7 @@ const choice = () => { try { return { platform: '', genre: '', playable: false, 
 const keep = (c) => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* not kept */ } };
 const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-let ctx = null;                       // { api, user(), open(id) }
+let ctx = null;                       // { api, user(), open(id), openDigital(store, appId) }
 let last = { user: null, picks: [] }; // the picks on show, so coming back to Home finds them again
 let spinning = false;
 
@@ -58,7 +59,7 @@ const FRUIT = [
   fruit('<circle stroke="#ff3d68" cx="18" cy="45" r="11"/><circle stroke="#ff3d68" cx="45" cy="47" r="11"/><path stroke="#4ade80" d="M19 34c3-12 12-22 25-27-2 10-2 20 1 29"/><path stroke="#4ade80" d="M44 7c-9-3-16 0-18 7 7 3 14 1 18-7z"/><path stroke="#ffd1dc" d="M13 42c1-2 2-3 4-4M40 44c1-2 2-3 4-4"/>')
 ];
 // The picture sits over the title, so a game whose cover will not load still says which game it is.
-const art = (g) => `<span class="rl-art"><span class="rl-name" translate="no">${esc(g.title)}</span><img src="${esc(thumb(g.cover_url))}" alt="" onerror="this.remove()" /></span>`;
+const art = (g) => `<span class="rl-art"><span class="rl-name" translate="no">${esc(g.title)}</span><img src="${esc(thumb(g.cover_url))}" data-fb="${esc(g.cover_fallback_url || '')}" alt="" onerror="if(this.dataset.fb&&!this.dataset.tried){this.dataset.tried=1;this.src=this.dataset.fb}else{this.remove()}" /></span>`;
 
 function frame() {
   const name = t('Random game picker');
@@ -83,7 +84,7 @@ function frame() {
     </div>`;
 }
 
-const query = (c) => '/roms/random?' + new URLSearchParams({ ...(c.platform ? { platform: c.platform } : {}), ...(c.genre ? { genre: c.genre } : {}), ...(c.playable ? { playable: '1' } : {}) });
+const query = (c) => '/roms/random?' + new URLSearchParams({ pc: pcId(), ...(c.platform ? { platform: c.platform } : {}), ...(c.genre ? { genre: c.genre } : {}), ...(c.playable ? { playable: '1' } : {}) });
 
 /** Asks the server with the saved choices. A choice that nothing answers to any more (a genre the platform has not got) goes back to Any. */
 async function ask(el) {
@@ -92,7 +93,10 @@ async function ask(el) {
   if (c.genre && !data.genres.some((g) => g.name.toLowerCase() === c.genre.toLowerCase())) { c.genre = ''; keep(c); data = await ctx.api(query(c)); }
   if (c.platform && !data.platforms.some((p) => p.slug === c.platform)) { c.platform = ''; c.genre = ''; keep(c); data = await ctx.api(query(c)); }
   const sel = el.querySelector('.rl-platform'), gen = el.querySelector('.rl-genre');
-  sel.innerHTML = '<option value="">Any platform</option>' + data.platforms.map((p) => `<option value="${esc(p.slug)}" translate="no">${esc(p.name)} (${p.count.toLocaleString()})</option>`).join('');
+  const option = (p) => `<option value="${esc(p.slug)}" translate="no">${esc(p.name)} (${p.count.toLocaleString()})</option>`;
+  const stores = data.platforms.filter((p) => p.digital);
+  sel.innerHTML = '<option value="">Any platform</option>' + data.platforms.filter((p) => !p.digital).map(option).join('')
+    + (stores.length ? `<optgroup label="${esc(t('Digital'))}">${stores.map(option).join('')}</optgroup>` : '');
   gen.innerHTML = '<option value="">Any genre</option>' + data.genres.map((g) => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
   sel.value = c.platform; gen.value = data.genres.find((g) => g.name.toLowerCase() === c.genre.toLowerCase())?.name || '';
   const only = Boolean(ctx.user()?.play_only);
@@ -112,7 +116,7 @@ function note(el, total) {
 
 /** Marks a window for the hover video (public/video.js plays what carries data-vid), or takes the mark off. */
 function video(win, g) {
-  if (g && (g.video || g.theme)) win.dataset.vid = `rom:${g.id}`; else delete win.dataset.vid;
+  if (g && (g.video || g.theme)) win.dataset.vid = g.digital ? `digital:${g.digital.store}:${g.digital.app_id}` : `rom:${g.id}`; else delete win.dataset.vid;
   if (g?.theme) win.dataset.theme = '1'; else delete win.dataset.theme;
 }
 
@@ -120,7 +124,7 @@ function land(el, i, g) {
   const slot = el.querySelectorAll('.rl-slot')[i], win = slot.querySelector('.rl-win');
   win.innerHTML = g ? art(g) : FRUIT[i];
   win.disabled = !g;
-  win.dataset.id = g ? g.id : '';
+  win.game = g || null;
   win.setAttribute('aria-label', g ? g.title : t('Random game picker'));
   video(win, g);
   slot.querySelector('.rl-title').textContent = g ? g.title : '';
@@ -204,7 +208,10 @@ export async function mountReels(host) {
     };
     el.querySelectorAll('.rl-platform, .rl-genre').forEach((input) => { input.onchange = changed; });
     hold.onclick = () => { hold.setAttribute('aria-pressed', String(hold.getAttribute('aria-pressed') !== 'true')); changed(); };
-    el.querySelectorAll('.rl-win').forEach((w) => { w.onclick = () => { if (w.dataset.id) ctx.open(Number(w.dataset.id)); }; });
+    el.querySelectorAll('.rl-win').forEach((w) => { w.onclick = () => {
+      const g = w.game;
+      if (g?.digital) ctx.openDigital(g.digital.store, g.digital.app_id); else if (g) ctx.open(g.id);
+    }; });
     ctx.applyStrips?.(host, false);
   }
   const user = ctx.user()?.id ?? null;

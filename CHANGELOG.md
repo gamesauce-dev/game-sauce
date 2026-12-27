@@ -6,6 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
+- **Random game picker:** the Digital games you can start in this browser (those with **▶**) can now come up, beside your ROM Library games.
 - **Get my PC games** reads which Steam games are installed, on Windows and Mac. In that browser, Steam's **▶** then follows what is installed there instead of the switch set by hand. Download the launcher again.
 
 ### Fixed

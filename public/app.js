@@ -4694,7 +4694,7 @@ function showApp(user, { restore = false } = {}) {
   state.prefs = state.prefs || {};
   physical.initPhysical({ api, toast, confirmDialog, closeDrawer, syncPin, pinned, state, ICON, setView, showToolsModule });
   hardware.initHardware({ api, toast, confirmDialog, state, setView });
-  initReels({ api, user: () => authState.user, applyStrips, open: (id) => { state.navSnap = null; state.nav = null; openDetail(id); } });
+  initReels({ api, user: () => authState.user, applyStrips, open: (id) => { state.navSnap = null; state.nav = null; openDetail(id); }, openDigital: (store, appId) => digital.openDigitalDetail(store, appId) });
   messages.initMessages({ api, toast, confirmDialog, state, ICON, user: () => authState.user, openRom: (id) => openDetail(id) });
   digital.initDigital({ api, toast, confirmDialog, closeDrawer, syncPin, pinned, state, ICON, setView, showSettingsModule, showToolsModule, user: () => authState.user });
   modern.initModern({ closeDrawer, resetDigital: digital.reset, resetPhysical: physical.reset, api, user: () => authState.user, state: () => state, setView, openDetail, cardHtml, paintHomeNotice, bindCards, paintAvatar, applyStrips, loadLibrary, loadPlatforms, platformIconSvg, openAccount: () => showSettingsModule('profile'), setPref: (k, v) => { state.prefs = { ...(state.prefs || {}), [k]: v }; }, resetFilters, filtersActive, openCarousel: openCarouselView, openBigScreen: openBigScreenView, openPhysicalDetail: physical.openDetail, openDigitalDetail: digital.openDigitalDetail });

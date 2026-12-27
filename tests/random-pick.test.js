@@ -57,3 +57,26 @@ test('a game this person hid does not come up', async () => {
   db.prepare("INSERT INTO hidden_roms (user_id, rom_id) SELECT u.id, r.id FROM users u, roms r WHERE u.username = 'reeladmin' AND r.title = 'Beta'").run();
   assert.deepEqual(titles(await get('/api/roms/random')), ['Alpha', 'Gamma']);
 });
+
+test('Digital games with a Play button in this browser are in the draw, under their store', async () => {
+  const me = "(SELECT id FROM users WHERE username = 'reeladmin')";
+  const pc = 'ab'.repeat(16);
+  db.prepare(`INSERT INTO digital_games (user_id, store, app_id, name, platform, source_id) VALUES (${me}, 'steam', '220', 'Switched On', NULL, NULL),
+    (${me}, 'steam', '400', 'Switched Off', NULL, NULL), (${me}, 'gog', 'here', 'On This PC', 'gog', 'gog_1')`).run();
+  db.prepare(`INSERT INTO digital_marks (user_id, store, app_id, play) VALUES (${me}, 'steam', '220', 1)`).run();
+  db.prepare(`INSERT INTO digital_details (store, app_id, json, cover_path) VALUES ('steam', '220', '{"genres":["Shooter"],"release":"16 Nov, 2004"}', NULL), ('gog', 'here', '{"genres":["Puzzle"]}', ?)`).run(path.join(TMP, 'c.png'));
+  fs.writeFileSync(path.join(TMP, 'c.png'), 'x');
+  db.prepare(`INSERT INTO digital_installed (user_id, pc, source, source_id, updated) VALUES (${me}, ?, 'gog', 'gog_1', 1)`).run(pc);
+
+  const all = await get(`/api/roms/random?pc=${pc}`);
+  assert.equal(all.total, 4);
+  assert.deepEqual(titles(all), ['Alpha', 'Gamma', 'On This PC', 'Switched On']);
+  assert.deepEqual(all.platforms.filter((p) => p.digital).map((p) => [p.slug, p.count]).sort(), [['digital:gog', 1], ['digital:steam', 1]]);
+
+  const steam = await get(`/api/roms/random?pc=${pc}&platform=digital:steam`);
+  assert.deepEqual(steam.items.map((i) => [i.title, i.release_year, i.digital.app_id]), [['Switched On', 2004, '220']]);
+  assert.deepEqual(titles(await get(`/api/roms/random?pc=${pc}&genre=Puzzle`)), ['On This PC']);
+  assert.deepEqual(titles(await get(`/api/roms/random?pc=${pc}&platform=snes`)), ['Alpha'], 'a Library platform keeps Digital out');
+  assert.deepEqual(titles(await get(`/api/roms/random?pc=${'cd'.repeat(16)}`)), ['Alpha', 'Gamma', 'Switched On'], 'another PC has its own installed games');
+  assert.deepEqual(titles(await get('/api/roms/random')), ['Alpha', 'Gamma']);
+});

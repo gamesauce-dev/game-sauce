@@ -23,6 +23,7 @@ import { mintLaunchToken } from '../lib/launch.js';
 import { flagVideos } from '../lib/emumovies.js';
 import { flagThemeVideos } from '../lib/themevideos.js';
 import { flagMusic } from '../lib/gamemusic.js';
+import { digitalPicks } from '../lib/digitalpicks.js';
 import { romFiles, romFile, dropRomFiles } from '../lib/romfiles.js';
 import { findCompanions, companionFingerprint } from '../lib/romdeps.js';
 import { listSaves, getSave, putSave, putScreenshot, deleteSave, purgeSaveFiles, MAX_BYTES } from '../lib/saves.js';
@@ -662,7 +663,8 @@ router.get('/attract', (req, res) => {
 
 /* The random pick on Home (public/reels.js): games with a cover that this person may see and has not hidden, narrowed by platform, genre
  * and "playable in the browser". `items` is a random handful: the first three are the picks, the rest fill the spinning reels. `total` is
- * how many games match. `platforms` and `genres` are what the two drop-downs can offer, so no offered choice comes up empty. */
+ * how many games match. `platforms` and `genres` are what the two drop-downs can offer, so no offered choice comes up empty.
+ * With `pc` (this browser), the person's Digital games that have a ▶ here are in the draw too, each as likely as a Library game. */
 router.get('/random', (req, res) => {
   flushRecords();
   const admin = req.user?.role === 'admin';
@@ -677,7 +679,14 @@ router.get('/random', (req, res) => {
 
   const where = [...base], params = { uid };
   const platform = String(req.query.platform || '');
+  const pc = String(req.query.pc || '').slice(0, 32);
+  const digital = pc && !req.user?.play_only ? digitalPicks(req.user, pc) : [];
+  for (const store of new Set(digital.map((g) => g.platform))) {
+    const mine = digital.filter((g) => g.platform === store);
+    platforms.push({ slug: store, name: mine[0].platform_name, count: mine.length, digital: true });
+  }
   if (platform) { where.push('p.slug = @platform'); params.platform = platform; }
+  const digitalHere = digital.filter((g) => !platform || g.platform === platform);
   // one game can carry several genres in one field ("Shooter, Arcade"): each counts on its own
   const found = new Map();
   const bind = platform ? { uid, platform } : { uid };
@@ -689,7 +698,16 @@ router.get('/random', (req, res) => {
       found.set(key, have);
     }
   }
+  for (const g of digitalHere) {
+    for (const name of new Set(g.genres.map((x) => x.trim()).filter(Boolean))) {
+      const key = name.toLowerCase();
+      const have = found.get(key) || { name, count: 0 };
+      have.count += 1;
+      found.set(key, have);
+    }
+  }
   const genre = String(req.query.genre || '').replace(/[%_]/g, '').trim();
+  const digitalPool = genre ? digitalHere.filter((g) => g.genres.some((x) => x.trim().toLowerCase() === genre.toLowerCase())) : digitalHere;
   if (genre) { where.push("(',' || REPLACE(r.genre, ', ', ',') || ',') LIKE @genre"); params.genre = `%,${genre},%`; }
   const whereSql = `WHERE ${where.join(' AND ')}`;
   const total = db.prepare(`SELECT COUNT(*) AS n ${from} ${whereSql}`).get(params).n;
@@ -701,16 +719,29 @@ router.get('/random', (req, res) => {
   // for the hover video: videos are kept by title, so they are matched the same way the tiles are
   flagVideos(rows, (r) => r.short_title, (r) => r.platform, (title, platform) => titleWithinLimits(req.user, { title, platform }));
   flagThemeVideos(rows, (r) => r.short_title, (r) => r.platform);
+  const library = rows.map((r) => ({
+    id: r.id, title: r.title, platform_name: r.platform_name, release_year: r.release_year, video: Boolean(r.has_video), theme: Boolean(r.has_theme),
+    cover_url: r.cover_path ? `/api/roms/${r.id}/cover?v=${encodeURIComponent(path.basename(r.cover_path))}` : r.cover_url
+  }));
   res.json({
-    total,
-    items: rows.map((r) => ({
-      id: r.id, title: r.title, platform_name: r.platform_name, release_year: r.release_year, video: Boolean(r.has_video), theme: Boolean(r.has_theme),
-      cover_url: r.cover_path ? `/api/roms/${r.id}/cover?v=${encodeURIComponent(path.basename(r.cover_path))}` : r.cover_url
-    })),
+    total: total + digitalPool.length,
+    items: drawTogether(library, total, digitalPool.map(({ genres, platform: _p, ...g }) => g), 24),
     platforms,
     genres: [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
   });
 });
+
+/** Up to `n` games from both together, every game as likely as any other. `library` is already a random handful of `total` games. */
+function drawTogether(library, total, others, n) {
+  const a = [...library], b = [...others], out = [];
+  let left = total;
+  while (out.length < n && (a.length || b.length)) {
+    if (a.length && Math.random() * (left + b.length) < left) { out.push(a.shift()); left--; }
+    else if (b.length) out.push(b.splice(Math.floor(Math.random() * b.length), 1)[0]);
+    else break;
+  }
+  return out;
+}
 
 router.get('/facets', (req, res) => {
   // Members' counts leave out games an admin hid from everyone.
