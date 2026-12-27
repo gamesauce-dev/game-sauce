@@ -6,6 +6,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Added
 
+- **Attract mode:** a switch under Settings, My account lets a game's music take precedence over its video's sound, on this device. If the music ends first, the video's sound takes over. Games with no music play as before.
 - **Random game picker:** the Digital games you can start in this browser (those with **▶**) can now come up, beside your ROM Library games.
 - **Get my PC games** reads which Steam games are installed, on Windows and Mac. In that browser, Steam's **▶** then follows what is installed there instead of the switch set by hand. Download the launcher again.
 

@@ -6679,6 +6679,9 @@ async function paintAttract() {
   if (!box) return;
   box.checked = attract.isOn();
   box.onchange = () => attract.setOn(box.checked);
+  const music = $('#attract-music');
+  music.checked = attract.musicFirst();
+  music.onchange = () => attract.setMusicFirst(music.checked);
   preview.onclick = () => attract.start(true);
   preview.disabled = true;
   line.textContent = '';

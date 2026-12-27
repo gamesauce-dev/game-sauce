@@ -3453,6 +3453,8 @@
  "Attract mode": "Modalità dimostrativa",
  "After 5 minutes without use, game videos play full screen until you press a key, click or use a controller. A game needs a video, a background picture, a clear logo and a cover. Sound follows the game music button.": "Dopo 5 minuti di inattività, i video dei giochi vanno a schermo intero finché non premi un tasto, fai clic o usi un controller. Un gioco ha bisogno di un video, un’immagine di sfondo, un logo trasparente e una copertina. L’audio segue il pulsante della musica dei giochi.",
  "Turn on Attract mode on this device": "Attiva la modalità dimostrativa su questo dispositivo",
+ "Game music takes precedence over the video's sound": "La musica del gioco ha la precedenza sull’audio del video",
+ "A game with music plays it over the muted video, and you hear the video if the music ends first. A game with no music plays the video's sound.": "Un gioco con musica la riproduce sul video senza audio e, se la musica finisce prima, si sente il video. Un gioco senza musica riproduce l’audio del video.",
  "Preview now": "Anteprima",
  "Press any key or click to return": "Premi un tasto o fai clic per tornare",
  "Games that qualify: {n}": "Giochi idonei: {n}",

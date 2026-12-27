@@ -3442,6 +3442,8 @@
  "Attract mode": "Mode démo",
  "After 5 minutes without use, game videos play full screen until you press a key, click or use a controller. A game needs a video, a background picture, a clear logo and a cover. Sound follows the game music button.": "Après 5 minutes d’inactivité, les vidéos de jeux passent en plein écran jusqu’à ce que vous appuyiez sur une touche, cliquiez ou utilisiez une manette. Un jeu a besoin d’une vidéo, d’une image de fond, d’un logo détouré et d’une jaquette. Le son suit le bouton de la musique des jeux.",
  "Turn on Attract mode on this device": "Activer le mode démo sur cet appareil",
+ "Game music takes precedence over the video's sound": "La musique du jeu est prioritaire sur le son de la vidéo",
+ "A game with music plays it over the muted video, and you hear the video if the music ends first. A game with no music plays the video's sound.": "Un jeu avec musique la joue sur la vidéo muette, et vous entendez la vidéo si la musique se termine avant. Un jeu sans musique joue le son de la vidéo.",
  "Preview now": "Voir maintenant",
  "Press any key or click to return": "Appuyez sur une touche ou cliquez pour revenir",
  "Games that qualify: {n}": "Jeux éligibles : {n}",

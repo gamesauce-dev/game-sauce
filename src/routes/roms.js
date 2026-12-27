@@ -643,7 +643,8 @@ router.get('/attract', (req, res) => {
   // videos are kept by title, so they are matched here, the same way the tiles are
   flagVideos(rows, (r) => r.short_title, (r) => r.platform, (title, platform) => titleWithinLimits(req.user, { title, platform }));
   flagThemeVideos(rows, (r) => r.short_title, (r) => r.platform);
-  const all = rows.filter((r) => r.has_video || r.has_theme);
+  flagMusic(rows, (r) => r.short_title, (r) => r.platform);
+  const all = rows.filter((r) => r.has_video || r.has_theme);   // music is extra: a game with none still shows
   const count = all.length;
   const items = [];
   // Games with a theme video come first, then the rest, each in a random order.
@@ -652,7 +653,7 @@ router.get('/attract', (req, res) => {
     const from = themed.length ? themed : others;
     const r = from.splice(Math.floor(Math.random() * from.length), 1)[0];
     items.push({
-      id: r.id, title: r.title, platform_name: r.platform_name, release_year: r.release_year, theme: Boolean(r.has_theme),
+      id: r.id, title: r.title, platform_name: r.platform_name, release_year: r.release_year, theme: Boolean(r.has_theme), music: Boolean(r.has_music),
       cover_url: r.cover_path ? `/api/roms/${r.id}/cover?v=${encodeURIComponent(path.basename(r.cover_path))}` : r.cover_url,
       logo_url: r.own_logo ? `/api/roms/${r.id}/file/logo` : `/api/roms/${r.id}/media/wheel`,
       backdrop_url: r.own_fanart ? `/api/roms/${r.id}/file/fanart` : `/api/roms/${r.id}/media/fanart`

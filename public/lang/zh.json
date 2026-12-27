@@ -3442,6 +3442,8 @@
  "Attract mode": "演示模式",
  "After 5 minutes without use, game videos play full screen until you press a key, click or use a controller. A game needs a video, a background picture, a clear logo and a cover. Sound follows the game music button.": "5 分钟无操作后，游戏视频会全屏播放，直到你按键、点击或使用手柄。游戏需要同时具备视频、背景图、透明标志和封面。声音跟随游戏音乐按钮。",
  "Turn on Attract mode on this device": "在此设备上开启演示模式",
+ "Game music takes precedence over the video's sound": "游戏音乐优先于视频声音",
+ "A game with music plays it over the muted video, and you hear the video if the music ends first. A game with no music plays the video's sound.": "有音乐的游戏会在视频静音的情况下播放音乐；如果音乐先结束，则改为播放视频声音。没有音乐的游戏播放视频声音。",
  "Preview now": "立即预览",
  "Press any key or click to return": "按任意键或点击返回",
  "Games that qualify: {n}": "符合条件的游戏：{n}",

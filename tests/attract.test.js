@@ -70,6 +70,15 @@ test('only a game with a video, a background, a logo and a cover qualifies', asy
   assert.match(g.cover_url, new RegExp(`^/api/roms/${ids[0]}/cover`));
 });
 
+test('a game is listed with or without music, and says when it has some', async () => {
+  assert.equal((await call('/api/roms/attract')).body.items[0].music, false);
+  const { titleKey } = await import('../src/lib/emumovies.js');
+  const row = db.prepare('SELECT r.title, p.slug FROM roms r JOIN platforms p ON p.id = r.platform_id WHERE r.id = ?').get(ids[0]);
+  db.prepare("INSERT INTO game_music (platform, title_key, path, bytes) VALUES (?, ?, 'tune.mp3', 1)").run(row.slug, titleKey(row.title));
+  const res = await call('/api/roms/attract');
+  assert.deepEqual(res.body.items.map((g) => [g.id, g.music]), [[ids[0], true]]);
+});
+
 test('a game with a theme video comes first', async () => {
   const { titleKey } = await import('../src/lib/emumovies.js');
   const row = db.prepare('SELECT r.title, p.slug FROM roms r JOIN platforms p ON p.id = r.platform_id WHERE r.id = ?').get(ids[1]);

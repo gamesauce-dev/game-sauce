@@ -1,8 +1,9 @@
 // Attract mode: after a while without use, game videos play full screen with the game's background picture, clear logo and cover.
 // Off until switched on, per device (Settings, My account). Only games that have all four are shown, and it needs at least MIN of them.
-// Any key, click or controller button goes back to where you were. Sound follows the game music button (public/music.js).
+// Any key, click or controller button goes back to where you were. Sound follows the game music button (public/music.js). With "music takes
+// precedence" on, a game that has music plays it over its muted video, and the video's own sound takes over if the music ends first.
 
-const KEY = 'gamesauce_attract';
+const KEY = 'gamesauce_attract', MUSIC_KEY = 'gamesauce_attract_music';
 const IDLE_MS = 5 * 60 * 1000, CLIP_MIN_MS = 15000, CLIP_MAX_MS = 60000, CLOSE_MS = 500, SLIDE_MS = 650;
 export const MIN = 10;
 
@@ -10,7 +11,11 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch { return 
 export const isOn = () => store.get(KEY) === '1';
 export function setOn(on) { store.set(KEY, on ? '1' : '0'); last = Date.now(); document.dispatchEvent(new CustomEvent('gs-music-changed')); }
 
+export const musicFirst = () => store.get(MUSIC_KEY) === '1';
+export function setMusicFirst(on) { store.set(MUSIC_KEY, on ? '1' : '0'); }
+
 let host = null;          // { api, signedIn() }
+let tune = null;          // the music playing over a muted video
 let last = Date.now();    // when the person last did something
 let layer = null, starting = false, closing = 0;
 let wentFull = false;       // the Preview button put the page in full screen, so ending the preview takes it out again
@@ -22,10 +27,34 @@ const audibleVideo = () => [...document.querySelectorAll('video')].some((v) => !
 const quietEnough = () => host?.signedIn() && document.visibilityState === 'visible' && document.hasFocus() && hidden('player-scrim')
   && !document.body.classList.contains('uploading') && !document.getElementById('tour') && !document.getElementById('welcome') && !audibleVideo();
 
-function sound(video) {
+function sound(player) {
   const v = store.get('gamesauce_music_volume'), volume = v === null ? 0.5 : Number(v);
-  video.volume = volume >= 0 && volume <= 1 ? volume : 0.5;
-  video.muted = store.get('gamesauce_music_muted') === '1' || video.volume === 0;
+  player.volume = volume >= 0 && volume <= 1 ? volume : 0.5;
+  player.muted = store.get('gamesauce_music_muted') === '1' || player.volume === 0;
+}
+
+/** The video's own sound, at the game music button's level. A browser may refuse sound on a page nobody has touched: then it plays without. */
+function videoSound(video) {
+  sound(video);
+  video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+}
+
+function stopMusic() {
+  const old = tune;
+  tune = null;
+  if (old) { old.pause(); old.removeAttribute('src'); old.load(); }
+}
+
+/** Plays the game's music over the muted video. When the music ends, or cannot be played, the video's sound takes over. */
+function startMusic(g, video) {
+  const audio = tune = new Audio(`/api/music/file?kind=rom&id=${encodeURIComponent(g.id)}`);
+  sound(audio);
+  const handOver = () => { if (tune !== audio) return; stopMusic(); videoSound(video); };
+  audio.addEventListener('ended', handOver);
+  audio.addEventListener('error', handOver);
+  video.muted = true;
+  video.play().catch(() => {});
+  audio.play().catch(handOver);
 }
 
 function show() {
@@ -43,9 +72,9 @@ function show() {
   const video = layer.querySelector('video');
   video.style.removeProperty('--ar');
   video.src = `/api/videos/file?kind=rom&id=${encodeURIComponent(g.id)}${g.theme ? '&variant=theme' : ''}`;
-  sound(video);
-  // A browser may refuse sound on a page nobody has touched: then it plays without.
-  video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+  stopMusic();
+  if (g.music && musicFirst()) startMusic(g, video);
+  else videoSound(video);
   clipTimer = setTimeout(next, CLIP_MAX_MS);
   // The pieces start off the screen: a moment later they slide in.
   const shown = layer;
@@ -56,6 +85,7 @@ function next() {
   if (!layer || leaving) return;
   leaving = true;
   clearTimeout(clipTimer);
+  stopMusic();
   layer.classList.add('away');
   swapTimer = setTimeout(async () => {
     at++;
@@ -98,6 +128,7 @@ export async function start(asked = false) {
     if (!asked && (last !== since || !quietEnough())) return;   // the person came back while the list was being read
     queue = data.items; at = 0; failed = 0;
     build();
+    document.dispatchEvent(new CustomEvent('gs-music-stop'));   // music left playing from a tile would sound under the videos
     clearTimeout(closing);
     document.body.classList.add('attract-on');
     show();
@@ -111,6 +142,7 @@ export function stop() {
   clearTimeout(swapTimer);
   const gone = layer;
   layer = null;
+  stopMusic();
   const video = gone.querySelector('video');
   video.pause(); video.removeAttribute('src'); video.load();
   last = Date.now();

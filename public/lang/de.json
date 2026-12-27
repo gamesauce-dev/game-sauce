@@ -3442,6 +3442,8 @@
  "Attract mode": "Vorführmodus",
  "After 5 minutes without use, game videos play full screen until you press a key, click or use a controller. A game needs a video, a background picture, a clear logo and a cover. Sound follows the game music button.": "Nach 5 Minuten ohne Eingabe laufen Spielvideos im Vollbild, bis du eine Taste drückst, klickst oder einen Controller benutzt. Ein Spiel braucht ein Video, ein Hintergrundbild, ein freigestelltes Logo und ein Cover. Der Ton richtet sich nach der Taste für Spielmusik.",
  "Turn on Attract mode on this device": "Vorführmodus auf diesem Gerät einschalten",
+ "Game music takes precedence over the video's sound": "Spielmusik hat Vorrang vor dem Ton des Videos",
+ "A game with music plays it over the muted video, and you hear the video if the music ends first. A game with no music plays the video's sound.": "Ein Spiel mit Musik spielt diese über dem stummen Video, und wenn die Musik zuerst endet, hörst du das Video. Ein Spiel ohne Musik spielt den Ton des Videos.",
  "Preview now": "Jetzt ansehen",
  "Press any key or click to return": "Beliebige Taste drücken oder klicken, um zurückzukehren",
  "Games that qualify: {n}": "Passende Spiele: {n}",
