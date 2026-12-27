@@ -135,9 +135,48 @@ export function installedEpic({ root = programData(), said = epicFromRegistry() 
   return [...found.values()];
 }
 
+/** Where Steam is installed on this computer. Null where it is not looked for (only Windows and Mac are). */
+function steamFolder({ platform = process.platform, query = regQuery } = {}) {
+  if (platform === 'darwin') return path.join(os.homedir(), 'Library', 'Application Support', 'Steam');
+  if (platform !== 'win32') return null;
+  for (const [key, name] of [['HKCU\\Software\\Valve\\Steam', 'SteamPath'], ['HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam', 'InstallPath']]) {
+    const found = regValue(query([key, '/v', name]) || '', name);
+    if (found) return found;
+  }
+  return path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Steam');
+}
+
+/**
+ * Steam games on this computer: one appmanifest_<id>.acf per game, in Steam's own folder and each extra library folder.
+ * Empty when Steam is not here; null when it cannot be read, so the server keeps what it had.
+ */
+export function installedSteam({ steamRoot, ...options } = {}) {
+  const root = steamRoot === undefined ? steamFolder(options) : steamRoot;
+  if (!root) return null;
+  try {
+    if (!fs.existsSync(path.join(root, 'steamapps'))) return [];
+    const libraries = new Set([path.resolve(root)]);
+    const list = path.join(root, 'steamapps', 'libraryfolders.vdf');
+    if (fs.existsSync(list)) for (const m of fs.readFileSync(list, 'utf8').matchAll(/"path"\s+"((?:\\.|[^"\\])*)"/g)) libraries.add(path.resolve(m[1].replace(/\\(.)/g, '$1')));
+    const found = new Set();
+    for (const library of libraries) {
+      const apps = path.join(library, 'steamapps');
+      if (!fs.existsSync(apps)) continue;   // a library on a drive that is not plugged in
+      for (const name of fs.readdirSync(apps).filter((n) => /^appmanifest_\d+\.acf$/.test(n))) {
+        try {
+          const text = fs.readFileSync(path.join(apps, name), 'utf8');
+          const id = /"appid"\s+"(\d{1,10})"/.exec(text)?.[1], state = Number(/"StateFlags"\s+"(\d+)"/.exec(text)?.[1]);
+          if (id && (state & 4)) found.add(id);   // 4 = fully installed
+        } catch { /* one unreadable file does not hide the others */ }
+      }
+    }
+    return [...found].map((id) => ({ source: 'steam', id }));
+  } catch { return null; }
+}
+
 /** { installed, read }: what is on this PC, and which stores could be read (the server forgets old entries only for those). */
 export function readInstalled(options = {}) {
-  const parts = { gog: installedGog(options), epic: installedEpic(options) };
+  const parts = { gog: installedGog(options), epic: installedEpic(options), steam: installedSteam(options) };
   return { installed: Object.values(parts).flatMap((p) => p || []).map(({ source, id }) => ({ source, id })), read: Object.keys(parts).filter((k) => parts[k]) };
 }
 

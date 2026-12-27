@@ -229,7 +229,8 @@ function fakeInstalls() {
 
 test('installed games: only complete ones that are still on disk, with what starts them', () => {
   const query = fakeInstalls(), options = { query, root: PD, said: null };
-  assert.deepEqual(reader.readInstalled(options), { installed: [{ source: 'gog', id: 'gog_1' }, { source: 'epic', id: 'e1' }], read: ['gog', 'epic'] });
+  options.steamRoot = path.join(TMP, 'no-steam');   // never this computer's own Steam
+  assert.deepEqual(reader.readInstalled(options), { installed: [{ source: 'gog', id: 'gog_1' }, { source: 'epic', id: 'e1' }], read: ['gog', 'epic', 'steam'] });
   assert.equal(reader.startCommand('epic', 'e1', options).args[1], 'com.epicgames.launcher://apps/ns1%3Ae1%3AHeron?action=launch&silent=true');
   const gog = reader.startCommand('gog', 'gog_1', options);
   assert.deepEqual(gog.args.slice(0, 2), ['/command=runGame', '/gameId=1']);
@@ -374,4 +375,34 @@ test('your own games carry their place in the launcher list, kept per PC and rep
   await send(names.slice(1));   // the first is removed in the launcher: the rest move up, without pressing Add
   const after = await at();
   assert.deepEqual([after[0], after[1], after[11]], [['Own 01', null], ['Own 02', 1], ['Own 12', 11]]);
+});
+
+test('installed Steam games are read from every library folder, and only finished installs count', () => {
+  const root = path.join(TMP, 'steam'), other = path.join(TMP, 'steam-other');
+  const manifest = (dir, id, state) => { fs.mkdirSync(path.join(dir, 'steamapps'), { recursive: true }); fs.writeFileSync(path.join(dir, 'steamapps', `appmanifest_${id}.acf`), `"AppState"\n{\n\t"appid"\t\t"${id}"\n\t"StateFlags"\t\t"${state}"\n}\n`); };
+  manifest(root, 220, 4); manifest(root, 400, 1026); manifest(other, 620, 6);
+  const q = (p) => `\t\t"path"\t\t"${p.replace(/\\/g, '\\\\')}"\n`;
+  fs.writeFileSync(path.join(root, 'steamapps', 'libraryfolders.vdf'), `"libraryfolders"\n{\n${q(root)}${q(other)}${q(path.join(TMP, 'unplugged'))}}\n`);
+  assert.deepEqual(reader.installedSteam({ steamRoot: root }).map((g) => g.id).sort(), ['220', '620']);
+  assert.deepEqual(reader.installedSteam({ steamRoot: path.join(TMP, 'no-steam') }), [], 'no Steam here: nothing is installed');
+  assert.equal(reader.installedSteam({ platform: 'linux' }), null, 'not looked for');
+});
+
+test('once a PC has listed its Steam games, its Steam Play buttons follow that list; other PCs keep the switch', async () => {
+  const me = "(SELECT id FROM users WHERE username = 'padmin')";
+  db.prepare(`INSERT INTO digital_games (user_id, store, app_id, name) VALUES (${me}, 'steam', '220', 'Here'), (${me}, 'steam', '400', 'Switched On Elsewhere')`).run();
+  db.prepare(`INSERT INTO digital_marks (user_id, store, app_id, play) VALUES (${me}, 'steam', '400', 1)`).run();
+  const mac = 'ee'.repeat(16), windows = 'ff'.repeat(16);
+  const send = async (installed) => {
+    const { token } = (await call('/api/digital/pc/link', { method: 'POST', body: { pc: mac } })).body;
+    await call('/api/launcher/library', { method: 'POST', token: null, body: { token, games: [], problems: [], installed, installed_read: ['steam'] } });
+  };
+  const steam = async (pc, extra = '') => (await call(`/api/digital/games?pc=${pc}&stores=steam${extra}`)).body.items.map((g) => [g.name, Boolean(g.launch_url), Boolean(g.play_auto)]);
+  await send([{ source: 'steam', id: '220' }, { source: 'steam', id: '228980' }]);
+  assert.equal((await call('/api/digital/pc')).body.installed, 1, 'Steam\'s own tools are not counted');
+  assert.deepEqual(await steam(mac), [['Here', true, true], ['Switched On Elsewhere', false, true]]);
+  assert.deepEqual(await steam(mac, '&installed=1'), [['Here', true, true]]);
+  assert.deepEqual(await steam(windows), [['Here', false, false], ['Switched On Elsewhere', true, false]]);
+  await send([]);   // everything uninstalled: still follows the list
+  assert.deepEqual(await steam(mac, '&installed=1'), []);
 });

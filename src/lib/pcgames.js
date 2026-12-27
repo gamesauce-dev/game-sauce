@@ -64,7 +64,7 @@ export function readGames(list) {
  * launcher could read, so a store it could not read keeps what it had. A game listed twice by a store is marked under both of its ids.
  */
 export function saveInstalled(userId, pc, games, installed, read) {
-  const stores = (Array.isArray(read) ? read : []).filter((x) => x === 'gog' || x === 'epic' || x === 'own');
+  const stores = (Array.isArray(read) ? read : []).filter((x) => x === 'gog' || x === 'epic' || x === 'own' || x === 'steam');
   if (!pc || !stores.length) return 0;
   const list = (Array.isArray(installed) ? installed.slice(0, MAX_INSTALLED) : []).filter((g) => g && stores.includes(g.source) && /^[\w.-]{1,120}$/.test(String(g.id)));
   const ids = new Map();
@@ -77,12 +77,16 @@ export function saveInstalled(userId, pc, games, installed, read) {
     for (const s of stores) db.prepare('DELETE FROM digital_installed WHERE user_id = ? AND pc = ? AND source = ?').run(userId, pc, s);
     const put = db.prepare('INSERT OR REPLACE INTO digital_installed (user_id, pc, source, source_id, updated) VALUES (?, ?, ?, ?, ?)');
     for (const [id, source] of ids) put.run(userId, pc, source, id, now);
+    // Noted even when no Steam game is installed: from then on this PC's Steam Play buttons follow the list, not the hand-set switch.
+    if (stores.includes('steam')) put.run(userId, pc, 'steam', '', now);
     // A browser whose storage was cleared makes a new id: only the PCs heard from most recently are kept.
     for (const old of db.prepare('SELECT pc FROM digital_installed WHERE user_id = ? GROUP BY pc ORDER BY MAX(updated) DESC LIMIT -1 OFFSET ?').all(userId, MAX_PCS)) {
       db.prepare('DELETE FROM digital_installed WHERE user_id = ? AND pc = ?').run(userId, old.pc);
     }
   })();
-  return list.length;
+  // Steam's own tools and runtimes are installed too: only games in the person's list are counted.
+  const mine = new Set(db.prepare("SELECT app_id FROM digital_games WHERE user_id = ? AND store = 'steam'").all(userId).map((r) => r.app_id));
+  return list.filter((g) => g.source !== 'steam' || mine.has(String(g.id))).length;
 }
 
 /**

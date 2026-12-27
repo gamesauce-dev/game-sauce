@@ -102,7 +102,11 @@ export function setMark(userId, store, appId, field, value) {
 
 /** The person's own list for the page: store chips and tiles. Steam's cover art is a fixed public address per app id.
  *  Hidden games stay out unless asked for (hidden: 'show' adds them, 'only' lists only them); favourites: true lists only favourites. */
-const ON_PC = "g.store != 'steam' AND EXISTS (SELECT 1 FROM digital_installed di WHERE di.user_id = g.user_id AND di.pc = ? AND di.source_id = g.source_id)";
+const ON_PC = "g.store != 'steam' AND EXISTS (SELECT 1 FROM digital_installed di WHERE di.user_id = g.user_id AND di.pc = ? AND di.source != 'steam' AND di.source_id = g.source_id)";
+// Steam's Play: once the launcher has listed a PC's installed Steam games, that list decides it there; on any other PC, the hand-set switch does.
+const STEAM_LISTED = "g.store = 'steam' AND EXISTS (SELECT 1 FROM digital_installed sl WHERE sl.user_id = g.user_id AND sl.pc = ? AND sl.source = 'steam')";
+const STEAM_HERE = "EXISTS (SELECT 1 FROM digital_installed sh WHERE sh.user_id = g.user_id AND sh.pc = ? AND sh.source = 'steam' AND sh.source_id = g.app_id)";
+const PLAY = `(CASE WHEN ${STEAM_LISTED} THEN ${STEAM_HERE} ELSE COALESCE(m.play, 0) END)`;   // takes the PC twice
 
 export function listGames(userId, { store = '', stores = [], platforms = [], q = '', sort = 'name', favourites = false, nocover = false, installed = false, hidden = '', pc = '' } = {}) {
   if (nocover) forgetMissingConsoleCovers();
@@ -130,14 +134,14 @@ export function listGames(userId, { store = '', stores = [], platforms = [], q =
   if (favourites) where.push('COALESCE(m.favourite, 0) = 1');
   // No cover: console games with no picture yet (a Steam game's cover is Steam's own public picture, so those are never counted here).
   if (nocover) where.push("g.store != 'steam' AND COALESCE(NULLIF(um.cover_path, ''), NULLIF(dd.cover_path, '')) IS NULL");
-  // "installed" = a Steam game whose play button was switched on, or a PC game the launcher found on the PC this browser is on.
-  if (installed) { where.push(`(COALESCE(m.play, 0) = 1 OR ${ON_PC})`); args.push(String(pc)); }
+  // "installed" = a Steam game whose play button is on here, or a PC game the launcher found on the PC this browser is on.
+  if (installed) { where.push(`(${PLAY} = 1 OR ${ON_PC})`); args.push(String(pc), String(pc), String(pc)); }
   if (hidden === 'only') where.push('COALESCE(m.hidden, 0) = 1');
   else if (hidden !== 'show') where.push('COALESCE(m.hidden, 0) = 0');
   const order = sort === 'hours' ? 'g.minutes DESC, g.name COLLATE NOCASE' : sort === 'recent' ? 'COALESCE(g.last_played, 0) DESC, g.name COLLATE NOCASE' : sort === 'added' ? 'g.id DESC' : 'g.name COLLATE NOCASE';
   // Console games (PlayStation, Xbox) carry the country of the store they came from, and their cover is the picture downloaded for them.
   const rows = db.prepare(`SELECT g.id AS row_id, g.store, g.app_id, g.name, g.minutes, g.last_played, g.country, g.platform, g.os, COALESCE(um.cover_path, dd.cover_path) AS cover_path, dd.json AS details_json, um.json AS user_json,
-      COALESCE(m.favourite, 0) AS favourite, COALESCE(m.hidden, 0) AS hidden, COALESCE(m.play, 0) AS play, COALESCE(m.physical, 0) AS physical,
+      COALESCE(m.favourite, 0) AS favourite, COALESCE(m.hidden, 0) AS hidden, ${PLAY} AS play, (${STEAM_LISTED}) AS play_auto, COALESCE(m.physical, 0) AS physical,
       EXISTS (SELECT 1 FROM physical_games pg WHERE pg.user_id = g.user_id AND pg.digital_app_id = g.app_id AND g.store = 'xbox') AS disc_linked, g.source_id,
       (SELECT di.source FROM digital_installed di WHERE di.user_id = g.user_id AND di.pc = ? AND di.source_id = g.source_id) AS pc_source,
       (SELECT dp.position FROM digital_positions dp WHERE dp.user_id = g.user_id AND dp.pc = ? AND dp.source_id = g.source_id) AS launcher_position,
@@ -146,7 +150,7 @@ export function listGames(userId, { store = '', stores = [], platforms = [], q =
       LEFT JOIN digital_details dd ON dd.store = g.store AND dd.app_id = g.app_id
       LEFT JOIN digital_user_meta um ON um.user_id = g.user_id AND um.store = g.store AND um.app_id = g.app_id
       LEFT JOIN steam_art sa ON g.store = 'steam' AND sa.app_id = g.app_id
-    WHERE ${where.join(' AND ')} ORDER BY ${order}`).all(String(pc), String(pc), ...args);
+    WHERE ${where.join(' AND ')} ORDER BY ${order}`).all(String(pc), String(pc), String(pc), String(pc), String(pc), ...args);
   const byName = (a, b) => fileKey(a.name).localeCompare(fileKey(b.name), 'en', { numeric: true }) || String(a.name).localeCompare(String(b.name));
   // The year a game came out: the person's own correction first, then what the store or provider said ("16 Nov, 2004", "2019"). None sorts last.
   const yearOf = (r) => { for (const j of [r.user_json, r.details_json]) { try { const m = /(\d{4})/.exec(String(JSON.parse(j || 'null')?.release || '')); if (m) return Number(m[1]); } catch { /* not JSON */ } } return 9999; };
@@ -203,13 +207,13 @@ export function countGames(userId, pc = '') {
   const r = db.prepare(`SELECT COUNT(*) AS total,
       SUM(CASE WHEN COALESCE(m.hidden, 0) = 0 THEN 1 ELSE 0 END) AS visible,
       SUM(CASE WHEN COALESCE(m.favourite, 0) = 1 AND COALESCE(m.hidden, 0) = 0 THEN 1 ELSE 0 END) AS favourites,
-      SUM(CASE WHEN (COALESCE(m.play, 0) = 1 OR (${ON_PC})) AND COALESCE(m.hidden, 0) = 0 THEN 1 ELSE 0 END) AS installed,
+      SUM(CASE WHEN (${PLAY} = 1 OR (${ON_PC})) AND COALESCE(m.hidden, 0) = 0 THEN 1 ELSE 0 END) AS installed,
       SUM(CASE WHEN COALESCE(m.hidden, 0) = 1 THEN 1 ELSE 0 END) AS hidden,
       SUM(CASE WHEN g.store != 'steam' AND COALESCE(m.hidden, 0) = 0 AND COALESCE(NULLIF(um.cover_path, ''), NULLIF(dd.cover_path, '')) IS NULL THEN 1 ELSE 0 END) AS nocover
     FROM digital_games g LEFT JOIN digital_marks m ON m.user_id = g.user_id AND m.store = g.store AND m.app_id = g.app_id
       LEFT JOIN digital_details dd ON dd.store = g.store AND dd.app_id = g.app_id
       LEFT JOIN digital_user_meta um ON um.user_id = g.user_id AND um.store = g.store AND um.app_id = g.app_id
-    WHERE g.user_id = ?`).get(String(pc), userId);
+    WHERE g.user_id = ?`).get(String(pc), String(pc), String(pc), userId);
   return { total: r.total || 0, visible: r.visible || 0, favourites: r.favourites || 0, nocover: r.nocover || 0, installed: r.installed || 0, hidden: r.hidden || 0 };
 }
 

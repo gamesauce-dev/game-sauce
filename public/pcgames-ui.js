@@ -12,8 +12,8 @@ export function initPcGames({ api, toast, onSaved }) {
   const paint = (p) => {
     if (!p.waiting) { box.innerHTML = ''; return; }
     const problems = p.problems.map((x) => `<p class="note pc-problem">${esc(x)}</p>`).join('');
-    if (!p.stores.length) { box.innerHTML = `${problems}<p class="note">No games were found on that PC.</p>`; return; }
     const installed = p.installed ? `<p class="note">Installed on this PC: ${n(p.installed)}. Their Play buttons are on already.</p>` : '';
+    if (!p.stores.length) { box.innerHTML = `${problems}${installed || '<p class="note">No games were found on that PC.</p>'}`; return; }
     box.innerHTML = `${problems}${installed}${p.stores.map((s) => `
       <div class="pc-store" data-source="${esc(s.source)}">
         <label class="policy-row"><input type="checkbox" class="pc-take"${s.source === 'xbox' ? '' : ' checked'} />
@@ -53,7 +53,7 @@ export function initPcGames({ api, toast, onSaved }) {
         await new Promise((ok) => setTimeout(ok, 2000));
         if (mine !== asking || !state.isConnected) return;
         const p = await api('/digital/pc');
-        if (p.waiting && p.at !== before) { state.textContent = 'Choose what to add.'; onSaved?.(); return paint(p); }
+        if (p.waiting && p.at !== before) { state.textContent = p.stores.length ? 'Choose what to add.' : ''; onSaved?.(); return paint(p); }
       }
       state.textContent = 'Nothing came back. Check that the launcher is installed and set up on this PC (press Set up this PC).';
     } catch (err) { state.textContent = err.message; }

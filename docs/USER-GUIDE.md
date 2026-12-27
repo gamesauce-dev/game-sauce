@@ -459,7 +459,7 @@ Under **Tools → Steam** each person can show the games they own on Steam, with
 3. In Steam, set Profile → Edit profile → Privacy settings → **Game details** to **Public**. Without that Steam returns nothing.
 4. Paste both into game-sauce, press **Save**, then **Fetch my games**.
 
-The play button on a tile opens the game in Steam (`steam://rungameid/...`). That only works in a browser on a PC that has Steam installed, and the browser asks permission the first time. game-sauce never downloads or changes anything on Steam. **Remove** deletes your key and list from game-sauce.
+The play button on a tile opens the game in Steam (`steam://rungameid/...`). You switch it on per game, or let **Get my PC games** follow what is installed on each computer ([how](#installed-steam-games-windows-and-mac)). That only works in a browser on a PC that has Steam installed, and the browser asks permission the first time. game-sauce never downloads or changes anything on Steam. **Remove** deletes your key and list from game-sauce.
 ### PlayStation, Nintendo and Xbox games (from a CSV)
 
 There is no store login to read console libraries from (except the Xbox list GOG Galaxy may hold, above), so you bring them in from a CSV under **Tools → Add My Games** (choose **Digital**). Everyone can do this for their own list. The games go beside your Steam games, with one chip each for PlayStation, Nintendo and Xbox. Every tile is badged with its console: PS3, PS4, PS5, PSP or VITA; SWITCH 2, SWITCH, WII, WII U, 3DS or DS; XBOX, XBOX 360, XBOX ONE or X|S; PC games have a PC chip of their own. **Download a blank Digital CSV** gives you a file with the column names ready to fill in.
@@ -526,6 +526,10 @@ Details and covers are looked up in the background with the providers under **Se
 - The EA app and Ubisoft Connect are not read.
 
 If a GOG, Epic or added game opens behind the browser, the launcher brings it forward: it watches the game's folder for up to two minutes, and leaves you alone if you have switched to something else. It notes what it did in `.gamesauce\launcher.log` in your user folder. Steam games are started by Steam itself and are not watched.
+
+#### Installed Steam games (Windows and Mac)
+
+**Get my PC games** also reads which Steam games are installed on that computer, on a Mac as well as on Windows. From then on, in that browser, a Steam game has **▶** only if it is installed there, and the hand-set Play switch is not shown. Press it again after installing or removing games. A browser you have never pressed it in keeps the switch. On a Mac, set up the launcher first (`sh launcher/install-macos.sh`), then **Set up this PC**. Download the launcher again if yours is older than this feature.
 
 #### Games from no store
 

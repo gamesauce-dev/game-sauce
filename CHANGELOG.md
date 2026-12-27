@@ -4,6 +4,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Added
+
+- **Get my PC games** reads which Steam games are installed, on Windows and Mac. In that browser, Steam's **▶** then follows what is installed there instead of the switch set by hand. Download the launcher again.
+
 ### Fixed
 
 - Steam games with newer artwork showed no cover in Digital, Big Screen and the Carousel. game-sauce now asks Steam for each game's artwork address. Press **Refresh** on the Digital page once.

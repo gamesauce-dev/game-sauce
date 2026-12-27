@@ -544,7 +544,9 @@ export async function sendLibrary(rawUrl, { configFile = configPath(), fetchImpl
   if (!cfg?.servers.includes(link.server)) throw new LaunchError(`${link.server} is not set up on this PC yet. In game-sauce press "Set up this PC", save, then press Get my PC games again.`);
   const reader = await import('./pcgames.mjs');
   const own = reader.readOwn(cfg);
-  const readStores = read || (platform === 'win32' ? async () => ({ ...await reader.readPcGames(), ...reader.readInstalled() }) : null);
+  // On a Mac only Steam is read: which of its games are installed.
+  const readStores = read || (platform === 'win32' ? async () => ({ ...await reader.readPcGames(), ...reader.readInstalled() })
+    : platform === 'darwin' ? async () => ({ games: [], problems: [], ...reader.readInstalled() }) : null);
   if (!readStores && !own.games.length) throw new LaunchError('GOG and Epic games can only be read on Windows for now. Games you add yourself in "Set up this PC" work here too.');
   const found = readStores ? await readStores() : { games: [], problems: [], installed: [], read: [] };
   const games = [...found.games, ...own.games], problems = found.problems, installed = [...(found.installed || []), ...own.installed], looked = [...(found.read || []), 'own'];

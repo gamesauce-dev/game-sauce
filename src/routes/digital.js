@@ -110,7 +110,7 @@ router.get('/games/:store/:appId', async (req, res, next) => {
     } catch (err) { return next(err); }
   }
   if (store !== 'steam') return res.status(400).json({ error: 'Unknown store' });
-  const game = listGames(me(req), { store: 'steam', hidden: 'show' }).find((g) => g.app_id === String(req.params.appId));
+  const game = listGames(me(req), { store: 'steam', hidden: 'show', pc: pcOf(req) }).find((g) => g.app_id === String(req.params.appId));
   if (!game) return res.status(404).json({ error: 'That game is not in your list' });
   try { res.json({ game, details: await getDetails(game.app_id), ...collected(req, 'steam', game.app_id) }); }
   catch (err) { if (err.status) return res.status(err.status).json({ error: err.message, game, ...collected(req, 'steam', game.app_id) }); next(err); }
