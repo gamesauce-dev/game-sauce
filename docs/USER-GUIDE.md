@@ -529,7 +529,7 @@ If a GOG, Epic or added game opens behind the browser, the launcher brings it fo
 
 #### Installed Steam games (Windows and Mac)
 
-**Get my PC games** also reads which Steam games are installed on that computer, on a Mac as well as on Windows. From then on, in that browser, a Steam game has **▶** only if it is installed there, and the hand-set Play switch is not shown. Press it again after installing or removing games. A browser you have never pressed it in keeps the switch. On a Mac, set up the launcher first (`sh launcher/install-macos.sh`), then **Set up this PC**. Download the launcher again if yours is older than this feature.
+**Get my PC games** also reads which Steam games are installed on that computer, on a Mac as well as on Windows. From then on, in that browser, a Steam game has **▶** only if it is installed there, and the hand-set Play switch is not shown. Press it again after installing or removing games. A browser you have never pressed it in keeps the switch. On a Mac, set up the launcher first (in the downloaded `game-sauce-launcher` folder, run `sh install-macos.sh`), then **Set up this PC**. Download the launcher again if yours is older than this feature.
 
 #### Games from no store
 
