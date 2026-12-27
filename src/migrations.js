@@ -950,3 +950,9 @@ db.exec(`CREATE TABLE IF NOT EXISTS digital_positions (
   PRIMARY KEY (user_id, pc, source_id)
 )`);
 db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '84') ON CONFLICT(key) DO UPDATE SET value = '84'").run();
+
+/* ── v85: where Steam keeps each game's artwork (src/lib/steamart.js). Public information, shared by everyone. ── */
+db.exec(`CREATE TABLE IF NOT EXISTS steam_art (
+  app_id TEXT PRIMARY KEY, cover TEXT, header TEXT, fetched_at TEXT NOT NULL DEFAULT (datetime('now'))
+)`);
+db.prepare("INSERT INTO meta (key, value) VALUES ('schema_version', '85') ON CONFLICT(key) DO UPDATE SET value = '85'").run();

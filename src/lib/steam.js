@@ -6,6 +6,7 @@ import path from 'node:path';
 import db from '../db.js';
 import { encryptSecret, decryptSecret } from '../settings.js';
 import { sortTitle } from './metadata.js';
+import { refreshSteamArt } from './steamart.js';
 
 /** The name as it files in a list: "The Darkness II" sits under D, like the Library. Digits and symbols fall under #. */
 export const fileKey = (name) => sortTitle(String(name || '')) || String(name || '').toLowerCase();
@@ -80,6 +81,7 @@ export async function syncSteam(userId, fetchImpl = fetch) {
   const ins = db.prepare("INSERT INTO digital_games (user_id, store, app_id, name, minutes, last_played, img_icon) VALUES (?, 'steam', ?, ?, ?, ?, ?)");
   db.transaction(() => { del.run(userId); for (const g of rows) ins.run(userId, String(g.appid), g.name, g.minutes, g.last_played, g.img_icon); })();
   db.prepare("UPDATE digital_accounts SET last_sync = datetime('now'), last_error = NULL WHERE user_id = ? AND store = 'steam'").run(userId);
+  await refreshSteamArt(userId, fetchImpl);
   return { count: rows.length };
 }
 
@@ -138,10 +140,12 @@ export function listGames(userId, { store = '', stores = [], platforms = [], q =
       COALESCE(m.favourite, 0) AS favourite, COALESCE(m.hidden, 0) AS hidden, COALESCE(m.play, 0) AS play, COALESCE(m.physical, 0) AS physical,
       EXISTS (SELECT 1 FROM physical_games pg WHERE pg.user_id = g.user_id AND pg.digital_app_id = g.app_id AND g.store = 'xbox') AS disc_linked, g.source_id,
       (SELECT di.source FROM digital_installed di WHERE di.user_id = g.user_id AND di.pc = ? AND di.source_id = g.source_id) AS pc_source,
-      (SELECT dp.position FROM digital_positions dp WHERE dp.user_id = g.user_id AND dp.pc = ? AND dp.source_id = g.source_id) AS launcher_position
+      (SELECT dp.position FROM digital_positions dp WHERE dp.user_id = g.user_id AND dp.pc = ? AND dp.source_id = g.source_id) AS launcher_position,
+      sa.cover AS steam_cover, sa.header AS steam_header
     FROM digital_games g LEFT JOIN digital_marks m ON m.user_id = g.user_id AND m.store = g.store AND m.app_id = g.app_id
       LEFT JOIN digital_details dd ON dd.store = g.store AND dd.app_id = g.app_id
       LEFT JOIN digital_user_meta um ON um.user_id = g.user_id AND um.store = g.store AND um.app_id = g.app_id
+      LEFT JOIN steam_art sa ON g.store = 'steam' AND sa.app_id = g.app_id
     WHERE ${where.join(' AND ')} ORDER BY ${order}`).all(String(pc), String(pc), ...args);
   const byName = (a, b) => fileKey(a.name).localeCompare(fileKey(b.name), 'en', { numeric: true }) || String(a.name).localeCompare(String(b.name));
   // The year a game came out: the person's own correction first, then what the store or provider said ("16 Nov, 2004", "2019"). None sorts last.
@@ -150,12 +154,12 @@ export function listGames(userId, { store = '', stores = [], platforms = [], q =
   else if (sort === '-name') rows.sort((a, b) => byName(b, a));
   else if (sort === 'platform') rows.sort((a, b) => String(a.platform || a.store).localeCompare(String(b.platform || b.store)) || byName(a, b));
   else if (sort === 'year') rows.sort((a, b) => yearOf(a) - yearOf(b) || byName(a, b));
-  return rows.map(({ cover_path: coverPath, details_json: _dj, user_json: _uj, row_id: _id, source_id: sourceId, pc_source: pcSource, ...r }) => ({
+  return rows.map(({ cover_path: coverPath, details_json: _dj, user_json: _uj, row_id: _id, source_id: sourceId, pc_source: pcSource, steam_cover: steamCover, steam_header: steamHeader, ...r }) => ({
     ...r,
     hours: Math.round((r.minutes / 60) * 10) / 10,
-    cover_url: r.store === 'steam' ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${r.app_id}/library_600x900.jpg`
+    cover_url: r.store === 'steam' ? steamCover || `https://cdn.cloudflare.steamstatic.com/steam/apps/${r.app_id}/library_600x900.jpg`
       : coverPath ? `/api/digital/cover/${encodeURIComponent(r.store)}/${encodeURIComponent(r.app_id)}?v=${encodeURIComponent(path.basename(coverPath))}` : null,
-    cover_fallback_url: r.store === 'steam' ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${r.app_id}/header.jpg` : null,
+    cover_fallback_url: r.store === 'steam' ? steamHeader || `https://cdn.cloudflare.steamstatic.com/steam/apps/${r.app_id}/header.jpg` : null,
     // The launch link is only offered where the person switched "play" on for that game (not every game is installed).
     launch_url: r.store === 'steam' && r.play ? `steam://rungameid/${r.app_id}` : null,
     // Installed on the PC this browser is on: the page builds the launcher's link from this.
