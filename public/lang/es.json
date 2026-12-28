@@ -3496,5 +3496,22 @@
  "Starting the game…": "Iniciando el juego…",
  "Show installed games ({count})": "Mostrar los juegos instalados ({count})",
  "Show installed games": "Mostrar los juegos instalados",
- "Launcher position": "Posición en el launcher"
+ "Launcher position": "Posición en el launcher",
+ "WebP tool": "Herramienta WebP",
+ "A scheduled scan is running now.": "Hay un análisis programado en curso.",
+ "Choose how often from the list.": "Elige la frecuencia en la lista.",
+ "Database backups": "Copias de seguridad de la base de datos",
+ "Every hour": "Cada hora",
+ "Everything game-sauce can do on its own, on this server's clock.": "Todo lo que game-sauce puede hacer por sí solo, según el reloj de este servidor.",
+ "Last scheduled scan: {when}. New ROMs: {added}.": "Último análisis programado: {when}. ROM nuevas: {added}.",
+ "Looks through every enabled source for new, changed and missing games, the same as Scan all on the Sources page, and fetches details for the new ones.": "Revisa todos los orígenes activados en busca de juegos nuevos, modificados o que faltan, igual que «Analizar todo» en la página Orígenes, y obtiene los datos de los nuevos.",
+ "No scheduled scan has run yet.": "Todavía no se ha hecho ningún análisis programado.",
+ "Nothing is removed automatically.": "No se elimina nada automáticamente.",
+ "Scheduled tasks": "Tareas programadas",
+ "Schedules": "Programación",
+ "Source scanning": "Análisis de orígenes",
+ "Start at": "Empezar a las",
+ "These are the same settings as under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "Son los mismos ajustes que en Herramientas de la biblioteca, Herramienta WebP: al guardar en un sitio cambian los dos. Esa página explica qué hace la conversión y permite ejecutarla ahora o deshacerla.",
+ "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "Son los mismos ajustes que en Mantenimiento, Copias de seguridad: al guardar en un sitio cambian los dos.",
+ "WebP conversion": "Conversión a WebP"
 }

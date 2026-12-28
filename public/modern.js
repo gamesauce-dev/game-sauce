@@ -896,7 +896,7 @@ const TEXT_ICONS = [
   ['#modal-cancel, .modal-actions .btn-ghost', 'close'], ['#modal-ok.btn-danger', 'delete'], ['#modal-ok', 'tick'],
   ['#age-show-unrated, #age-show-converted, #group-show-unrated, #art-shared-show', 'visible'], ['#age-fetch', 'fetch'],
   ['#db-show-missing', 'show-orphans'], ['#db-purge-missing, #imgc-remove, [data-art-remove]', 'delete'],
-  ['#artfolders-save, #hash-save, #img-save, #imgc-save', 'save'], ['#hash-run, #imgc-run', 'play'], ['#hash-stop, #imgc-stop, #enrich-stop, #plat-fill-stop', 'stop'],
+  ['#artfolders-save, #hash-save, #img-save, #imgc-save, #sched-backup-save, #sched-imgc-save, #sched-scan-save', 'save'], ['#hash-run, #imgc-run', 'play'], ['#hash-stop, #imgc-stop, #enrich-stop, #plat-fill-stop', 'stop'],
   ['[data-open-missing]', 'search'], ['#imgc-estimate', 'stats'], ['#imgc-restore, #restore-apply', 'restore'], ['[data-imgc-cmp], .rp-find .btn', 'search']
 ];
 const TEXT_STOP = new Set(['delete', 'cancel', 'close', 'stop', 'database-backup-delete', 'clear-covers', 'user-disable', 'folder-disable']);

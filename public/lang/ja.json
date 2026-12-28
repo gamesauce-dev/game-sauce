@@ -3496,5 +3496,22 @@
  "Starting the game…": "ゲームを起動しています…",
  "Show installed games ({count})": "インストール済みのゲームを表示（{count}）",
  "Show installed games": "インストール済みのゲームを表示",
- "Launcher position": "ランチャー内の位置"
+ "Launcher position": "ランチャー内の位置",
+ "WebP tool": "WebPツール",
+ "A scheduled scan is running now.": "予約スキャンを実行中です。",
+ "Choose how often from the list.": "一覧から頻度を選んでください。",
+ "Database backups": "データベースのバックアップ",
+ "Every hour": "1時間ごと",
+ "Everything game-sauce can do on its own, on this server's clock.": "game-sauce が自動で行える作業の一覧です。時刻はこのサーバーの時計に従います。",
+ "Last scheduled scan: {when}. New ROMs: {added}.": "前回の予約スキャン: {when}。新しい ROM: {added}。",
+ "Looks through every enabled source for new, changed and missing games, the same as Scan all on the Sources page, and fetches details for the new ones.": "「ソース」ページの「すべてスキャン」と同じように、有効なすべてのソースで新規・変更・欠落したゲームを調べ、新しいゲームの詳細を取得します。",
+ "No scheduled scan has run yet.": "予約スキャンはまだ実行されていません。",
+ "Nothing is removed automatically.": "自動で削除されるものはありません。",
+ "Scheduled tasks": "予約タスク",
+ "Schedules": "スケジュール",
+ "Source scanning": "ソースのスキャン",
+ "Start at": "開始時刻",
+ "These are the same settings as under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "「ライブラリツール」の「WebPツール」と同じ設定です。どちらで保存しても両方に反映されます。そのページには変換の説明があり、すぐに実行したり元に戻したりできます。",
+ "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "「メンテナンス」の「バックアップ」と同じ設定です。どちらで保存しても両方に反映されます。",
+ "WebP conversion": "WebP 変換"
 }

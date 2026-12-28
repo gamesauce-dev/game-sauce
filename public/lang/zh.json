@@ -3496,5 +3496,22 @@
  "Starting the game…": "正在启动游戏…",
  "Show installed games ({count})": "显示已安装的游戏（{count}）",
  "Show installed games": "显示已安装的游戏",
- "Launcher position": "启动器中的位置"
+ "Launcher position": "启动器中的位置",
+ "WebP tool": "WebP 工具",
+ "A scheduled scan is running now.": "计划扫描正在运行。",
+ "Choose how often from the list.": "请从列表中选择频率。",
+ "Database backups": "数据库备份",
+ "Every hour": "每小时",
+ "Everything game-sauce can do on its own, on this server's clock.": "game-sauce 可以自动完成的所有任务，按本服务器的时间执行。",
+ "Last scheduled scan: {when}. New ROMs: {added}.": "上次计划扫描：{when}。新 ROM：{added}。",
+ "Looks through every enabled source for new, changed and missing games, the same as Scan all on the Sources page, and fetches details for the new ones.": "在每个已启用的来源中查找新增、更改和缺失的游戏（与“来源”页面的“全部扫描”相同），并获取新游戏的详细信息。",
+ "No scheduled scan has run yet.": "尚未运行过计划扫描。",
+ "Nothing is removed automatically.": "不会自动删除任何内容。",
+ "Scheduled tasks": "计划任务",
+ "Schedules": "计划",
+ "Source scanning": "来源扫描",
+ "Start at": "开始时间",
+ "These are the same settings as under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "这些设置与“游戏库工具”中的“WebP 工具”相同：在任一处保存都会同时更改两处。该页面说明了转换的作用，还可以立即运行或撤销转换。",
+ "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "这些设置与“维护”中的“备份”相同：在任一处保存都会同时更改两处。",
+ "WebP conversion": "WebP 转换"
 }

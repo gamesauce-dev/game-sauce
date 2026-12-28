@@ -1,5 +1,5 @@
 // Fingerprints in the background. A scan adds games at once, without reading them; this job then reads each new file in full (CRC32 + MD5 + SHA1, one pass),
-// which is slow for big files on a network share. It runs right after a scan, or only inside an overnight window the admin sets, and picks up where it
+// which is slow for big files on a network share. It runs right after a scan, or only inside an overnight window the admin sets (Settings > Schedules), and picks up where it
 // stopped (after a restart, or when the window closes): the games still waiting are simply the ones with no SHA1.
 //
 // When the fingerprints arrive: a game whose SHA1 already belongs to another game is a duplicate and is removed (the older one stays, as an inline scan

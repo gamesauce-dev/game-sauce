@@ -7,6 +7,7 @@ import { startUpdateNotifier } from './lib/updatenotify.js';
 import { startSnapshotTimer } from './lib/reports.js';
 import { startHashScheduler } from './lib/hashjob.js';
 import { startConvertScheduler } from './lib/webpjob.js';
+import { startScanScheduler } from './lib/scanjob.js';
 import { fetchLatestRelease } from './routes/emulators.js';
 
 const PORT = Number(process.env.PORT || 8080);
@@ -20,6 +21,7 @@ app.listen(PORT, HOST, () => {
   repairTgdbNumbers().then((n) => { if (n) console.log(`game-sauce: put names in place of ${n} saved genre or publisher number(s)`); }).catch(() => {});
   startConvertScheduler(); // stored pictures to WebP in the admin's window (off until switched on)
   startHashScheduler(); // fingerprints for games a scan added, in the background (or in the admin's overnight window)
+  startScanScheduler(); // a rescan of every source when a schedule is set under Settings → Schedules
   const filed = fileImportedByTitle();
   if (filed) console.log(`game-sauce: filed ${filed} imported game(s) under the console their title names`);
   startSnapshotTimer(); // one row of headline counts a day, for the Reports trends

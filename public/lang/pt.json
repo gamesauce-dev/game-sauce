@@ -3496,5 +3496,22 @@
  "Starting the game…": "Iniciando o jogo…",
  "Show installed games ({count})": "Mostrar os jogos instalados ({count})",
  "Show installed games": "Mostrar os jogos instalados",
- "Launcher position": "Posição no launcher"
+ "Launcher position": "Posição no launcher",
+ "WebP tool": "Ferramenta WebP",
+ "A scheduled scan is running now.": "Há uma verificação agendada em andamento.",
+ "Choose how often from the list.": "Escolha a frequência na lista.",
+ "Database backups": "Backups do banco de dados",
+ "Every hour": "A cada hora",
+ "Everything game-sauce can do on its own, on this server's clock.": "Tudo o que o game-sauce pode fazer sozinho, pelo relógio deste servidor.",
+ "Last scheduled scan: {when}. New ROMs: {added}.": "Última verificação agendada: {when}. ROMs novas: {added}.",
+ "Looks through every enabled source for new, changed and missing games, the same as Scan all on the Sources page, and fetches details for the new ones.": "Percorre todas as origens ativadas em busca de jogos novos, alterados e ausentes, como o “Verificar tudo” na página Origens, e busca os detalhes dos novos.",
+ "No scheduled scan has run yet.": "Nenhuma verificação agendada foi feita ainda.",
+ "Nothing is removed automatically.": "Nada é removido automaticamente.",
+ "Scheduled tasks": "Tarefas agendadas",
+ "Schedules": "Agendamentos",
+ "Source scanning": "Verificação das origens",
+ "Start at": "Começar às",
+ "These are the same settings as under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "São as mesmas configurações de Ferramentas da biblioteca, Ferramenta WebP: salvar em um lugar altera os dois. Aquela página explica o que a conversão faz e permite executá-la agora ou desfazê-la.",
+ "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "São as mesmas configurações de Manutenção, Backups: salvar em um lugar altera os dois.",
+ "WebP conversion": "Conversão para WebP"
 }

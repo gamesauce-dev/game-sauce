@@ -3496,5 +3496,22 @@
  "Starting the game…": "Spiel wird gestartet …",
  "Show installed games ({count})": "Installierte Spiele anzeigen ({count})",
  "Show installed games": "Installierte Spiele anzeigen",
- "Launcher position": "Position im Launcher"
+ "Launcher position": "Position im Launcher",
+ "WebP tool": "WebP-Werkzeug",
+ "A scheduled scan is running now.": "Ein geplanter Scan läuft gerade.",
+ "Choose how often from the list.": "Wähle aus der Liste, wie oft.",
+ "Database backups": "Datenbank-Backups",
+ "Every hour": "Stündlich",
+ "Everything game-sauce can do on its own, on this server's clock.": "Alles, was game-sauce von selbst erledigen kann, nach der Uhr dieses Servers.",
+ "Last scheduled scan: {when}. New ROMs: {added}.": "Letzter geplanter Scan: {when}. Neue ROMs: {added}.",
+ "Looks through every enabled source for new, changed and missing games, the same as Scan all on the Sources page, and fetches details for the new ones.": "Durchsucht alle aktivierten Quellen nach neuen, geänderten und fehlenden Spielen, wie „Alle scannen“ auf der Seite Quellen, und holt die Details zu den neuen.",
+ "No scheduled scan has run yet.": "Es ist noch kein geplanter Scan gelaufen.",
+ "Nothing is removed automatically.": "Nichts wird automatisch entfernt.",
+ "Scheduled tasks": "Geplante Aufgaben",
+ "Schedules": "Zeitpläne",
+ "Source scanning": "Quellen scannen",
+ "Start at": "Start um",
+ "These are the same settings as under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "Dies sind dieselben Einstellungen wie unter Bibliothekswerkzeuge, WebP-Werkzeug: Speichern an einer Stelle ändert beide. Jene Seite erklärt, was die Umwandlung tut, und kann sie sofort starten oder rückgängig machen.",
+ "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "Dies sind dieselben Einstellungen wie unter Wartung, Backups: Speichern an einer Stelle ändert beide.",
+ "WebP conversion": "WebP-Umwandlung"
 }

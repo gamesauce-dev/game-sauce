@@ -3507,5 +3507,22 @@
  "Starting the game…": "Avvio del gioco…",
  "Show installed games ({count})": "Mostra i giochi installati ({count})",
  "Show installed games": "Mostra i giochi installati",
- "Launcher position": "Posizione nel launcher"
+ "Launcher position": "Posizione nel launcher",
+ "WebP tool": "Strumento WebP",
+ "A scheduled scan is running now.": "È in corso una scansione programmata.",
+ "Choose how often from the list.": "Scegli la frequenza dall'elenco.",
+ "Database backups": "Backup del database",
+ "Every hour": "Ogni ora",
+ "Everything game-sauce can do on its own, on this server's clock.": "Tutto ciò che game-sauce può fare da solo, secondo l'orologio di questo server.",
+ "Last scheduled scan: {when}. New ROMs: {added}.": "Ultima scansione programmata: {when}. Nuove ROM: {added}.",
+ "Looks through every enabled source for new, changed and missing games, the same as Scan all on the Sources page, and fetches details for the new ones.": "Controlla tutte le sorgenti attive alla ricerca di giochi nuovi, modificati o mancanti, come «Scansiona tutto» nella pagina Sorgenti, e recupera le informazioni di quelli nuovi.",
+ "No scheduled scan has run yet.": "Nessuna scansione programmata è stata ancora eseguita.",
+ "Nothing is removed automatically.": "Nulla viene rimosso automaticamente.",
+ "Scheduled tasks": "Attività programmate",
+ "Schedules": "Pianificazioni",
+ "Source scanning": "Scansione delle sorgenti",
+ "Start at": "Avvio alle",
+ "These are the same settings as under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "Sono le stesse impostazioni di Strumenti libreria, Strumento WebP: salvando in un punto cambiano entrambi. Quella pagina spiega cosa fa la conversione e permette di avviarla subito o di annullarla.",
+ "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "Sono le stesse impostazioni di Manutenzione, Backup: salvando in un punto cambiano entrambi.",
+ "WebP conversion": "Conversione WebP"
 }

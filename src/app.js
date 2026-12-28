@@ -178,7 +178,19 @@ export function createApp() {
     res.json(collectStats());
   });
 
-  // Background fingerprints (Settings > Maintenance): status, the mode and overnight window, run now, stop.
+  // Scheduled source scanning (Settings > Schedules). The scan itself is the same one as Sources > Scan all (src/lib/scanjob.js).
+  api.get('/admin/scan-schedule', requireAuth, requireAdmin, async (req, res) => {
+    const { scanScheduleStatus } = await import('./lib/scanjob.js');
+    res.json(scanScheduleStatus());
+  });
+  api.put('/admin/scan-schedule', requireAuth, requireAdmin, async (req, res) => {
+    const { saveScanSchedule, scanScheduleStatus } = await import('./lib/scanjob.js');
+    try { saveScanSchedule(req.body || {}); } catch (err) { return res.status(err.status || 400).json({ error: err.message }); }
+    req.auditDetail = { every_hours: req.body?.every_hours, at: req.body?.at };
+    res.json(scanScheduleStatus());
+  });
+
+  // Background fingerprints (Settings > Schedules): status, the mode and overnight window, run now, stop.
   api.get('/admin/hashing', requireAuth, requireAdmin, async (req, res) => {
     const { hashStatus } = await import('./lib/hashjob.js');
     res.json(hashStatus());

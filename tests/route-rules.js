@@ -225,6 +225,8 @@ export const ROUTES = {
     'POST /admin/storage/reattach',
     'POST /admin/storage/clear',
     'GET /admin/stats',
+    'GET /admin/scan-schedule',
+    'PUT /admin/scan-schedule',
     'GET /admin/hashing',
     'PUT /admin/hashing',
     'POST /admin/hashing/run',

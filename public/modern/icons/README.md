@@ -2,7 +2,7 @@
 
 Small SVG pictures drawn on a 24-pixel grid, used by the Modern look. Where they come from:
 
-## From IconOven (114 of the 152)
+## From IconOven (114 of the 153)
 
 Most of these icons are from **IconOven** by **Appic Marketing**, under the **MIT licence** (https://iconoven.com/icons; also listed on https://icon-sets.iconify.design/iconoven/). Iconify lists it as "no attribution required, commercial use allowed"; it is credited here anyway.
 
@@ -12,7 +12,7 @@ Most of these icons are from **IconOven** by **Appic Marketing**, under the **MI
 
 MIT licence, summarised: you may use, copy, modify and redistribute the icons, as long as the copyright notice and the permission notice stay with them. The full text is in the repository's [LICENSE](../../../LICENSE) (the same licence); IconOven's own page is the authority for its wording.
 
-## Drawn or adapted for this project, or of an unrecorded source (42)
+## Drawn or adapted for this project, or of an unrecorded source (43)
 
 None of these matches an IconOven shape or the other common icon sets that were compared. If you know the origin of one and it needs credit, add it below.
 
@@ -20,6 +20,7 @@ None of these matches an IconOven shape or the other common icon sets that were 
 - add-platform-2.svg
 - big-screen.svg
 - carousel.svg
+- clock.svg
 - hardware.svg
 - plus.svg
 - export.svg

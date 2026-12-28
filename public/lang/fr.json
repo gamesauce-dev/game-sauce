@@ -3496,5 +3496,22 @@
  "Starting the game…": "Lancement du jeu…",
  "Show installed games ({count})": "Afficher les jeux installés ({count})",
  "Show installed games": "Afficher les jeux installés",
- "Launcher position": "Position dans le lanceur"
+ "Launcher position": "Position dans le lanceur",
+ "WebP tool": "Outil WebP",
+ "A scheduled scan is running now.": "Une analyse planifiée est en cours.",
+ "Choose how often from the list.": "Choisissez la fréquence dans la liste.",
+ "Database backups": "Sauvegardes de la base de données",
+ "Every hour": "Toutes les heures",
+ "Everything game-sauce can do on its own, on this server's clock.": "Tout ce que game-sauce peut faire tout seul, à l'heure de ce serveur.",
+ "Last scheduled scan: {when}. New ROMs: {added}.": "Dernière analyse planifiée : {when}. Nouvelles ROM : {added}.",
+ "Looks through every enabled source for new, changed and missing games, the same as Scan all on the Sources page, and fetches details for the new ones.": "Parcourt toutes les sources activées à la recherche de jeux nouveaux, modifiés ou manquants, comme « Tout analyser » sur la page Sources, et récupère les informations des nouveaux.",
+ "No scheduled scan has run yet.": "Aucune analyse planifiée n'a encore eu lieu.",
+ "Nothing is removed automatically.": "Rien n'est supprimé automatiquement.",
+ "Scheduled tasks": "Tâches planifiées",
+ "Schedules": "Planification",
+ "Source scanning": "Analyse des sources",
+ "Start at": "Démarrer à",
+ "These are the same settings as under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "Ce sont les mêmes réglages que dans Outils de la bibliothèque, Outil WebP : un enregistrement à l'un des deux endroits modifie les deux. Cette page explique ce que fait la conversion et permet de la lancer ou de l'annuler.",
+ "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "Ce sont les mêmes réglages que dans Maintenance, Sauvegardes : un enregistrement à l'un des deux endroits modifie les deux.",
+ "WebP conversion": "Conversion WebP"
 }

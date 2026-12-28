@@ -673,8 +673,33 @@
         </div>
       </div>
 
-      <div class="panel hidden" id="mod-hashing">
-        <h3>Fingerprints <span class="pill warn admin-only">admin</span></h3>
+      <div class="panel hidden" id="mod-schedules">
+        <h3>Scheduled tasks <span class="pill warn admin-only">admin</span></h3>
+        <p class="hint" style="margin-top:0">Everything game-sauce can do on its own, on this server's clock.</p>
+
+        <h4 class="sched-title">Database backups</h4>
+        <p class="hint" style="margin-top:0">These are the same settings as under Maintenance, Backups: saving in either place changes both.</p>
+        <div class="sched-row">
+          <label class="field"><span>Run</span>
+            <select id="sched-backup-interval" class="select">
+              <option value="0">Never (manual only)</option>
+              <option value="6">Every 6 hours</option>
+              <option value="12">Every 12 hours</option>
+              <option value="24">Daily</option>
+              <option value="168">Weekly</option>
+            </select>
+          </label>
+          <label class="field"><span>Keep the newest</span>
+            <input id="sched-backup-keep" class="select" type="number" min="1" max="365" value="7" style="width:90px" />
+          </label>
+          <label class="field sched-grow"><span>Folder on the server</span>
+            <input id="sched-backup-dir" class="select" type="text" placeholder="" autocomplete="off" style="width:100%" />
+          </label>
+          <button class="btn btn-primary" id="sched-backup-save" type="button">Save</button>
+        </div>
+        <p class="hint" id="sched-backup-status"></p>
+
+        <h4 class="sched-title">Fingerprints</h4>
         <p class="hint" style="margin-top:0">A fingerprint (CRC32, MD5 and SHA1) is worked out by reading a game's whole file. It is used to spot duplicates and to match a game to the official game lists exactly. It is not needed to play, download or launch a game: a game without one works as normal. Big files on a network share take a long time to read, so a scan now adds your games at once and the fingerprints follow in the background.</p>
         <div id="hash-status" class="hash-status"></div>
         <div class="hash-form">
@@ -689,6 +714,39 @@
           </div>
           <p class="hint" id="hash-msg"></p>
         </div>
+
+        <h4 class="sched-title">WebP conversion</h4>
+        <p class="hint" style="margin-top:0">These are the same settings as under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.</p>
+        <div class="hash-form">
+          <label class="policy-row"><input type="radio" name="sched-imgc-mode" value="off" /> <span><b>Not scheduled</b><br><small class="hint">Only when you press Run now.</small></span></label>
+          <label class="policy-row"><input type="radio" name="sched-imgc-mode" value="overnight" /> <span><b>Overnight</b><br><small class="hint">From <input type="time" id="sched-imgc-from" /> to <input type="time" id="sched-imgc-to" /> (this server's clock). One picture at a time; it stops when the window closes and carries on the next night.</small></span></label>
+          <label class="policy-row"><input type="radio" name="sched-imgc-keep-mode" value="days" /> <span><b>Remove each original after</b> <input type="number" id="sched-imgc-keep" min="1" max="90" step="1" /> <b>days</b><br><small class="hint">Counted from when that picture was converted. After that the original is gone for good and that conversion is final.</small></span></label>
+          <label class="policy-row"><input type="radio" name="sched-imgc-keep-mode" value="forever" /> <span><b>Keep the originals until I remove them</b><br><small class="hint">Nothing is removed automatically.</small></span></label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn btn-primary" id="sched-imgc-save" type="button">Save</button>
+          </div>
+          <p class="hint" id="sched-imgc-msg" role="status"></p>
+        </div>
+
+        <h4 class="sched-title">Source scanning</h4>
+        <p class="hint" style="margin-top:0">Looks through every enabled source for new, changed and missing games, the same as Scan all on the Sources page, and fetches details for the new ones.</p>
+        <div class="sched-row">
+          <label class="field"><span>Run</span>
+            <select id="sched-scan-every" class="select">
+              <option value="0">Never (manual only)</option>
+              <option value="1">Every hour</option>
+              <option value="6">Every 6 hours</option>
+              <option value="12">Every 12 hours</option>
+              <option value="24">Daily</option>
+              <option value="168">Weekly</option>
+            </select>
+          </label>
+          <label class="field" id="sched-scan-at-field"><span>Start at</span>
+            <input id="sched-scan-at" class="select" type="time" value="03:00" />
+          </label>
+          <button class="btn btn-primary" id="sched-scan-save" type="button">Save</button>
+        </div>
+        <p class="hint" id="sched-scan-status" role="status"></p>
       </div>
 
       <div class="panel hidden" id="mod-images">

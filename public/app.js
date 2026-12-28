@@ -4905,7 +4905,7 @@ const SETTINGS_MODULES = [
   { id: 'backup',    label: 'Backups',         mi: 'database-backup-save', ico: '🛟', adminOnly: true },
   { id: 'duplicates', label: 'Duplicate finder', mi: 'duplicate-finder', ico: '🧬', adminOnly: true },
   { id: 'health',    label: 'Health',          mi: 'heart', ico: '🩺', adminOnly: true },
-  { id: 'hashing',   label: 'Fingerprints',    mi: 'database-check', ico: '🔍', adminOnly: true },
+  { id: 'schedules', label: 'Scheduled tasks', mi: 'clock', ico: '🕒', adminOnly: true },
   { id: 'images',    label: 'WebP tool',       mi: 'rematch', ico: '🖼', adminOnly: true },
   { id: 'reports',   label: 'Reports & stats', mi: 'stats', ico: '📈', adminOnly: true }
 ];
@@ -4916,7 +4916,8 @@ const SETTINGS_GROUPS = [
   { id: 'account',  label: 'My account',          mi: 'my-account', ico: '👤', modules: ['profile', 'welcome', 'password', 'saves'] },
   { id: 'tools',    label: 'Library tools',       mi: 'maintenance', ico: '🧰', modules: ['dat', 'names', 'ratings', 'duplicates', 'images'], adminOnly: true },
   { id: 'assets',   label: 'Game assets',         mi: 'game-assets', ico: '🗂', modules: ['artfolders', 'gamevideos', 'gamemusic', 'bsart'], adminOnly: true },
-  { id: 'maint',    label: 'Maintenance',         mi: 'database-maintenance', ico: '🛠', modules: ['db', 'backup', 'hashing'], adminOnly: true },
+  { id: 'maint',    label: 'Maintenance',         mi: 'database-maintenance', ico: '🛠', modules: ['db', 'backup'], adminOnly: true },
+  { id: 'schedules', label: 'Schedules',          mi: 'clock', ico: '🕒', modules: ['schedules'], adminOnly: true },
   { id: 'status',   label: 'System health',       mi: 'health', ico: '🩺', modules: ['health', 'reports'], adminOnly: true },
   { id: 'security', label: 'Security & activity', mi: 'security', ico: '🛡', modules: ['sessions', 'audit'] },
   { id: 'server',   label: 'System setup',        mi: 'system', ico: '⚙', modules: ['country', 'users', 'groups', 'providers', 'platforms'], adminOnly: true }
@@ -4969,7 +4970,7 @@ async function loadVersionLine() {
   try { const v = await api('/version'); el.textContent = t('game-sauce {version} · database version {schema}', { version: v.version, schema: v.schema }); } catch { el.textContent = ''; }
 }
 
-/* ── Fingerprints module: the background job that reads new files for their CRC32 / MD5 / SHA1 ── */
+/* ── Fingerprints (on the Scheduled tasks page): the background job that reads new files for their CRC32 / MD5 / SHA1 ── */
 let imgcTimer = null;
 const imgLog = { offset: 0, limit: 25, total: 0 };
 const cmpIds = { orig: '', now: '', big: false };
@@ -5197,8 +5198,76 @@ async function loadHashing(fillForm = true) {   // fillForm: put the saved choic
   }
   $('#hash-run').disabled = s.running || !s.pending; $('#hash-stop').disabled = !s.running;
   // while this page is open and the job is working (or about to), keep the figures fresh
-  if (activeSettingsModule === 'hashing' && (s.running || (s.pending && s.mode !== 'overnight'))) hashTimer = setTimeout(() => loadHashing(false).catch(() => {}), 3000);
+  if (activeSettingsModule === 'schedules' && (s.running || (s.pending && s.mode !== 'overnight'))) hashTimer = setTimeout(() => loadHashing(false).catch(() => {}), 3000);
 }
+
+/* ── Scheduled tasks: backups and WebP conversion share their stored settings with their own pages; each page reads them afresh when it opens ── */
+function loadSchedules() {
+  const fail = (err) => toast(err.message, true);
+  loadHashing().catch(fail);
+  loadScheduledBackup().catch(fail);
+  loadScheduledConvert().catch(fail);
+  loadScanSchedule().catch(fail);
+}
+
+async function loadScheduledBackup() {
+  const { settings: s } = await api('/backup');
+  $('#sched-backup-interval').value = String(s.interval_hours);
+  $('#sched-backup-keep').value = s.keep;
+  $('#sched-backup-dir').value = s.dir;
+  $('#sched-backup-dir').placeholder = s.default_dir;
+  $('#sched-backup-status').innerHTML = [
+    s.last_at ? esc(t('Last scheduled or server backup: {when}.', { when: new Date(s.last_at).toLocaleString() })) : esc(t('No server backup has run yet.')),
+    s.last_error ? `<span style="color:var(--warn)">${esc(t('Last error: {error}', { error: s.last_error }))}</span>` : ''
+  ].filter(Boolean).join(' ');
+}
+
+async function loadScheduledConvert() {
+  const s = await api('/admin/images/convert');
+  $$('[name="sched-imgc-mode"]').forEach((r) => { r.checked = r.value === s.mode; });
+  $('#sched-imgc-from').value = s.window_start; $('#sched-imgc-to').value = s.window_end; $('#sched-imgc-keep').value = s.keep_days;
+  $$('[name="sched-imgc-keep-mode"]').forEach((r) => { r.checked = r.value === (s.keep_forever ? 'forever' : 'days'); });
+}
+
+const paintScanAt = () => $('#sched-scan-at-field').classList.toggle('hidden', Number($('#sched-scan-every').value) < 24);
+async function loadScanSchedule() {
+  const s = await api('/admin/scan-schedule');
+  $('#sched-scan-every').value = String(s.every_hours);
+  $('#sched-scan-at').value = s.at;
+  paintScanAt();
+  $('#sched-scan-status').innerHTML = [
+    s.running ? esc(t('A scheduled scan is running now.'))
+      : s.last_at ? esc(t('Last scheduled scan: {when}. New ROMs: {added}.', { when: new Date(s.last_at).toLocaleString(), added: s.last_added.toLocaleString() })) : esc(t('No scheduled scan has run yet.')),
+    s.last_error ? `<span style="color:var(--warn)">${esc(t('Last error: {error}', { error: s.last_error }))}</span>` : '',
+    esc(`${t('Server time now')}: ${s.server_time} (${s.server_tz})`)
+  ].filter(Boolean).join(' ');
+}
+
+$('#sched-scan-every')?.addEventListener('change', paintScanAt);
+$('#sched-scan-save')?.addEventListener('click', async () => {
+  try {
+    await api('/admin/scan-schedule', { method: 'PUT', body: JSON.stringify({ every_hours: Number($('#sched-scan-every').value), at: $('#sched-scan-at').value || undefined }) });
+    toast(t('Saved.'));
+    await loadScanSchedule();
+  } catch (err) { toast(err.message, true); }
+});
+$('#sched-backup-save')?.addEventListener('click', async () => {
+  try {
+    await api('/backup/settings', { method: 'PUT', body: JSON.stringify({
+      interval_hours: Number($('#sched-backup-interval').value), keep: Number($('#sched-backup-keep').value), dir: $('#sched-backup-dir').value.trim()
+    }) });
+    toast(t('Backup settings saved'));
+    await loadScheduledBackup();
+  } catch (err) { toast(err.message, true); }
+});
+$('#sched-imgc-save')?.addEventListener('click', async () => {
+  const picked = (name) => ($$(`[name="${name}"]`).find((r) => r.checked) || {}).value;
+  try {
+    await api('/admin/images/convert', { method: 'PUT', body: JSON.stringify({ mode: picked('sched-imgc-mode'), window_start: $('#sched-imgc-from').value, window_end: $('#sched-imgc-to').value, keep_days: Number($('#sched-imgc-keep').value), keep_forever: picked('sched-imgc-keep-mode') === 'forever' }) });
+    $('#sched-imgc-msg').textContent = t('Saved.');
+    await loadScheduledConvert();
+  } catch (err) { $('#sched-imgc-msg').textContent = err.message; toast(err.message, true); }
+});
 
 /* ── Backups module ── */
 /** Settings > Backups > Videos and music: pick a platform and what to include, see how much it is, download it as a zip. */
@@ -5593,6 +5662,7 @@ async function loadMySaves() {
 }
 
 function showSettingsModule(id) {
+  if (id === 'hashing') id = 'schedules';   // the Fingerprints page moved there
   // A saved or stale module the person may not open (e.g. an admin one after signing in as a member) falls back to the first allowed one.
   if (!SETTINGS_MODULES.some((m) => m.id === id && settingsModuleOk(m))) id = settingsGroupMods(settingsVisibleGroups()[0])[0].id;
   // Only one module at a time.
@@ -5623,7 +5693,7 @@ function showSettingsModule(id) {
   if (id === 'users') loadUsersForModule().catch((err) => toast(err.message, true));   // groups may have changed since Settings was opened
   if (id === 'groups') initGroupsPanel({ api, toast, confirmDialog, openList: openRatingList, onChanged: () => loadUsersForModule().catch(() => {}) });
   if (id === 'health') loadHealth();
-  if (id === 'hashing') loadHashing().catch((err) => toast(err.message, true));
+  if (id === 'schedules') loadSchedules();
   if (id === 'images') { loadImages().catch((err) => toast(err.message, true)); loadImageConvert().catch((err) => toast(err.message, true)); }
   if (id === 'reports') reports.load($('#reports-box'), { api, t, openLibrary: openLibraryWith }).catch((err) => toast(err.message, true));
   if (id === 'duplicates') loadDuplicates(true);

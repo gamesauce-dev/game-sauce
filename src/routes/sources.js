@@ -5,8 +5,9 @@ import path from 'node:path';
 import db from '../db.js';
 import { flushRecords } from '../lib/restrictions.js';
 import { dropRomFiles } from '../lib/romfiles.js';
-import { scanSource, scanAll, getScanProgress, getAllScanProgress, sourceRoots } from '../lib/scanner.js';
+import { scanSource, getScanProgress, getAllScanProgress, sourceRoots } from '../lib/scanner.js';
 import { getHashSettings, startHashJob } from '../lib/hashjob.js';
+import { rescanAll } from '../lib/scanjob.js';
 import { PLATFORM_SLUGS, PLATFORMS } from '../lib/platforms.js';
 
 const router = express.Router();
@@ -206,9 +207,7 @@ router.post('/:id/scan', async (req, res, next) => {
 
 router.post('/scan', async (req, res, next) => {
   try {
-    const inline = getHashSettings().mode === 'inline';
-    const results = await scanAll({ hash: req.body?.hash !== false && inline, deferHash: req.body?.hash !== false && !inline, enrich: req.body?.enrich === true });
-    startHashJob();
+    const results = await rescanAll({ hash: req.body?.hash !== false, enrich: req.body?.enrich === true });
     res.json({ sources: results });
   } catch (err) {
     next(err);
