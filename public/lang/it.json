@@ -3513,7 +3513,6 @@
  "Schedules": "Pianificazioni",
  "Source scanning": "Scansione delle sorgenti",
  "Start at": "Avvio alle",
- "These are the same settings as under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "Sono le stesse impostazioni di Strumenti libreria, Strumento WebP: salvando in un punto cambiano entrambi. Quella pagina spiega cosa fa la conversione e permette di avviarla subito o di annullarla.",
  "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "Sono le stesse impostazioni di Manutenzione, Backup: salvando in un punto cambiano entrambi.",
  "WebP conversion": "Conversione WebP",
  "WebP copies kept": "Copie WebP conservate",
@@ -3542,5 +3541,7 @@
  "Originals being kept": "Originali conservati",
  "Originals removed": "Rimozione degli originali",
  "When you remove them": "Quando li rimuovi",
- "{days} days after conversion": "{days} giorni dopo la conversione"
+ "{days} days after conversion": "{days} giorni dopo la conversione",
+ "When it runs on its own is set under Schedules.": "Quando viene eseguita da sola si imposta in Pianificazioni.",
+ "How long originals are kept is also set under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "Per quanto conservare gli originali si imposta anche in Strumenti libreria, Strumento WebP: salvando in un punto cambiano entrambi. Quella pagina spiega cosa fa la conversione e permette di avviarla subito o di annullarla."
 }

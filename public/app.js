@@ -5024,8 +5024,7 @@ async function loadImageConvert(fillForm = true) {
   const s = await api('/admin/images/convert');
   const mb = (n) => (n / 1048576).toFixed(1);
   if (fillForm) {
-    $$('[name="imgc-mode"]').forEach((r) => { r.checked = r.value === s.mode; });
-    $('#imgc-from').value = s.window_start; $('#imgc-to').value = s.window_end; $('#imgc-keep').value = s.keep_days;
+    $('#imgc-keep').value = s.keep_days;
     $$('[name="imgc-keep-mode"]').forEach((r) => { r.checked = r.value === (s.keep_forever ? 'forever' : 'days'); });
   }
   const rows = [], num = (v) => v.toLocaleString();
@@ -5059,7 +5058,11 @@ async function loadImageConvert(fillForm = true) {
     $('#imgc-save').dataset.bound = '1';
     const say = (m) => { $('#imgc-msg').textContent = m; };
     $('#imgc-save').addEventListener('click', async () => {
-      try { await api('/admin/images/convert', { method: 'PUT', body: JSON.stringify({ mode: ($$('[name="imgc-mode"]').find((r) => r.checked) || {}).value, window_start: $('#imgc-from').value, window_end: $('#imgc-to').value, keep_days: Number($('#imgc-keep').value), keep_forever: ($$('[name="imgc-keep-mode"]').find((r) => r.checked) || {}).value === 'forever' }) }); say(t('Saved.')); loadImageConvert(true); } catch (err) { say(err.message); toast(err.message, true); }
+      try { await api('/admin/images/convert', { method: 'PUT', body: JSON.stringify({ keep_days: Number($('#imgc-keep').value), keep_forever: ($$('[name="imgc-keep-mode"]').find((r) => r.checked) || {}).value === 'forever' }) }); say(t('Saved.')); loadImageConvert(true); } catch (err) { say(err.message); toast(err.message, true); }
+    });
+    $('#imgc-to-schedules').addEventListener('click', () => {
+      showSettingsModule('schedules');
+      setTimeout(() => $('#sched-webp')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 400);   // once the page above it has filled in
     });
     $('#imgc-estimate').addEventListener('click', async () => {
       say(t('Working it out…')); $('#imgc-estimate').disabled = true;

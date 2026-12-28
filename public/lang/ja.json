@@ -3502,7 +3502,6 @@
  "Schedules": "スケジュール",
  "Source scanning": "ソースのスキャン",
  "Start at": "開始時刻",
- "These are the same settings as under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "「ライブラリツール」の「WebPツール」と同じ設定です。どちらで保存しても両方に反映されます。そのページには変換の説明があり、すぐに実行したり元に戻したりできます。",
  "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "「メンテナンス」の「バックアップ」と同じ設定です。どちらで保存しても両方に反映されます。",
  "WebP conversion": "WebP 変換",
  "WebP copies kept": "保存中の WebP コピー",
@@ -3531,5 +3530,7 @@
  "Originals being kept": "保管中の元画像",
  "Originals removed": "元画像の削除",
  "When you remove them": "手動で削除するまで保管",
- "{days} days after conversion": "変換の {days} 日後"
+ "{days} days after conversion": "変換の {days} 日後",
+ "When it runs on its own is set under Schedules.": "自動で実行する時間は「スケジュール」で設定します。",
+ "How long originals are kept is also set under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "元画像の保管期間は「ライブラリツール」の「WebPツール」でも設定できます。どちらで保存しても両方に反映されます。そのページには変換の説明があり、すぐに実行したり元に戻したりできます。"
 }

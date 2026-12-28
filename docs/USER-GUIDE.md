@@ -297,7 +297,7 @@ Only one tile's panel is open at a time.
 
 - **Database backups:** the same settings as **⚙ → Maintenance → Backups** (see [section 14](#14-backups-and-restore-admin)). Saving in either place changes both.
 - **Fingerprints:** a fingerprint is worked out by reading a game's whole file, and is used to spot duplicates and match games to the official lists. Choose right after a scan, only inside an overnight window, or during the scan, and optionally a largest file size. **Run now** and **Stop** are here too.
-- **WebP conversion:** the same settings as **⚙ → Library tools → WebP tool**. Saving in either place changes both.
+- **WebP conversion:** when the stored pictures are converted on their own (off, or inside an overnight window), and how long originals are kept. The second is also set under **⚙ → Library tools → WebP tool**, where you can run or undo a conversion.
 - **Source scanning:** off, every hour, every 6 or 12 hours, or daily or weekly starting at a time you choose. It does what **Scan all** on the Sources page does, including fetching details for new games. A daily or weekly time that passed while the server was off is caught up once after it starts.
 
 ### Country and formats (admins)
