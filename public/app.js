@@ -5016,6 +5016,8 @@ async function loadImageLog() {
     $('#imgc-compare').classList.remove('hidden'); $('#imgc-cmp-close').focus({ preventScroll: true });
   }));
 }
+/** A summary as a small table, one fact to a line. */
+const factTable = (rows) => `<table class="fact-table"><tbody>${rows.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`;
 async function loadImageConvert(fillForm = true) {
   const box = $('#imgc-status'); if (!box) return;
   clearTimeout(imgcTimer);
@@ -5026,19 +5028,20 @@ async function loadImageConvert(fillForm = true) {
     $('#imgc-from').value = s.window_start; $('#imgc-to').value = s.window_end; $('#imgc-keep').value = s.keep_days;
     $$('[name="imgc-keep-mode"]').forEach((r) => { r.checked = r.value === (s.keep_forever ? 'forever' : 'days'); });
   }
-  const lines = [], num = (v) => v.toLocaleString();
+  const rows = [], num = (v) => v.toLocaleString();
   if (s.running) {
-    lines.push(t('Running: {done} of {total} pictures looked at (converted {converted}, left as they were {skipped}, failed {failed}), {saved} MB saved so far.', { done: num(s.done), total: num(s.total), converted: num(s.converted), skipped: num(s.skipped), failed: num(s.failed), saved: mb(s.bytes_saved) }));
-    if (s.limit) lines.push(t('This is a trial: it stops after {limit} converted.', { limit: num(s.limit) }));
-    if (s.current) lines.push(t('Now: {name}', { name: s.current }));
+    rows.push([t('Running'), t('{done} of {total} pictures looked at', { done: num(s.done), total: num(s.total) })], [t('Converted'), num(s.converted)], [t('Left as they were'), num(s.skipped)], [t('Failed'), num(s.failed)], [t('Saved so far'), `${mb(s.bytes_saved)} MB`]);
+    if (s.limit) rows.push([t('Trial'), t('Stops after {limit} converted', { limit: num(s.limit) })]);
+    if (s.current) rows.push([t('Now'), s.current]);
   } else if (s.mode === 'overnight') {
-    lines.push(t('Scheduled from {start} to {end} (server time now {now}, {zone}).', { start: s.window_start, end: s.window_end, now: s.server_time, zone: s.server_tz }));
-    if (s.paused) lines.push(t('Stopped for now.'));
-  } else lines.push(t('Not scheduled.'));
-  if (!s.running && s.limit_reached) lines.push(t('The last run stopped after {count} pictures, as asked.', { count: num(s.converted) }));
-  lines.push(t('In total: pictures converted {count}, {before} MB became {after} MB ({saved} MB saved).', { count: num(s.converted_total), before: mb(s.before_total), after: mb(s.after_total), saved: mb(s.saved_total) }));
-  lines.push(t(s.keep_forever ? 'Originals being kept: {count} ({size} MB), until you remove them.' : 'Originals being kept: {count} ({size} MB), each removed {days} days after its conversion.', { count: num(s.originals_kept), size: mb(s.originals_kept_bytes), days: s.keep_days }));
-  box.textContent = lines.join(' ');
+    rows.push([t('Schedule'), `${s.window_start} – ${s.window_end}`], [t('Server time now'), `${s.server_time} (${s.server_tz})`]);
+    if (s.paused) rows.push([t('Status'), t('Stopped for now.')]);
+  } else rows.push([t('Schedule'), t('Not scheduled.')]);
+  if (!s.running && s.limit_reached) rows.push([t('Last run'), t('Stopped after {count} pictures, as asked', { count: num(s.converted) })]);
+  rows.push([t('Pictures converted'), num(s.converted_total)], [t('Size before'), `${mb(s.before_total)} MB`], [t('Size after'), `${mb(s.after_total)} MB`], [t('Space saved'), `${mb(s.saved_total)} MB`],
+    [t('Originals being kept'), `${num(s.originals_kept)} (${mb(s.originals_kept_bytes)} MB)`],
+    [t('Originals removed'), s.keep_forever ? t('When you remove them') : t('{days} days after conversion', { days: s.keep_days })]);
+  box.innerHTML = factTable(rows);
   // The progress bar: a trial counts toward its limit, a full run toward every picture; the time left is worked out from the pace so far.
   const bar = $('#imgc-progress');
   if (s.running) {
@@ -5123,12 +5126,13 @@ async function loadImages() {
   $('#img-range').textContent = `${s.min}–${s.max}`;
   const saved = s.stats.bytes_in ? Math.round(100 - (100 * s.stats.bytes_out) / s.stats.bytes_in) : 0;
   const st = s.stats, num = (v) => v.toLocaleString();
-  box.textContent = s.available
-    ? [t('WebP copies kept: {files} ({size} MB).', { files: num(s.cache.files), size: mb(s.cache.bytes) }),
-      t('Since the server started: thumbnails made {thumbnails}, full-size pictures converted {converted}, kept as they were (no real saving) {kept}, failed {failed}.', { thumbnails: num(st.thumbnails), converted: num(st.converted), kept: num(st.kept_original), failed: num(st.failed) }),
-      st.bytes_in ? t('The converted pictures are {saved}% smaller ({before} MB to {after} MB).', { saved, before: mb(st.bytes_in), after: mb(st.bytes_out) }) : '',
-      st.queued ? t('Waiting: {count}.', { count: st.queued }) : ''].filter(Boolean).join(' ')
-    : t('The picture converter could not be loaded on this machine, so pictures are sent as they are.');
+  if (s.available) {
+    const rows = [[t('WebP copies kept'), `${num(s.cache.files)} (${mb(s.cache.bytes)} MB)`],
+      [t('Thumbnails made'), num(st.thumbnails)], [t('Full-size pictures converted'), num(st.converted)], [t('Kept as they were'), num(st.kept_original)], [t('Failed'), num(st.failed)]];
+    if (st.bytes_in) rows.push([t('Converted pictures are smaller by'), `${saved}% (${mb(st.bytes_in)} MB → ${mb(st.bytes_out)} MB)`]);
+    if (st.queued) rows.push([t('Waiting'), num(st.queued)]);
+    box.innerHTML = factTable(rows) + `<p class="hint">${esc(t('Thumbnails and pictures are counted since the server started.'))}</p>`;
+  } else box.textContent = t('The picture converter could not be loaded on this machine, so pictures are sent as they are.');
   if (!$('#img-save').dataset.bound) {
     $('#img-save').dataset.bound = '1';
     let sample = null, timer = null, seq = 0;

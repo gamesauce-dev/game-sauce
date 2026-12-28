@@ -69,6 +69,9 @@ html[data-theme="light"] { --rp1: #2a78d6; --rp2: #eb6834; --rp3: #1baf7a; --rp4
 .rp-stk div.go { cursor: pointer; } .rp-stk div.go:hover, .rp-stk div.go:focus-visible { filter: brightness(1.25); outline: none; }
 .rp-sect { margin: 1.2rem 0 0.3rem; font-size: 1.05rem; }
 .hash-status p { margin: 0.4rem 0 0.8rem; }
+.fact-table { border-collapse: collapse; margin: 0.5rem 0 0.8rem; width: 100%; max-width: 40rem; }
+.fact-table th, .fact-table td { text-align: left; vertical-align: top; padding: 0.35rem 0.8rem; border-bottom: 1px solid var(--line-2); overflow-wrap: anywhere; }
+.fact-table th { width: 45%; font-weight: 400; color: var(--dim); }
 .hash-bar { height: 0.8rem; background: var(--panel-2); border-radius: 0.4rem; overflow: hidden; }
 .hash-bar i { display: block; height: 100%; background: color-mix(in srgb, var(--accent) 70%, var(--panel-2)); transition: width .4s; }
 .hash-form input[type="time"] { width: auto; }

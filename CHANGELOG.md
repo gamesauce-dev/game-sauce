@@ -8,6 +8,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 - **Schedules:** a new tile in Settings, behind a clock, holds every task game-sauce can run on its own: database backups, fingerprints, WebP conversion and, new, **source scanning** (every hour, 6 or 12 hours, or daily or weekly at a time you choose). The Fingerprints page has moved there from Maintenance; backup and WebP schedules can be set there or where they were.
 - **WebP tool:** the "What each button does" list is gone; the buttons speak for themselves.
+- **WebP tool:** the two summaries are tables, one fact to a line.
 - **Attract mode:** a switch under Settings, My account lets a game's music take precedence over its video's sound, on this device. If the music ends first, the video's sound takes over. Games with no music play as before.
 - **Random game picker:** the Digital games you can start in this browser (those with **▶**) can now come up, beside your ROM Library games.
 - **Get my PC games** reads which Steam games are installed, on Windows and Mac. In that browser, Steam's **▶** then follows what is installed there instead of the switch set by hand. Download the launcher again.
