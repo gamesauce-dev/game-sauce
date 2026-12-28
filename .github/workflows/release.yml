@@ -235,7 +235,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          note="**New in 0.35.0:** **Find your PC games in the launcher:** a search box, and a number for each game (15.7 is page 15, seventh), shown in game-sauce as **Launcher position** after **Get my PC games**. Setup page sections stay open or closed as you leave them. Digital has **Windows, Mac and Linux** chips under PC, and reports give each PC store its own bar. **If you use the launcher in a web browser, download it again** from Tools > Game Configurator to get the launcher changes.
+          note="**New in 0.36.0:** **Schedules:** a clock tile in Settings holds every task game-sauce can run on its own, including a new **scheduled source scan**. Backup and WebP timing and the Fingerprints page are now there. **Get my PC games** reads which Steam games are installed, on Windows and Mac, and Steam games with newer artwork show their covers again (press **Refresh** on the Digital page once). The random game picker includes Digital games you can start in the browser, and Attract mode can let game music take precedence over video sound. **If you use the launcher in a web browser, download it again** from Tools > Game Configurator to get the launcher changes.
 
           **Before updating, back up the database (Settings > Backups).** If you go back to an older version, restore that backup: versions before 0.28.0 do not know about DLC or the new purchase details and will not protect them. The first start also brings games with titles in other scripts up to date: if different titles shared a video, add the right video again under **Tools > Game Videos**. The changelog has the details.
 

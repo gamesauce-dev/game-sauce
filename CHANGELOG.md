@@ -4,6 +4,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-29
+
 ### Added
 
 - **Schedules:** a new tile in Settings, behind a clock, holds every task game-sauce can run on its own: database backups, fingerprints, WebP conversion and, new, **source scanning** (every hour, 6 or 12 hours, or daily or weekly at a time you choose). The Fingerprints page has moved there from Maintenance; all timing is set there: the WebP tool and the Backups page have a button to it in place of their own schedule.

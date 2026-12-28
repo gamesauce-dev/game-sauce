@@ -3328,5 +3328,32 @@
    "de": "Berichte geben GOG, Epic Games, EA und Ubisoft jeweils einen eigenen Balken.",
    "ja": "レポートで GOG、Epic Games、EA、Ubisoft がそれぞれ別のバーになりました。",
    "it": "I report danno a GOG, Epic Games, EA e Ubisoft la propria barra."
+ },
+ "A new Schedules page in Settings, with scheduled scans of your game folders.": {
+  "fr": "Une nouvelle page Planification dans les réglages, avec analyse programmée de vos dossiers de jeux.",
+  "zh": "设置中新增“计划”页面，可按计划扫描你的游戏文件夹。",
+  "es": "Una nueva página Programación en los ajustes, con análisis programados de tus carpetas de juegos.",
+  "pt": "Uma nova página Agendamentos nas configurações, com verificações agendadas das suas pastas de jogos.",
+  "de": "Eine neue Seite Zeitpläne in den Einstellungen, mit geplanten Scans deiner Spieleordner.",
+  "ja": "設定に「スケジュール」ページを追加。ゲームフォルダーの予約スキャンができます。",
+  "it": "Una nuova pagina Pianificazioni nelle impostazioni, con scansioni programmate delle cartelle dei giochi."
+ },
+ "Get my PC games now sees which Steam games are installed.": {
+  "fr": "« Get my PC games » voit désormais quels jeux Steam sont installés.",
+  "zh": "“Get my PC games”现在能识别已安装的 Steam 游戏。",
+  "es": "«Get my PC games» ahora detecta qué juegos de Steam están instalados.",
+  "pt": "O “Get my PC games” agora vê quais jogos da Steam estão instalados.",
+  "de": "„Get my PC games“ erkennt jetzt, welche Steam-Spiele installiert sind.",
+  "ja": "「Get my PC games」が、インストール済みの Steam ゲームを認識するようになりました。",
+  "it": "«Get my PC games» ora rileva quali giochi Steam sono installati."
+ },
+ "The random game picker includes Digital games you can start in the browser.": {
+  "fr": "Le tirage au sort inclut les jeux numériques que vous pouvez lancer dans le navigateur.",
+  "zh": "随机选游戏现在包含可在浏览器中启动的数字游戏。",
+  "es": "El selector aleatorio incluye los juegos digitales que puedes iniciar en el navegador.",
+  "pt": "O sorteio de jogos inclui os jogos digitais que você pode iniciar no navegador.",
+  "de": "Die Zufallsauswahl enthält nun digitale Spiele, die du im Browser starten kannst.",
+  "ja": "ランダム選択に、ブラウザーで起動できるデジタルゲームが含まれます。",
+  "it": "La scelta casuale include i giochi digitali che puoi avviare nel browser."
  }
 }
