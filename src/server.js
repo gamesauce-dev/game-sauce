@@ -17,7 +17,7 @@ const { app } = await prepareApp();
 
 app.listen(PORT, HOST, () => {
   console.log(`game-sauce listening on http://${HOST}:${PORT}`);
-  startBackupScheduler(); // runs only when a schedule is set under Settings → Backups
+  startBackupScheduler(); // runs only when a schedule is set under Settings → Schedules
   repairTgdbNumbers().then((n) => { if (n) console.log(`game-sauce: put names in place of ${n} saved genre or publisher number(s)`); }).catch(() => {});
   startConvertScheduler(); // stored pictures to WebP in the admin's window (off until switched on)
   startHashScheduler(); // fingerprints for games a scan added, in the background (or in the admin's overnight window)

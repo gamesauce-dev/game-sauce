@@ -5311,7 +5311,6 @@ function initVideoExport() {
 async function loadBackups() {
   const data = await api('/backup');
   const s = data.settings;
-  $('#backup-interval').value = String(s.interval_hours);
   $('#backup-keep').value = s.keep;
   $('#backup-dir').value = s.dir;
   $('#backup-dir').placeholder = s.default_dir;
@@ -5319,7 +5318,9 @@ async function loadBackups() {
   $('#backup-hint').innerHTML = [s.dir ? '' : t('Using the default folder {path}.', { path }),
     t('Point the folder at a network share or a mounted disk so backups survive the machine itself.'),
     s.key_in_env ? `<strong>${t('The encryption key comes from {name} and is not in backups: keep it somewhere safe.', { name: '<code>GAMESAUCE_SECRET_KEY</code>' })}</strong>` : ''].filter(Boolean).join(' ');
+  const every = { 0: 'Never (manual only)', 6: 'Every 6 hours', 12: 'Every 12 hours', 24: 'Daily', 168: 'Weekly' }[s.interval_hours];
   $('#backup-status').innerHTML = [
+    esc(`${t('Schedule')}: ${t(every)}.`),
     s.last_at ? esc(t('Last scheduled or server backup: {when}.', { when: new Date(s.last_at).toLocaleString() })) : esc(t('No server backup has run yet.')),
     s.last_error ? `<span style="color:var(--warn)">${esc(t('Last error: {error}', { error: s.last_error }))}</span>` : ''
   ].filter(Boolean).join(' ');
@@ -5351,7 +5352,7 @@ async function loadBackups() {
 $('#backup-save')?.addEventListener('click', async () => {
   try {
     await api('/backup/settings', { method: 'PUT', body: JSON.stringify({
-      interval_hours: Number($('#backup-interval').value), keep: Number($('#backup-keep').value), dir: $('#backup-dir').value.trim()
+      keep: Number($('#backup-keep').value), dir: $('#backup-dir').value.trim()
     }) });
     toast('Backup settings saved');
     loadBackups();

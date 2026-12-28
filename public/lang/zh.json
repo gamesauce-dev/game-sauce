@@ -3502,7 +3502,6 @@
  "Schedules": "计划",
  "Source scanning": "来源扫描",
  "Start at": "开始时间",
- "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "这些设置与“维护”中的“备份”相同：在任一处保存都会同时更改两处。",
  "WebP conversion": "WebP 转换",
  "WebP copies kept": "保留的 WebP 副本",
  "Thumbnails made": "已生成缩略图",
@@ -3532,5 +3531,7 @@
  "When you remove them": "由您手动删除时",
  "{days} days after conversion": "转换后 {days} 天",
  "When it runs on its own is set under Schedules.": "自动运行的时间在“计划”中设置。",
- "How long originals are kept is also set under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "原图的保留时间也可以在“游戏库工具”的“WebP 工具”中设置：在任一处保存都会同时更改两处。该页面说明了转换的作用，还可以立即运行或撤销转换。"
+ "How long originals are kept is also set under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "原图的保留时间也可以在“游戏库工具”的“WebP 工具”中设置：在任一处保存都会同时更改两处。该页面说明了转换的作用，还可以立即运行或撤销转换。",
+ "Server folder": "服务器文件夹",
+ "How many to keep and the folder are also set under Maintenance, Backups: saving in either place changes both.": "保留数量和文件夹也可以在“维护”的“备份”中设置：在任一处保存都会同时更改两处。"
 }

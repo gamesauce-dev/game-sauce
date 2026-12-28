@@ -97,12 +97,19 @@ test('the manual Scan all and the scheduled scan share one path, and the server 
   assert.match(read('src/server.js'), /startScanScheduler\(\)/);
 });
 
-test('Settings: a clock tile holds all four schedules; backup and WebP stay where they were too', () => {
+test('saving the folder settings on the Backups page leaves the schedule alone', async () => {
+  await call('/api/backup/settings', { method: 'PUT', body: { interval_hours: 168, keep: 7, dir: '' } });
+  const saved = (await call('/api/backup/settings', { method: 'PUT', body: { keep: 3, dir: '' } })).body.settings;
+  assert.deepEqual([saved.interval_hours, saved.keep], [168, 3]);
+});
+
+test('Settings: a clock tile holds all four schedules, and the other pages link to it', () => {
   const app = read('public/app.js'), html = read('public/index.html');
   assert.match(app, /id: 'schedules', label: 'Schedules',\s+mi: 'clock'/);
   assert.ok(fs.existsSync(new URL('../public/modern/icons/clock.svg', import.meta.url)));
   const panel = html.slice(html.indexOf('id="mod-schedules"'), html.indexOf('id="mod-images"'));
   for (const id of ['sched-backup-interval', 'hash-save', 'sched-imgc-save', 'sched-scan-every']) assert.ok(panel.includes(`id="${id}"`), id);
-  for (const id of ['backup-interval', 'imgc-save']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const id of ['backup-keep', 'backup-to-schedules', 'imgc-save', 'imgc-to-schedules']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(!html.includes('id="backup-interval"') && !html.includes('name="imgc-mode"'), 'timing is set only under Schedules');
   assert.ok(!html.includes('id="mod-hashing"'));
 });

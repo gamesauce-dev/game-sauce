@@ -52,7 +52,7 @@ export function getBackupSettings() {
 }
 
 export function saveBackupSettings({ interval_hours, keep, dir }) {
-  const hours = Number(interval_hours);
+  const hours = interval_hours === undefined ? getBackupSettings().interval_hours : Number(interval_hours);   // the Backups page leaves the schedule to Settings > Schedules
   if (!INTERVAL_CHOICES.includes(hours)) throw Object.assign(new Error('Choose off, 6, 12, 24 or 168 hours'), { status: 400 });
   const k = Math.floor(Number(keep));
   if (!Number.isFinite(k) || k < 1 || k > 365) throw Object.assign(new Error('Keep must be between 1 and 365'), { status: 400 });

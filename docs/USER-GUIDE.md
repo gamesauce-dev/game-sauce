@@ -295,7 +295,7 @@ Only one tile's panel is open at a time.
 
 **⚙ → Schedules** (the clock) lists everything game-sauce can do on its own. Times are the server's clock.
 
-- **Database backups:** the same settings as **⚙ → Maintenance → Backups** (see [section 14](#14-backups-and-restore-admin)). Saving in either place changes both.
+- **Database backups:** how often one is made. How many to keep and the folder are also set under **⚙ → Maintenance → Backups** (see [section 14](#14-backups-and-restore-admin)).
 - **Fingerprints:** a fingerprint is worked out by reading a game's whole file, and is used to spot duplicates and match games to the official lists. Choose right after a scan, only inside an overnight window, or during the scan, and optionally a largest file size. **Run now** and **Stop** are here too.
 - **WebP conversion:** when the stored pictures are converted on their own (off, or inside an overnight window), and how long originals are kept. The second is also set under **⚙ → Library tools → WebP tool**, where you can run or undo a conversion.
 - **Source scanning:** off, every hour, every 6 or 12 hours, or daily or weekly starting at a time you choose. It does what **Scan all** on the Sources page does, including fetching details for new games. A daily or weekly time that passed while the server was off is caught up once after it starts.
@@ -333,7 +333,7 @@ game-sauce can be read in **English, French (Français), Chinese (中文), Spani
 - **Download a backup now** gives you one `.tar.gz`. **Save to server folder now** writes
   it to the server instead. Every backup kept on the server has **Download**, **Restore…** and
   **Delete** buttons.
-- **Scheduled backups** (here or under **⚙ → Schedules**): off, every 6 or 12 hours, daily or weekly. Choose how many to keep and the
+- **Scheduled backups** are set under **⚙ → Schedules**: off, every 6 or 12 hours, daily or weekly. Here or there, choose how many to keep and the
   folder on the server. Point the folder at a network share or a second disk so a backup survives
   the machine itself.
 - **What is inside:** a consistent copy of the database (taken safely while the app runs), the

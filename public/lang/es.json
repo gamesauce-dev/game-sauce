@@ -3502,7 +3502,6 @@
  "Schedules": "Programación",
  "Source scanning": "Análisis de orígenes",
  "Start at": "Empezar a las",
- "These are the same settings as under Maintenance, Backups: saving in either place changes both.": "Son los mismos ajustes que en Mantenimiento, Copias de seguridad: al guardar en un sitio cambian los dos.",
  "WebP conversion": "Conversión a WebP",
  "WebP copies kept": "Copias WebP guardadas",
  "Thumbnails made": "Miniaturas creadas",
@@ -3532,5 +3531,7 @@
  "When you remove them": "Cuando los elimines",
  "{days} days after conversion": "{days} días después de la conversión",
  "When it runs on its own is set under Schedules.": "Cuándo se ejecuta solo se ajusta en Programación.",
- "How long originals are kept is also set under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "El tiempo que se guardan los originales también se ajusta en Herramientas de la biblioteca, Herramienta WebP: al guardar en un sitio cambian los dos. Esa página explica qué hace la conversión y permite ejecutarla ahora o deshacerla."
+ "How long originals are kept is also set under Library tools, WebP tool: saving in either place changes both. That page explains what the conversion does, and can run it now or undo it.": "El tiempo que se guardan los originales también se ajusta en Herramientas de la biblioteca, Herramienta WebP: al guardar en un sitio cambian los dos. Esa página explica qué hace la conversión y permite ejecutarla ahora o deshacerla.",
+ "Server folder": "Carpeta del servidor",
+ "How many to keep and the folder are also set under Maintenance, Backups: saving in either place changes both.": "Cuántas guardar y la carpeta también se ajustan en Mantenimiento, Copias de seguridad: al guardar en un sitio cambian los dos."
 }
