@@ -5357,6 +5357,7 @@ $('#backup-save')?.addEventListener('click', async () => {
     loadBackups();
   } catch (err) { toast(err.message, true); }
 });
+$('#backup-to-schedules')?.addEventListener('click', () => showSettingsModule('schedules'));
 $('#backup-run')?.addEventListener('click', async (e) => {
   const btn = e.currentTarget; btn.disabled = true; const label = btn.textContent; btn.textContent = 'Backing up…';
   try {
