@@ -790,17 +790,6 @@
             <button class="btn btn-red" id="imgc-remove" type="button" title="Free the space now: the kept originals go for good and the conversion is final">Remove originals</button>
           </div>
           <p class="hint" id="imgc-msg"></p>
-          <details class="hint" style="margin-top:6px"><summary>What each button does</summary>
-            <ul style="margin:.4rem 0 0 1.2rem">
-              <li><b>Save schedule</b>: keeps the overnight window and how long originals are kept. Nothing runs by itself unless Overnight is chosen.</li>
-              <li><b>Estimate saving</b>: tries a sample in memory and tells you roughly how much space the conversion would free. Changes nothing.</li>
-              <li><b>Stop after N pictures + Run now</b>: converts pictures straight away, stopping after N if you set a number (a good first trial). Empty means all of them.</li>
-              <li><b>Stop</b>: ends a run that is going. What is already converted stays converted.</li>
-              <li><b>Return originals</b>: undoes the conversions whose originals are still kept: the original returns and the WebP is deleted.</li>
-              <li><b>Remove originals</b>: deletes the kept originals now to free the space. After this those conversions cannot be undone.</li>
-              <li><b>Show converted pictures</b>: a list of every conversion, searchable by game name, with a before and after to compare.</li>
-            </ul>
-          </details>
           <div class="imgc-box" id="imgc-box" aria-live="polite">
             <div id="imgc-status"></div>
             <div class="imgc-progress hidden" id="imgc-progress"><progress id="imgc-bar" max="100" value="0"></progress> <span id="imgc-pct"></span></div>
