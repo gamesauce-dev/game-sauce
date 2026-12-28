@@ -12,6 +12,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Fixed
 
+- Downloading a large ROM, some browsers showed **The download stopped before it finished** although the whole file had arrived.
 - Steam games with newer artwork showed no cover in Digital, Big Screen and the Carousel. game-sauce now asks Steam for each game's artwork address. Press **Refresh** on the Digital page once.
 - A new game could show a deleted game's cover in **Recently added** for up to a day, while the Library showed the right one. Recently added, Collections and Duplicates now show a changed cover at once.
 
