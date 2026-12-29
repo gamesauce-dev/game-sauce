@@ -6,7 +6,7 @@ import multer from 'multer';
 import fs from 'node:fs';
 import path from 'node:path';
 import db from '../db.js';
-import { hashFile } from '../lib/hash.js';
+import { hashFile, crc32 } from '../lib/hash.js';
 import { parseFilename, sortTitle, decodeEntities } from '../lib/metadata.js';
 import { detectPlatform, PLATFORM_SLUGS, extensionAllowed } from '../lib/platforms.js';
 import { enrich, cacheMedia } from '../lib/providers.js';
@@ -1048,8 +1048,8 @@ router.post('/:id/launch', (req, res) => {
   const deps = findCompanions(rom, { allowed: (id) => withinLimits(req.user, id) });
   const extraBytes = deps.files.reduce((n, f) => n + f.size, 0);
   const { token, lid, expires_in } = mintLaunchToken(rom.id, req.user ? req.user.id : null, { title: rom.title, size: (Number(rom.size_bytes) || 0) + extraBytes, extras: deps.files });
-  // id and fp (the file's size and date) let the launcher's quick launch tell that a copy it kept is still this file.
-  res.json({ token, lid, size: (Number(rom.size_bytes) || 0) + extraBytes, expires_in, platform: rom.platform, title: rom.title, file: path.basename(rom.filename, path.extname(rom.filename)), ext: path.extname(rom.filename).toLowerCase(), id: rom.id, fp: `${Number(rom.size_bytes) || 0}-${Number(rom.scanned_mtime) || 0}${companionFingerprint(deps.files)}`, companions: deps.files.length, missing_sets: deps.missing });
+  // id and fp (the file's size, date and name) let the launcher's quick launch tell that a copy it kept is still this file.
+  res.json({ token, lid, size: (Number(rom.size_bytes) || 0) + extraBytes, expires_in, platform: rom.platform, title: rom.title, file: path.basename(rom.filename, path.extname(rom.filename)), ext: path.extname(rom.filename).toLowerCase(), id: rom.id, fp: `${Number(rom.size_bytes) || 0}-${Number(rom.scanned_mtime) || 0}-n${crc32(Buffer.from(String(rom.filename))).toString(36)}${companionFingerprint(deps.files)}`, companions: deps.files.length, missing_sets: deps.missing });
 });
 
 /* ── play: browser streaming for BIOS-free platforms (EmulatorJS) ──

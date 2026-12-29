@@ -11,6 +11,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 ### Fixed
 
 - **Downloading an arcade game** keeps its file name (`1944.zip`), which the emulator needs, in place of naming it after the game.
+- **Quick launch** notices a file that has a new name, and downloads it again in place of starting the copy it had kept. Games already kept are downloaded once more.
 
 ## [0.36.0] - 2026-12-29
 

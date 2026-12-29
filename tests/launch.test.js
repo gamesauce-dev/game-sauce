@@ -522,7 +522,7 @@ test('quick launch: the game is kept, the next launch needs no download, a chang
   try {
     // 1. the first launch downloads and keeps it
     const m1 = (await mint()).body;
-    assert.ok(m1.id === romId && /^\d+-\d+$/.test(m1.fp), 'the server says which game it is and a fingerprint of the file');
+    assert.ok(m1.id === romId && /^\d+-\d+-n[0-9a-z]+$/.test(m1.fp), 'the server says which game it is and a fingerprint of the file');
     await launcher.launch(linkFor(m1, { rom: String(m1.id), fp: m1.fp }), { configFile: cfg });
     const meta = JSON.parse(fs.readFileSync(path.join(entryDir, '.gamesauce-cache.json'), 'utf8'));
     assert.equal(meta.title, 'Test Game'); assert.equal(meta.fp, m1.fp); assert.equal(meta.start, 'Test Game.sfc');
@@ -536,6 +536,12 @@ test('quick launch: the game is kept, the next launch needs no download, a chang
     fs.rmSync(OUT, { force: true });
     await launcher.launch(linkFor(m2, { rom: String(m2.id), fp: m2.fp }), { configFile: cfg });
     assert.equal((await call(`/api/launch/${m2.token}`)).status, 200, 'the token is still unused: nothing was downloaded');
+
+    // a renamed file is a different file to the cache, even with the same size and date (an arcade emulator goes by the name)
+    db.prepare("UPDATE roms SET filename = 'Renamed.sfc' WHERE id = ?").run(romId);
+    assert.notEqual((await mint()).body.fp, m1.fp);
+    db.prepare("UPDATE roms SET filename = 'Test Game.sfc' WHERE id = ?").run(romId);
+    assert.equal((await mint()).body.fp, m1.fp);
 
     // 3. the file changed on the server: fetched again, and the save the emulator wrote is copied out before the old copy goes
     db.prepare('UPDATE roms SET size_bytes = size_bytes + 1 WHERE id = ?').run(romId);
