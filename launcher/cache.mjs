@@ -1,14 +1,14 @@
 // Quick launch: keep a game on this PC after the emulator closes, so the next launch needs no download and no unpacking.
 //
 // A platform with "quick launch" on downloads (and unpacks) the game into the cache folder instead of a temporary one, and the folder is kept. The next launch of
-// the same game finds it, checks it is still the file the server has (a fingerprint of its size and date), and starts the emulator straight away.
+// the same game finds it, checks it is still the file the server has (a fingerprint of its size, date and name), and starts the emulator straight away.
 //
 //   <cache folder>/gamesauce-cache/<platform>-<game id>/        one folder per game: everything the launcher put there, plus
 //       .gamesauce-cache.json     what it is: title, fingerprint, the file that starts the game, every file it brought in (the manifest), last played, size
 //       .gamesauce-lock           present while an emulator is using it (holds the launcher's process id)
 //
 // The launcher only ever deletes folders that carry the .gamesauce-cache.json tag inside a gamesauce-cache folder, so a wrong path in the setup page cannot
-// delete anything else. Anything in a game's folder that is not in its manifest (a save the emulator wrote beside the game) is copied to the rescue folder
+// delete anything else. Anything in a game's folder that is not in its manifest (a save the emulator wrote beside the game), or has changed since the launcher put it there, is copied to the rescue folder
 // before the folder is removed. The cache is limited in size: the games played longest ago go first, never one that is running.
 
 import fs from 'node:fs';
@@ -52,6 +52,18 @@ export function listTree(root) {
   walk(root);
   return out;
 }
+/** How each file looks now, { path: [size, changed time] }, to tell later which ones the emulator wrote over (a Namco 246 game's sram.bin comes with the game). */
+export function stampsOf(root) {
+  const out = {};
+  for (const f of listTree(root)) { const s = stampOf(path.join(root, ...f.path.split('/'))); if (s) out[f.path] = s; }
+  return out;
+}
+export function stampOf(file) { try { const s = fs.statSync(file); return [s.size, Math.round(s.mtimeMs)]; } catch { return null; } }
+/** Is this file new, or different from how it was stamped? */
+export function changedSince(stamps, rel, file) {
+  const was = stamps?.[rel], now = stampOf(file);
+  return !was || !now || was[0] !== now[0] || was[1] !== now[1];
+}
 export const treeBytes = (root) => listTree(root).reduce((n, f) => n + f.size, 0);
 
 export function readMeta(dir) {
@@ -79,10 +91,10 @@ export function findFresh(dir, fp) {
   try { return fs.statSync(path.join(dir, m.start)).isFile() ? m : null; } catch { return null; }
 }
 
-/** Files in a game's folder that the launcher did not bring in (saves the emulator wrote beside the game). */
+/** Files in a game's folder that the launcher did not bring in, or that have changed since it did (saves the emulator wrote beside the game, or over one that came with it). */
 export function extrasOf(dir, meta) {
   const known = new Set((meta?.manifest || []).map(norm));
-  return listTree(dir).filter((f) => !known.has(f.path));
+  return listTree(dir).filter((f) => !known.has(f.path) || (meta?.stamps?.[f.path] && changedSince(meta.stamps, f.path, path.join(dir, ...f.path.split('/')))));
 }
 
 /** Copy a game's extras to `<rescueParent>/<title>-<time>/` and return { dest, count } or null. Throws if a copy fails (the folder must then be kept). */

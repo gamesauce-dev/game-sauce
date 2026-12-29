@@ -501,6 +501,25 @@ test('unpacking: files the emulator writes beside the game are rescued, but the 
   fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(r.dest, { recursive: true, force: true });
 });
 
+test('a save that came with the game (a Namco 246 sram.bin) is copied out once the emulator has changed it', async () => {
+  const cache = await import('../launcher/cache.mjs');
+  const dir = fs.mkdtempSync(path.join(LTMP, 'gamesauce-launch-'));
+  const game = path.join(dir, 'game'); fs.mkdirSync(path.join(game, 'NM00003'), { recursive: true });
+  const then = new Date('2020-01-01T00:00:00Z');
+  for (const [name, text] of [['NM00003.chd', 'disc'], ['sram.bin', 'aaaa']]) { const f = path.join(game, 'NM00003', name); fs.writeFileSync(f, text); fs.utimesSync(f, then, then); }
+  const inGame = cache.stampsOf(game);
+  const meta = { manifest: cache.listTree(dir).map((f) => f.path), stamps: cache.stampsOf(dir) };
+  assert.equal(launcher.rescueExtras(dir, path.join(dir, 'NM00003.7z'), 'Vampire Night', game, null, inGame), null, 'nothing changed, nothing copied');
+  assert.deepEqual(cache.extrasOf(dir, meta), []);
+
+  fs.writeFileSync(path.join(game, 'NM00003', 'sram.bin'), 'bbbb');   // the same size: the changed time gives it away
+  assert.deepEqual(cache.extrasOf(dir, meta).map((f) => f.path), ['game/NM00003/sram.bin'], 'quick launch');
+  const r = launcher.rescueExtras(dir, path.join(dir, 'NM00003.7z'), 'Vampire Night', game, null, inGame);
+  assert.equal(r.count, 1, 'without quick launch');
+  assert.equal(fs.readFileSync(path.join(r.dest, 'game', 'NM00003', 'sram.bin'), 'utf8'), 'bbbb');
+  fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(r.dest, { recursive: true, force: true });
+});
+
 test('setup page and docs: the zip choice is saved, and a launchFile written by hand is kept', async () => {
   const mod = await import('../launcher/configure.mjs');
   const clean = mod.cleanSettings({ servers: [], emulators: [{ slug: 'xbox360', command: 'x', unpack: false }, { slug: 'ps3', command: 'y', unpack: true }, { slug: 'wiiu', command: 'z' }] });

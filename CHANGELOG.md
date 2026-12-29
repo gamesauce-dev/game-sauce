@@ -12,6 +12,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 - **Downloading an arcade game** keeps its file name (`1944.zip`), which the emulator needs, in place of naming it after the game.
 - **Quick launch** notices a file that has a new name, and downloads it again in place of starting the copy it had kept. Games already kept are downloaded once more.
+- **Saves that come with a game** (a Namco 246 `sram.bin`, say) are copied to `~/.gamesauce/rescued` once the emulator has changed them, before the launcher deletes its copy. Download the launcher again to get this.
 
 ## [0.36.0] - 2026-12-29
 

@@ -21,7 +21,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
 import { wantsUnpack, unpackArchive, listFiles, pickLaunchFile, UnpackError } from './unpack.mjs';
-import { wantsCache, cacheDirFor, entryDirFor, findFresh, readMeta, writeMeta, removeEntry, lockEntry, unlockEntry, listTree, treeBytes, prune, limitBytes } from './cache.mjs';
+import { wantsCache, cacheDirFor, entryDirFor, findFresh, readMeta, writeMeta, removeEntry, lockEntry, unlockEntry, listTree, treeBytes, prune, limitBytes, stampsOf, changedSince } from './cache.mjs';
 
 export const TEMP_PREFIX = 'gamesauce-launch-';
 const STALE_MS = 24 * 60 * 60 * 1000;
@@ -262,15 +262,19 @@ function removeDir(dir) {
 /** Some emulators write saves and save states next to the ROM they were given, which here is the temporary copy. Anything in
  *  the temporary folder besides the ROM itself is copied to ~/.gamesauce/rescued/<title>-<time>/ before the folder is deleted,
  *  so it is not lost. Returns { dest, count } or null when there was nothing. Throws if the copy fails. */
-export function rescueExtras(dir, romPath, title, skipDir = null, skipPaths = null) {
+export function rescueExtras(dir, romPath, title, skipDir = null, skipPaths = null, skipStamps = null) {
   const extras = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
-      if (skipDir && p === skipDir) continue;   // the unpacked game itself is not a save
+      if (skipDir && p === skipDir && !skipStamps) continue;   // the unpacked game itself is not a save
       if (skipPaths && skipPaths.has(p)) continue;   // nor are the files that came with the game (a CHD, a parent or BIOS set)
       if (e.isDirectory()) walk(p);
-      else if (p !== romPath) extras.push(p);
+      else if (p !== romPath) {
+        // Inside the unpacked game only what is new or has changed since unpacking is a save.
+        const inGame = skipStamps && p.startsWith(skipDir + path.sep);
+        if (!inGame || changedSince(skipStamps, path.relative(skipDir, p).split(path.sep).join('/'), p)) extras.push(p);
+      }
     }
   };
   walk(dir);
@@ -419,7 +423,7 @@ async function doLaunch(link, rep, configFile) {
   }
   // An Xbox Live Arcade package (".xbla" in the library) is handed over with no extension: Xenia takes a file without one for an STFS package.
   const romPath = path.join(dir, copyName(link, entry));
-  let child = null, unpacked = null, prepared = Boolean(fresh);
+  let child = null, unpacked = null, unpackedStamps = null, prepared = Boolean(fresh);
   const extraPaths = new Set();   // companion files placed beside the game; not saves, so they are not rescued
   const onSignal = (sig) => {
     try { child?.kill(); } catch { /* already gone */ }
@@ -469,14 +473,17 @@ async function doLaunch(link, rep, configFile) {
         const pick = pickLaunchFile(listFiles(unpacked), link.platform, entry);
         if (!pick) throw new LaunchError('The game was unpacked, but there is nothing in it to start. Set "launchFile" for this platform in launcher.json (for example "**/default.xex").');
         startPath = path.join(unpacked, pick);
+        unpackedStamps = stampsOf(unpacked);
         log(`Unpacked with ${how}; starting ${pick}`);
       }
       if (cached) {   // what is kept, and how to tell later that it is still the server's file
         const manifest = listTree(dir);
-        writeMeta(dir, { title: link.title, platform: link.platform, rom: link.rom, fp: link.fp, start: path.relative(dir, startPath).split(path.sep).join('/'), manifest: manifest.map((f) => f.path), bytes: manifest.reduce((n, f) => n + f.size, 0), lastPlayed: new Date().toISOString() });
+        writeMeta(dir, { title: link.title, platform: link.platform, rom: link.rom, fp: link.fp, start: path.relative(dir, startPath).split(path.sep).join('/'), manifest: manifest.map((f) => f.path), stamps: stampsOf(dir), bytes: manifest.reduce((n, f) => n + f.size, 0), lastPlayed: new Date().toISOString() });
         prepared = true;
       }
     }
+    // A game kept by an older launcher has no stamps: take them now, so that changes from this launch on are noticed.
+    if (fresh && !fresh.stamps) writeMeta(dir, { ...fresh, stamps: stampsOf(dir) });
     if (cached) lockEntry(dir);
 
     const { command, args } = buildCommand(entry, startPath);
@@ -507,7 +514,7 @@ async function doLaunch(link, rep, configFile) {
     else {
       let keep = false;
       try {
-        const r = rescueExtras(dir, romPath, link.title, unpacked, extraPaths);
+        const r = rescueExtras(dir, romPath, link.title, unpacked, extraPaths, unpackedStamps);
         if (r) log(`The emulator wrote ${r.count} file(s) next to the ROM (saves?). Copied them to ${r.dest}`);
       } catch (e) {
         keep = true; // never delete something we could not copy out
