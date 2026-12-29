@@ -60,4 +60,4 @@ Do not rename or move the GitHub account or the repository: Unraid's policy says
 
 ## Linux
 
-The release carries a `.deb` (Debian, Ubuntu, Mint, Raspberry Pi OS) and portable `.tar.gz` bundles for x64 and arm64: download and install or unpack. A proper apt repository is possible later.
+The release carries `.deb` packages (Debian, Ubuntu, Mint, Raspberry Pi OS 64-bit) and portable `.tar.gz` bundles, each for x64 and arm64: download and install or unpack. A proper apt repository is possible later.

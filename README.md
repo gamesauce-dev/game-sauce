@@ -36,7 +36,8 @@ Get the latest version from the **[Releases page](https://github.com/gamesauce-d
 | | or `game-sauce-<version>-1.x86_64.rpm` (Fedora, Bazzite, Nobara) | Install it (`sudo dnf install ./file.rpm`; on Bazzite `rpm-ostree install ./file.rpm`, then restart). |
 | | or `game-sauce_<version>_amd64.AppImage` (any x64 Linux, nothing to install) | Make it executable (right-click → Properties → Allow executing), then double-click it. |
 | | or `game-sauce-v<version>-linux-x64.tar.gz` (portable) | Unpack it, run `./start.sh`. |
-| **Raspberry Pi** or another ARM Linux | `game-sauce-v<version>-linux-arm64.tar.gz` | Unpack it, run `./start.sh`. |
+| **Raspberry Pi** (64-bit) or another ARM Linux | `game-sauce_<version>_arm64.deb` (the app, from the release after 0.36.0; needs Raspberry Pi OS 64-bit, Bookworm or newer, and a fairly powerful board such as a Pi 4 or 5) | Install it. |
+| | or `game-sauce-v<version>-linux-arm64.tar.gz` (portable, uses your web browser) | Unpack it, run `./start.sh`. |
 | **A home server** (Docker, Unraid, Proxmox) | no download needed | See [Deployment](docs/DEPLOYMENT.md) and [Unraid](docs/UNRAID.md). |
 
 The first time it starts, the account that was made for you is shown once: write it down and change the password under Settings. Your library is kept in a `game-sauce-data` folder in your home folder, outside the download, so updating is just installing or unpacking the new version. Windows may say the app is from an unknown publisher (choose **More info**, then **Run anyway**): the downloads are not signed yet. Each release has a `SHA256SUMS` file if you want to check yours. More about the app: [Desktop app](docs/DESKTOP.md).

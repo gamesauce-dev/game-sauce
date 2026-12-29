@@ -13,7 +13,7 @@ The first time you run it on this computer, the account that was made for you is
 
 ## Install
 
-Download the installer for your system from the project's *Releases* page: Windows (`.exe`, installs for you only, no administrator rights), Apple Silicon Mac (`.dmg`), Linux (`.deb` or `.AppImage`). Windows may warn that the app is from an unknown publisher the first time (choose *More info*, then *Run anyway*); the Mac installer is signed and notarised by Apple, so it opens with only the usual "downloaded from the internet" question (the portable download is not signed: see [If macOS won't open it](../README.md#if-macos-wont-open-it)).
+Download the installer for your system from the project's *Releases* page: Windows (`.exe`, installs for you only, no administrator rights), Apple Silicon Mac (`.dmg`), Linux (`.deb` or `.AppImage`; on ARM, such as a 64-bit Raspberry Pi, the `arm64` `.deb`). Windows may warn that the app is from an unknown publisher the first time (choose *More info*, then *Run anyway*); the Mac installer is signed and notarised by Apple, so it opens with only the usual "downloaded from the internet" question (the portable download is not signed: see [If macOS won't open it](../README.md#if-macos-wont-open-it)).
 
 ## Building it yourself
 
