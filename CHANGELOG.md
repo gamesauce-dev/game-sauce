@@ -4,6 +4,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-29
+
+The first 1.0 release, with the Raspberry Pi desktop app tried on real hardware.
+
 ### Added
 
 - **Raspberry Pi and other ARM Linux: the desktop app** as an `arm64` `.deb`, for 64-bit systems.

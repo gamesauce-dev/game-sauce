@@ -236,7 +236,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          note="**New in 0.36.0:** **Schedules:** a clock tile in Settings holds every task game-sauce can run on its own, including a new **scheduled source scan**. Backup and WebP timing and the Fingerprints page are now there. **Get my PC games** reads which Steam games are installed, on Windows and Mac, and Steam games with newer artwork show their covers again (press **Refresh** on the Digital page once). The random game picker includes Digital games you can start in the browser, and Attract mode can let game music take precedence over video sound. **If you use the launcher in a web browser, download it again** from Tools > Game Configurator to get the launcher changes.
+          note="**game-sauce 1.0.0.** New since 0.36.0: the desktop app for the **Raspberry Pi** and other 64-bit ARM Linux (\`arm64\` \`.deb\`). **Namco 246 and 256** games in a zip or 7z start from their \`.acgame\` file, saves that come with a game are copied out before the launcher deletes its copy, and quick launch notices a renamed file. Downloaded arcade games keep their file name, and browser play says so when a browser has no WebGL. **Download the launcher again** from Tools > Game Configurator to get the launcher changes.
 
           **Before updating, back up the database (Settings > Backups).** If you go back to an older version, restore that backup: versions before 0.28.0 do not know about DLC or the new purchase details and will not protect them. The first start also brings games with titles in other scripts up to date: if different titles shared a video, add the right video again under **Tools > Game Videos**. The changelog has the details.
 

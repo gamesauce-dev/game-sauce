@@ -36,7 +36,7 @@ Get the latest version from the **[Releases page](https://github.com/gamesauce-d
 | | or `game-sauce-<version>-1.x86_64.rpm` (Fedora, Bazzite, Nobara) | Install it (`sudo dnf install ./file.rpm`; on Bazzite `rpm-ostree install ./file.rpm`, then restart). |
 | | or `game-sauce_<version>_amd64.AppImage` (any x64 Linux, nothing to install) | Make it executable (right-click → Properties → Allow executing), then double-click it. |
 | | or `game-sauce-v<version>-linux-x64.tar.gz` (portable) | Unpack it, run `./start.sh`. |
-| **Raspberry Pi** (64-bit) or another ARM Linux | `game-sauce_<version>_arm64.deb` (the app, from the release after 0.36.0; needs Raspberry Pi OS 64-bit, Bookworm or newer, and a fairly powerful board such as a Pi 4 or 5) | Install it. |
+| **Raspberry Pi** (64-bit) or another ARM Linux | `game-sauce_<version>_arm64.deb` (the app, needs Raspberry Pi OS 64-bit, Bookworm or newer. It runs on a Pi 3B+, slowly, and playing games in the browser may not work there: a Pi 4 or 5 is better) | Install it. |
 | | or `game-sauce-v<version>-linux-arm64.tar.gz` (portable, uses your web browser) | Unpack it, run `./start.sh`. |
 | **A home server** (Docker, Unraid, Proxmox) | no download needed | See [Deployment](docs/DEPLOYMENT.md) and [Unraid](docs/UNRAID.md). |
 

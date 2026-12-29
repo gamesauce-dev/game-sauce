@@ -3355,5 +3355,32 @@
   "de": "Die Zufallsauswahl enthält nun digitale Spiele, die du im Browser starten kannst.",
   "ja": "ランダム選択に、ブラウザーで起動できるデジタルゲームが含まれます。",
   "it": "La scelta casuale include i giochi digitali che puoi avviare nel browser."
+ },
+ "A desktop app for the Raspberry Pi and other 64-bit ARM Linux.": {
+  "fr": "Une application de bureau pour le Raspberry Pi et les autres Linux ARM 64 bits.",
+  "zh": "适用于树莓派及其他 64 位 ARM Linux 的桌面应用。",
+  "es": "Una aplicación de escritorio para Raspberry Pi y otros Linux ARM de 64 bits.",
+  "pt": "Um aplicativo de desktop para o Raspberry Pi e outros Linux ARM de 64 bits.",
+  "de": "Eine Desktop-App für den Raspberry Pi und andere 64-Bit-ARM-Linux-Systeme.",
+  "ja": "Raspberry Pi などの 64 ビット ARM Linux 向けデスクトップアプリ。",
+  "it": "Un'app desktop per Raspberry Pi e altri Linux ARM a 64 bit."
+ },
+ "Namco 246 and 256 games start from their .acgame file, and their saves are kept safe.": {
+  "fr": "Les jeux Namco 246 et 256 démarrent depuis leur fichier .acgame, et leurs sauvegardes sont préservées.",
+  "zh": "Namco 246 和 256 游戏从 .acgame 文件启动，存档也会妥善保留。",
+  "es": "Los juegos de Namco 246 y 256 se inician desde su archivo .acgame y sus partidas guardadas se conservan.",
+  "pt": "Os jogos de Namco 246 e 256 iniciam pelo arquivo .acgame, e os saves são preservados.",
+  "de": "Namco-246- und -256-Spiele starten über ihre .acgame-Datei, und ihre Spielstände bleiben erhalten.",
+  "ja": "Namco 246 と 256 のゲームは .acgame ファイルから起動し、セーブも保護されます。",
+  "it": "I giochi Namco 246 e 256 si avviano dal loro file .acgame e i salvataggi vengono conservati."
+ },
+ "Downloaded arcade games keep the file name their emulator needs.": {
+  "fr": "Les jeux d'arcade téléchargés gardent le nom de fichier attendu par leur émulateur.",
+  "zh": "下载的街机游戏会保留模拟器所需的文件名。",
+  "es": "Los juegos arcade descargados conservan el nombre de archivo que necesita su emulador.",
+  "pt": "Os jogos de arcade baixados mantêm o nome de arquivo que o emulador precisa.",
+  "de": "Heruntergeladene Arcade-Spiele behalten den Dateinamen, den ihr Emulator braucht.",
+  "ja": "ダウンロードしたアーケードゲームは、エミュレーターに必要なファイル名のままになります。",
+  "it": "I giochi arcade scaricati mantengono il nome file richiesto dall'emulatore."
  }
 }
