@@ -93,3 +93,21 @@ test('B starts a new game, and Nintendo pads choose with their own A', async (t)
   p = await open({ id: 'Nintendo Switch Pro Controller (Vendor: 057e)', layout: 'xbox' });
   try { await p.press(0); assert.equal(await p.on(), '0 Load anyway', 'the layout chosen in settings wins'); } finally { await p.context.close(); }
 });
+
+test('without WebGL the player says so, and fetches neither the game nor the emulator', async (t) => {
+  if (!browser) return t.skip('test browser not installed');
+  const context = await browser.newContext();
+  try {
+    await context.request.post(base + '/api/auth/login', { data: { username: 'pkadmin', password: 'pk-admin-password-1' } });
+    await context.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : real.call(this, kind, ...rest); };
+    });
+    const page = await context.newPage();
+    const fetched = [];
+    page.on('request', (r) => { if (/\/play\/|ejs-frame/.test(r.url())) fetched.push(r.url()); });
+    await page.goto(`${base}/ejs-player.html?${new URLSearchParams({ id: String(romId), rom: `/api/roms/${romId}/play/Pick.nes`, core: 'nes' })}`);
+    await page.waitForFunction(() => /WebGL/.test(document.getElementById('wait').textContent));
+    assert.deepEqual(fetched, []);
+  } finally { await context.close(); }
+});

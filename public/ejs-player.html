@@ -7,7 +7,8 @@
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   #emu { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
-  #wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9a9ab0; font: 14px system-ui, sans-serif; z-index: 4; pointer-events: none; }
+  #wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9a9ab0; font: 14px system-ui, sans-serif; z-index: 4; pointer-events: none;
+          padding: 0 24px; box-sizing: border-box; text-align: center; }
   #picker { position: fixed; inset: 0; background: #0b0b12; color: #e8e8f0; font: 14px system-ui, sans-serif;
             display: flex; flex-direction: column; align-items: center; padding: 20px; overflow: auto; z-index: 5; }
   #picker h2 { margin: 6px 0 4px; font-size: 18px; }
@@ -283,7 +284,17 @@
     else if (m.type === 'loaded') flash(m.what === 'battery' ? (m.ok === true ? 'In-game save loaded' : 'Load failed') : (m.ok === true ? 'State loaded' : 'Load failed'));
   });
 
+  // Every emulator here draws with WebGL. Without it the only thing said is "Failed to start game", after the download (seen on a Raspberry Pi,
+  // where Chromium switches WebGL off once its graphics process has crashed a few times), so it is looked for first.
+  function hasWebGL() {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();   // only asked about: a weak graphics chip should not have to hold on to it
+    return Boolean(gl);
+  }
+
   async function boot() {
+    if (!hasWebGL()) return waiting('This game cannot be played here: the browser has no WebGL (3D graphics), or has switched it off. Restart the browser and try again, or use another browser or device.');
     await Promise.race([versionReady, new Promise((r) => setTimeout(r, 2500))]);
     const all = romId ? await listSaves() : [];
     const states = all.filter((s) => s.kind === 'state');
