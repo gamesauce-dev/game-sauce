@@ -44,7 +44,8 @@ const RULES = {
   xbox: [ISO, (p) => p.endsWith('/default.xbe') || p === 'default.xbe', (p) => p.endsWith('.xbe')],
   ps3: [ISO, (p) => /(^|\/)ps3_game\/usrdir\/eboot\.bin$/.test(p), (p) => /(^|\/)eboot\.bin$/.test(p)],
   wiiu: [(p) => p.endsWith('.wua'), (p) => p.endsWith('.wud') || p.endsWith('.wux'), (p) => /(^|\/)code\/[^/]+\.rpx$/.test(p)],
-  default: [(p) => p.endsWith('.cue'), (p) => p.endsWith('.gdi'), (p) => p.endsWith('.m3u'), ISO, (p) => p.endsWith('.chd')]
+  default: [(p) => p.endsWith('.acgame'), (p) => p.endsWith('.cue'),   // .acgame: a Namco 246/256 game's own pointer to its disc, dongle and boot file
+     (p) => p.endsWith('.gdi'), (p) => p.endsWith('.m3u'), ISO, (p) => p.endsWith('.chd')]
 };
 RULES.xbla = RULES.xbox360;   // a zipped Xbox Live Arcade game starts the way an Xbox 360 one does (the packages are the last rules)
 const JUNK = /(^|\/)(__macosx|\.ds_store|thumbs\.db|desktop\.ini)(\/|$)|\.(txt|nfo|jpg|jpeg|png|url|diz|md5|sfv|sha1)$/i;

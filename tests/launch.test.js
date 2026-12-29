@@ -520,6 +520,13 @@ test('a save that came with the game (a Namco 246 sram.bin) is copied out once t
   fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(r.dest, { recursive: true, force: true });
 });
 
+test('unpacking: a Namco 246 game starts from its .acgame file, not the disc image beside it', async () => {
+  const { pickLaunchFile } = await import('../launcher/unpack.mjs');
+  const files = [{ path: 'NM00003.acgame', size: 150 }, { path: 'NM00003/NM00003.chd', size: 700000000 }, { path: 'NM00003/boot.elf', size: 1000000 }, { path: 'NM00003/sram.bin', size: 32768 }];
+  assert.equal(pickLaunchFile(files, 'namcosystem246'), 'NM00003.acgame');
+  assert.equal(pickLaunchFile(files, 'namcosystem246', { launchFile: '**/*.elf' }), 'NM00003/boot.elf', 'your own launchFile still wins');
+});
+
 test('setup page and docs: the zip choice is saved, and a launchFile written by hand is kept', async () => {
   const mod = await import('../launcher/configure.mjs');
   const clean = mod.cleanSettings({ servers: [], emulators: [{ slug: 'xbox360', command: 'x', unpack: false }, { slug: 'ps3', command: 'y', unpack: true }, { slug: 'wiiu', command: 'z' }] });
