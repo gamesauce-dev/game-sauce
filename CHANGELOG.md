@@ -8,6 +8,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 - **Raspberry Pi and other ARM Linux: the desktop app** as an `arm64` `.deb`, for 64-bit systems.
 
+### Fixed
+
+- **Downloading an arcade game** keeps its file name (`1944.zip`), which the emulator needs, in place of naming it after the game.
+
 ## [0.36.0] - 2026-12-29
 
 ### Added

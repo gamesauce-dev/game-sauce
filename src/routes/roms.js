@@ -1008,7 +1008,7 @@ router.get('/:id/download', (req, res) => {
   if (!canDownload(req.user)) {
     return res.status(403).json({ error: 'Downloads are turned off for member accounts. Ask the admin, or play it in the browser.' });
   }
-  const rom = db.prepare('SELECT * FROM roms WHERE id = ?').get(req.params.id);
+  const rom = db.prepare('SELECT r.*, p.slug AS platform_slug FROM roms r JOIN platforms p ON p.id = r.platform_id WHERE r.id = ?').get(req.params.id);
   if (!rom) return res.status(404).json({ error: 'ROM not found' });
   if (!fs.existsSync(rom.storage_path)) {
     // In-place libraries live on drives the user can unplug. Flag it rather than
@@ -1024,7 +1024,9 @@ router.get('/:id/download', (req, res) => {
   db.prepare("INSERT INTO downloads (rom_id, bytes, user_id, kind) VALUES (?, ?, ?, 'download')")
     .run(rom.id, rom.size_bytes, req.user ? Number(req.user.id) : null);
 
-  const downloadName = `${rom.title.replace(/[^\w .()\-\[\]]+/g, '_')}${path.extname(rom.filename)}`;
+  // An arcade emulator finds a game by its file name (1944.zip), so those keep it; the others are named after the game.
+  const keepName = ARCADE_ROMSET.has(rom.platform_slug) || /naomi|atomiswave|model[23]|neogeo|cave|hikaru|triforce|chihiro|segamodel/.test(rom.platform_slug);
+  const downloadName = keepName ? rom.filename : `${rom.title.replace(/[^\w .()\-\[\]]+/g, '_')}${path.extname(rom.filename)}`;
   res.download(rom.storage_path, downloadName, (err) => {
     if (err && !res.headersSent) res.status(500).end();
   });

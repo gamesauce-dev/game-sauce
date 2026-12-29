@@ -172,6 +172,15 @@ test('download streams the exact bytes back', async () => {
   assert.equal(text, 'fake-snes-rom-bytes');
 });
 
+test('an arcade download keeps the file name an emulator looks for', async () => {
+  const { body } = await upload([['1944.zip', 'fake-arcade-bytes']], { platform: 'mame', enrich: 'false' });
+  const id = body.created[0].id;
+  await fetch(`${base}/api/roms/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ title: '1944: The Loop Master' }) });
+  const res = await fetch(`${base}/api/roms/${id}/download`, { headers: authHeaders() });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-disposition'), /filename="1944\.zip"/);
+});
+
 test('detail endpoint exposes hashes and variants', async () => {
   await upload([['Super Metroid (USA).sfc', 'another-super-metroid-dump']], { enrich: 'false' });
   const list = await get('/api/roms?q=metroid&sort=added');
