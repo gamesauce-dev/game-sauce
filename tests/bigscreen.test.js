@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'gamesauce-bigscreen-test-'));
 process.env.GAMESAUCE_DATA_DIR = path.join(TMP, 'data');
@@ -286,6 +287,25 @@ test('The launcher\'s setup page lists every platform the server has (a platform
   } finally { s.close(); }
   assert.deepEqual((await platformsWithServer({ server: 'http://127.0.0.1:1', token: 'x'.repeat(30) }, async () => { throw new Error('down'); })).map((p) => p.slug), platformList().map((p) => p.slug), 'no server: the shipped list');
   assert.deepEqual((await platformsWithServer(null)).map((p) => p.slug), platformList().map((p) => p.slug), 'opened without a server: the shipped list');
+});
+
+test('Fill the gaps takes a logo, marquee and background from the LaunchBox database, without ScreenScraper', async () => {
+  const { importLaunchBox, _resetLaunchBox } = await import('../src/lib/launchbox.js');
+  const { fetchAssets, fillCandidates } = await import('../src/lib/assets.js');
+  const { romFiles } = await import('../src/lib/romfiles.js');
+  const id = Number(db.prepare("INSERT INTO roms (platform_id, title, sort_title, filename, storage_path, size_bytes, sha1) VALUES ((SELECT id FROM platforms WHERE slug = 'gamegear'), 'Foxtrot', 'foxtrot', 'Foxtrot.gg', 'x', 3, 'f1100000000000000000000000000000000000f6')").run().lastInsertRowid);
+  db.prepare("INSERT OR REPLACE INTO rom_assets_tried (rom_id, tried_at) VALUES (?, datetime('now', '-1 day'))").run(id);
+  assert.ok(!fillCandidates('gamegear', 50).includes(id), 'asked yesterday, so left alone');
+  const img = (type, file) => `<GameImage><DatabaseID>9</DatabaseID><Type>${type}</Type><Region>World</Region><FileName>${file}</FileName></GameImage>`;
+  await importLaunchBox(Readable.from([`<LaunchBox><Game><Name>Foxtrot</Name><DatabaseID>9</DatabaseID><Platform>Sega Game Gear</Platform></Game>${img('Clear Logo', 'l.png')}${img('Banner', 'm.png')}${img('Fanart - Background', 'f.png')}</LaunchBox>`]));
+  try {
+    assert.ok(fillCandidates('gamegear', 50).includes(id), 'asked again now that LaunchBox has pictures to give');
+    const asked = [];
+    const r = await fetchAssets({ kind: 'rom', id, userId: 1, only: ['logo', 'marquee', 'fanart'], skipVideo: true, lbFile: async (url) => { asked.push(url); return makePng(); } });
+    assert.deepEqual(r.got, ['logo', 'marquee', 'fanart']);
+    assert.equal(asked.length, 3);
+    assert.deepEqual(romFiles(id).map((f) => f.kind).sort(), ['fanart', 'logo', 'marquee']);
+  } finally { _resetLaunchBox(); fs.rmSync(path.join(process.env.GAMESAUCE_DATA_DIR, 'launchbox'), { recursive: true, force: true }); }
 });
 
 test('Fill the gaps: a run asks about the games of one platform that lack a logo, marquee or background (up to the limit), keeps only those kinds, remembers who it asked, stops on the day\'s allowance, and is for admins', async () => {

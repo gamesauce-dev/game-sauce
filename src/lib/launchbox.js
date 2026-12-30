@@ -85,7 +85,9 @@ const toRecord = (g) => ({
   description: g.overview || null,
   cover_url: g.cover ? IMAGE_BASE + g.cover : null,
   has_cover: Boolean(g.cover),
-  media: { ...(g.cover ? { box2d: IMAGE_BASE + g.cover } : {}), ...(g.shot ? { screenshot: IMAGE_BASE + g.shot } : {}), ...(g.spine ? { spine: IMAGE_BASE + g.spine } : {}), ...(g.disc ? { disc: IMAGE_BASE + g.disc } : {}), ...(g.back ? { back: IMAGE_BASE + g.back } : {}) },
+  media: { ...(g.cover ? { box2d: IMAGE_BASE + g.cover } : {}), ...(g.shot ? { screenshot: IMAGE_BASE + g.shot } : {}), ...(g.spine ? { spine: IMAGE_BASE + g.spine } : {}), ...(g.disc ? { disc: IMAGE_BASE + g.disc } : {}), ...(g.back ? { back: IMAGE_BASE + g.back } : {}),
+    // the same names ScreenScraper uses, so the Library shows them in the same places
+    ...(g.logo ? { wheel: IMAGE_BASE + g.logo } : {}), ...(g.marquee ? { marquee: IMAGE_BASE + g.marquee } : {}), ...(g.fanart ? { fanart: IMAGE_BASE + g.fanart } : {}) },
   spine_url: g.spine ? IMAGE_BASE + g.spine : null,
   disc_url: g.disc ? IMAGE_BASE + g.disc : null,
   back_url: g.back ? IMAGE_BASE + g.back : null,
@@ -149,6 +151,18 @@ export function launchboxRatings(titles, slug) {
     if (rows.length) return rows.map((r) => ratingItem('esrb', r.esrb, 'launchbox')).filter(Boolean);
   }
   return [];
+}
+
+/** True when the index was made with logos, banners and backgrounds in it. */
+export function launchboxHasArt() {
+  const c = open();
+  return Boolean(c && metaGet(c, 'fanarts') !== null);
+}
+
+/** When this install's LaunchBox copy first had logos, banners and backgrounds, or null. "Fill gaps" asks again about games it gave up on before then. */
+export function launchboxArtSince() {
+  const c = open();
+  return c ? metaGet(c, 'art_since') : null;
 }
 
 /** Are two names the same game's? The rule LaunchBox matching uses: case, punctuation and a leading "the" aside, roman numerals read as digits. */
@@ -229,6 +243,9 @@ const COVER_TYPES = { 'Box - Front': 0, 'Box - Front - Reconstructed': 1 };
 const SPINE_TYPES = { 'Box - Spine': 0 };   // the spine of the box or case: used by the Physical shelf
 const BACK_TYPES = { 'Box - Back': 0 };   // the back of the box or case: shown when a case on the Physical shelf is turned over
 const DISC_TYPES = { Disc: 0, 'Cart - Front': 1 };   // (a Switch game's cartridge is kept as its "disc")   // the picture printed on the disc: shown in the open case on the Physical shelf
+const LOGO_TYPES = { 'Clear Logo': 0 };   // the game's title picture (a Library game's "logo")
+const MARQUEE_TYPES = { 'Arcade - Marquee': 0, Banner: 1 };   // the wide banner (a Library game's "marquee")
+const FANART_TYPES = { 'Fanart - Background': 0 };   // background art
 
 /**
  * Stream LaunchBox's Metadata.xml into a fresh index file, then swap it in. `xml` is a readable stream of the XML text.
@@ -243,7 +260,7 @@ export async function importLaunchBox(xml, { totalBytes = 0, onProgress = () => 
   out.pragma('synchronous = OFF');
   out.exec(`
     CREATE TABLE games (id INTEGER PRIMARY KEY, platform TEXT NOT NULL, name TEXT NOT NULL, norm TEXT, rnorm TEXT, year INTEGER,
-      overview TEXT, genres TEXT, developer TEXT, publisher TEXT, players TEXT, rating REAL, cover TEXT, shot TEXT, spine TEXT, disc TEXT, back TEXT, esrb TEXT);
+      overview TEXT, genres TEXT, developer TEXT, publisher TEXT, players TEXT, rating REAL, cover TEXT, shot TEXT, spine TEXT, disc TEXT, back TEXT, esrb TEXT, logo TEXT, marquee TEXT, fanart TEXT);
     CREATE TABLE alt (game_id INTEGER NOT NULL, norm TEXT, rnorm TEXT);
     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
   `);
@@ -257,6 +274,7 @@ export async function importLaunchBox(xml, { totalBytes = 0, onProgress = () => 
   const spines = new Map(); // id -> { rank, file }
   const discs = new Map();  // id -> { rank, file }
   const backs = new Map();  // id -> { rank, file }
+  const logos = new Map(), marquees = new Map(), fanarts = new Map(); // id -> { rank, file }
   let games = 0, alts = 0, ctx = null, rec = null, field = null, buf = '';
   const parser = new Parser();
 
@@ -302,6 +320,12 @@ export async function importLaunchBox(xml, { totalBytes = 0, onProgress = () => 
           const cur = discs.get(id);
           if (!cur || rank < cur.rank) discs.set(id, { rank, file: rec.FileName });
         } else if (rec.Type === 'Screenshot - Gameplay' && !shots.has(id)) shots.set(id, rec.FileName);
+        for (const [types, best] of [[LOGO_TYPES, logos], [MARQUEE_TYPES, marquees], [FANART_TYPES, fanarts]]) {
+          if (!(rec.Type in types)) continue;
+          const rank = types[rec.Type] * 10 + regionRank(rec.Region);
+          const cur = best.get(id);
+          if (!cur || rank < cur.rank) best.set(id, { rank, file: rec.FileName });
+        }
       }
     }
     ctx = null; rec = null; field = null;
@@ -335,6 +359,10 @@ export async function importLaunchBox(xml, { totalBytes = 0, onProgress = () => 
     for (const [id, sp] of spines) setSpine.run(sp.file, id);
     for (const [id, d] of discs) setDisc.run(d.file, id);
     for (const [id, b] of backs) setBack.run(b.file, id);
+    for (const [column, best] of [['logo', logos], ['marquee', marquees], ['fanart', fanarts]]) {
+      const set = out.prepare(`UPDATE games SET ${column} = ? WHERE id = ?`);
+      for (const [id, a] of best) set.run(a.file, id);
+    }
     out.exec('COMMIT');
     if (!games) throw new Error('No games were found in the download. Is it the LaunchBox Metadata file?');
     out.exec(`
@@ -351,6 +379,10 @@ export async function importLaunchBox(xml, { totalBytes = 0, onProgress = () => 
     put.run('spines', String(spines.size));
     put.run('discs', String(discs.size));
     put.run('backs', String(backs.size));
+    put.run('logos', String(logos.size));
+    put.run('marquees', String(marquees.size));
+    put.run('fanarts', String(fanarts.size));
+    put.run('art_since', launchboxArtSince() || new Date().toISOString());   // the first copy that had them: kept over later updates
     if (sourceModified) put.run('source_modified', sourceModified);
     out.close();
   } catch (err) {
@@ -360,7 +392,7 @@ export async function importLaunchBox(xml, { totalBytes = 0, onProgress = () => 
   }
   closeIndex(); // release the old file before it is replaced
   fs.renameSync(tmp, dbFile());
-  return { games, alts, covers: covers.size, spines: spines.size, discs: discs.size, backs: backs.size };
+  return { games, alts, covers: covers.size, spines: spines.size, discs: discs.size, backs: backs.size, logos: logos.size, marquees: marquees.size, fanarts: fanarts.size };
 }
 
 /* ───────────────────────── the update job ───────────────────────── */
@@ -385,6 +417,10 @@ export function launchboxStatus() {
     has_discs: metaGet(c, 'discs') !== null,     // false for an index made before disc art was kept: update it to get discs
     backs: Number(metaGet(c, 'backs') || 0),
     has_backs: metaGet(c, 'backs') !== null,     // false for an index made before box backs were kept: update it to get them
+    logos: Number(metaGet(c, 'logos') || 0),
+    marquees: Number(metaGet(c, 'marquees') || 0),
+    fanarts: Number(metaGet(c, 'fanarts') || 0),
+    has_art: launchboxHasArt(),                  // false for an index made before logos, banners and backgrounds were kept
     has_ratings: launchboxHasRatings(),          // false for an index made before age ratings were kept: update it to get them
     imported_at: metaGet(c, 'imported_at'),
     source_modified: metaGet(c, 'source_modified'),

@@ -161,3 +161,21 @@ test('the best box back is kept per game (turning a case over on the shelf), and
   assert.equal(lb.launchboxFind(['Destroy All Humans! 2'], 'ps2').media.back, undefined, 'a game with no back has none');
   const st = lb.launchboxStatus(); assert.equal(st.backs, 1); assert.equal(st.has_backs, true);
 });
+
+test('logos, banners and backgrounds are kept under the Library\'s own names, and the status says they were indexed', async () => {
+  const art = [img(1, 'Clear Logo', 'World', 'logo.png'), img(1, 'Banner', 'North America', 'banner.jpg'), img(1, 'Arcade - Marquee', 'Europe', 'marquee.jpg'),
+    img(1, 'Fanart - Background', 'Europe', 'fan-eu.jpg'), img(1, 'Fanart - Background', 'North America', 'fan-na.jpg')].join('');
+  await lb.importLaunchBox(Readable.from([XML.replace('</LaunchBox>', `${art}</LaunchBox>`)]));
+  const g = lb.launchboxFind(['Destroy All Humans!'], 'ps2');
+  assert.equal(g.media.wheel, 'https://images.launchbox-app.com/logo.png');
+  assert.equal(g.media.marquee, 'https://images.launchbox-app.com/marquee.jpg', 'a real marquee before a banner');
+  assert.equal(g.media.fanart, 'https://images.launchbox-app.com/fan-na.jpg', 'North America beats Europe');
+  assert.equal(g.cover_url, 'https://images.launchbox-app.com/na.jpg', 'none of them is taken for the cover');
+  assert.equal(lb.launchboxFind(['Destroy All Humans! 2'], 'ps2').media.fanart, undefined, 'a game with no background has none');
+  const st = lb.launchboxStatus();
+  assert.equal(st.fanarts, 1); assert.equal(st.has_art, true);
+  const since = lb.launchboxArtSince();
+  await new Promise((r) => setTimeout(r, 15));
+  await lb.importLaunchBox(Readable.from([XML]));
+  assert.equal(lb.launchboxArtSince(), since, 'a later update keeps the date they first arrived');
+});
