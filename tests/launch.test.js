@@ -541,8 +541,10 @@ test('setup page and docs: the zip choice is saved, and a launchFile written by 
 test('setup page: on Windows the Browse window is brought to the front', async () => {
   const { windowsPicker } = await import('../launcher/configure.mjs');
   for (const kind of ['emulator', 'game', 'folder']) {
-    const s = windowsPicker(kind);
-    assert.ok(s.indexOf('SetForegroundWindow($f.Handle)') > s.indexOf('$f.Show()') && s.indexOf('ShowDialog($f)') > s.indexOf('SetForegroundWindow($f.Handle)'), `${kind}: shown, brought forward, then the window`);
+    const s = windowsPicker(kind), at = (text) => s.indexOf(text);
+    assert.ok(at('Show-InFront $f.Handle') > at('$f.Show()'), `${kind}: the owner is shown, then brought forward`);
+    assert.ok(at('$timer.Start()') > at('Show-InFront $f.Handle') && at('ShowDialog($f)') > at('$timer.Start()'), `${kind}: watching before the window opens`);
+    assert.ok(s.includes('GetLastActivePopup($f.Handle)') && s.includes('SetWindowPos($h, [IntPtr](-1)'), `${kind}: the file window itself is put on top`);
     assert.ok(!s.includes('undefined'), kind);
   }
   assert.ok(windowsPicker('game').includes('DereferenceLinks = $false') && !windowsPicker('emulator').includes('DereferenceLinks'), 'a game keeps its shortcut');

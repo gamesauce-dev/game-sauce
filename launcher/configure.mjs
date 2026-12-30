@@ -170,17 +170,41 @@ function cleanDir(v, what) {
 
 /**
  * The window that Browse opens comes from a hidden PowerShell started by this program, not by the browser in front, so Windows would open
- * it behind the browser. This makes an unseen owner window and brings it forward first (the tap of Alt, as in focus.ps1); the file window
- * belongs to it and so opens in front.
+ * it behind the browser. An unseen owner window is brought forward first; and because the file window can appear some seconds later (the
+ * first time especially) and still land behind, a timer then finds it, puts it on top of the others and gives it the keyboard.
+ * (The tap of Alt is the one focus.ps1 uses; joining the front window's input is what Windows also accepts.)
  */
+const WINDOWS_CALLS = [
+  'bool SetForegroundWindow(IntPtr h)',
+  'IntPtr GetForegroundWindow()',
+  'bool BringWindowToTop(IntPtr h)',
+  'bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags)',
+  'IntPtr GetLastActivePopup(IntPtr h)',
+  'bool IsWindowVisible(IntPtr h)',
+  'uint GetWindowThreadProcessId(IntPtr h, IntPtr id)',
+  'bool AttachThreadInput(uint from, uint to, bool attach)',
+  'void keybd_event(byte key, byte scan, uint flags, UIntPtr extra)',
+].map((c) => `[DllImport("user32.dll")] public static extern ${c};`).join(' ') + ' [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();';
 const WINDOWS_OWNER = [
   'Add-Type -AssemblyName System.Windows.Forms',
-  `Add-Type -Namespace GameSauce -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);'`,
+  `Add-Type -Namespace GameSauce -Name Front -MemberDefinition '${WINDOWS_CALLS}'`,
+  'function Show-InFront($h) { $w = [GameSauce.Front]; '
+    + '[void]$w::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x43); '   // on top of the others, where it is, whoever has the keyboard
+    + '$me = $w::GetCurrentThreadId(); $front = $w::GetWindowThreadProcessId($w::GetForegroundWindow(), [IntPtr]::Zero); '
+    + '$join = ($front -ne 0) -and ($front -ne $me); if ($join) { [void]$w::AttachThreadInput($me, $front, $true) }; '
+    + '$w::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [void]$w::BringWindowToTop($h); [void]$w::SetForegroundWindow($h); $w::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); '
+    + 'if ($join) { [void]$w::AttachThreadInput($me, $front, $false) } }',
   '$f = New-Object System.Windows.Forms.Form',
   "$f.TopMost = $true; $f.ShowInTaskbar = $false; $f.Opacity = 0; $f.StartPosition = 'CenterScreen'",
   '$f.Show()',
-  '[GameSauce.Front]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [void][GameSauce.Front]::SetForegroundWindow($f.Handle); [GameSauce.Front]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)',
-  '$f.Activate()',
+  'Show-InFront $f.Handle',
+  // until the file window has the keyboard: looked for 5 times a second for up to half a minute, and pushed forward at most 5 times
+  '$script:ticks = 0; $script:tries = 0; $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 200',
+  '$timer.Add_Tick({ $script:ticks++; $d0 = [GameSauce.Front]::GetLastActivePopup($f.Handle); '
+    + 'if (($d0 -ne $f.Handle) -and [GameSauce.Front]::IsWindowVisible($d0)) { $script:tries++; Show-InFront $d0; '
+    + 'if (([GameSauce.Front]::GetForegroundWindow() -eq $d0) -or ($script:tries -ge 5)) { $timer.Stop() } } '
+    + 'elseif ($script:ticks -ge 150) { $timer.Stop() } })',
+  '$timer.Start()',
 ].join('; ');
 
 /** The PowerShell for the file window ('emulator' or 'game') or the folder window ('folder'). Exported for tests. */

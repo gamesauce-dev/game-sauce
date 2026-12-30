@@ -12,7 +12,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ### Fixed
 
-- **Launcher on Windows: the Browse window opens in front.** On the setup page, the window for choosing an emulator, a game or a folder could open behind the browser or the app.
+- **Launcher on Windows: the Browse window opens in front.** On the setup page, the window for choosing an emulator, a game or a folder could open behind the browser or the app, the first time especially.
 
 ## [1.0.0] - 2026-12-29
 
