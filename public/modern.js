@@ -848,13 +848,16 @@ function buildDetailHero(root = document) {
   const back = document.createElement('div'); back.className = 'hero-back';
   const coverBack = () => { if (src) { back.style.backgroundImage = `url("${src.replace(/"/g, '%22')}")`; back.style.background = ''; back.style.backgroundImage = `url("${src.replace(/"/g, '%22')}")`; } else back.style.background = `linear-gradient(160deg, ${accent}66, #12141a)`; };
   coverBack();
-  // A real wide picture (the game's stored screenshot) makes a better backdrop than a blurred box cover: use it when it loads, and keep the cover's blur otherwise.
-  const shot = cover.dataset.shot;
-  if (shot) {
-    const probe = new Image();
-    probe.onload = () => { if (probe.naturalWidth >= 200 && hero.isConnected) { back.style.backgroundImage = `url("${shot}")`; hero.classList.add('has-shot'); } };
-    probe.src = shot;
-  }
+  // A real wide picture makes a better backdrop than a blurred box cover: the game's background art first, else its stored screenshot. The cover's blur stays when neither loads.
+  const wide = [[cover.dataset.backdrop, 'has-art'], [cover.dataset.shot, 'has-shot']].filter(([url]) => url);
+  const tryWide = ([first, ...rest]) => {
+    if (!first) return;
+    const [url, cls] = first, probe = new Image();
+    probe.onload = () => { if (probe.naturalWidth >= 200 && hero.isConnected) { back.style.background = ''; back.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`; hero.classList.add(cls); } else tryWide(rest); };
+    probe.onerror = () => tryWide(rest);
+    probe.src = url;
+  };
+  tryWide(wide);
   const fade = document.createElement('div'); fade.className = 'hero-fade';
   body.insertBefore(hero, body.firstChild);
   hero.append(back, fade);

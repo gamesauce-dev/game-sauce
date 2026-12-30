@@ -1843,9 +1843,11 @@ async function openDetail(id) {
     ...(rom.dat_title ? [['Canonical title', esc(rom.dat_title)]] : [])
   ];
 
+  // The game's background art, when it has any: a faded banner in the Classic look, the header's backdrop in Modern (modern.js).
+  const backdrop = rom.backdrop_url || (rom.media?.fanart ? `/api/roms/${rom.id}/media/fanart` : '');
   $('#drawer-body').innerHTML = `
     ${genrePills(rom.genre)}
-    <div class="detail-cover" style="background:linear-gradient(160deg,${rom.platform_accent}22,#12141a)"${rom.media?.screenshot ? ` data-shot="/api/roms/${rom.id}/media/screenshot"` : ''}>
+    <div class="detail-cover" style="background:linear-gradient(160deg,${rom.platform_accent}22,#12141a)"${backdrop ? ` data-backdrop="${esc(backdrop)}"` : ''}${rom.media?.screenshot ? ` data-shot="/api/roms/${rom.id}/media/screenshot"` : ''}>
       <div class="card-fallback">${esc(initials)}</div>
       ${rom.cover_url ? `<img src="${esc(rom.cover_url)}" alt="" onload="this.previousElementSibling?.classList.add('has-cover')" onerror="this.style.display='none'" />` : ''}
     </div>
@@ -1965,6 +1967,7 @@ async function openDetail(id) {
       </div>
     </form>
     ` : ''}
+    ${backdrop ? `<div class="detail-banner" aria-hidden="true"><img src="${esc(backdrop)}" alt="" onerror="this.parentElement.remove()" /></div>` : ''}
   `;
   downloads.mark();   // a download of this game that is still running keeps its icon turning
   // Cover images and the pills' wrapping change heights after layout: place the nav now and again once images settle.

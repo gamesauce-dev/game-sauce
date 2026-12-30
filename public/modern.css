@@ -444,6 +444,10 @@ html[data-theme="light"] body.ui-modern .detail-hero > .detail-actions .ibtn-dan
 /* With a real screenshot as the backdrop it is only lightly blurred (it is wide, so it fills the header properly); the cover stays sharp in front. */
 body.ui-modern .detail-hero.has-shot .hero-back { filter: blur(7px) saturate(1.15) brightness(.55); transform: scale(1.05); }
 html[data-theme="light"] body.ui-modern .detail-hero.has-shot .hero-back { filter: blur(7px) saturate(1.1) brightness(.9); }
+/* Background art is made to be looked at: hardly blurred, only dimmed enough for the controls. The Classic look's banner is not used here. */
+body.ui-modern .detail-hero.has-art .hero-back { filter: blur(1px) brightness(.6); transform: scale(1.02); }
+html[data-theme="light"] body.ui-modern .detail-hero.has-art .hero-back { filter: blur(1px) brightness(.92); }
+body.ui-modern .detail-banner { display: none; }
 
 /* ── No green on these buttons: the neutral outlined look (the glass-neutral buttons of the rest of Modern), the icon carries the meaning.
    Their icons use the text colour. Other primary buttons keep their colour. ── */

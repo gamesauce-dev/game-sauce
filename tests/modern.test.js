@@ -610,10 +610,12 @@ test('genre pills sit below the previous / next row, not behind it', () => {
   assert.match(read('public/modern.css'), /\.detail-hero > \.genre-pills \{ position: absolute; top: calc\(var\(--bar-h\) \+ 1\.4rem\)/);
 });
 
-test('details header uses the stored screenshot as the backdrop when there is one, and keeps the blurred cover otherwise', () => {
+test('details header uses the background art, else the stored screenshot, as the backdrop, and keeps the blurred cover otherwise', () => {
   const app = read('public/app.js'), js = read('public/modern.js'), css = read('public/modern.css');
   assert.match(app, /data-shot="\/api\/roms\/\$\{rom\.id\}\/media\/screenshot"/);
-  assert.match(js, /const shot = cover\.dataset\.shot;/); assert.match(js, /probe\.naturalWidth >= 200/); assert.match(js, /hero\.classList\.add\('has-shot'\)/);
+  assert.match(js, /\[\[cover\.dataset\.backdrop, 'has-art'\], \[cover\.dataset\.shot, 'has-shot'\]\]/, 'background art before the screenshot'); assert.match(js, /probe\.naturalWidth >= 200/);
+  assert.match(css, /\.detail-hero\.has-art \.hero-back/); assert.match(css, /body\.ui-modern \.detail-banner \{ display: none; \}/, 'Modern does not show the Classic banner as well');
+  assert.ok(app.indexOf('class="detail-banner"') > app.indexOf('id="edit-form"'), 'the banner is last: other code goes by what follows the header');
   assert.match(css, /\.detail-hero\.has-shot \.hero-back \{ filter: blur\(7px\)/);
 });
 
