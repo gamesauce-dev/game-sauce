@@ -4894,7 +4894,11 @@ function showToolsModule(id) {
   saveNav();
   if (id === 'playpc') {   // the launcher needs the ROM file: an account without downloads is told so, instead of getting a browser error
     const off = authState.user?.can_download === false;
-    $('#playpc-download')?.classList.toggle('hidden', off);
+    // The Windows and Linux desktop app registers the launcher it carries, so it offers no download. (On a Mac the app does not, so the download stays.)
+    const bundled = ['windows', 'linux'].includes(window.gameSauceDesktop);
+    $('#playpc-download')?.classList.toggle('hidden', off || bundled);
+    $('#playpc-dl-hint')?.classList.toggle('hidden', bundled);
+    $('#playpc-app-hint')?.classList.toggle('hidden', !bundled);
     $('#playpc-dl-note')?.classList.toggle('hidden', !off);
     const playOnly = !!authState.user?.play_only;   // a play-only account has no Digital list to bring PC games into
     $('#mod-pcgames')?.classList.toggle('hidden', playOnly);

@@ -8,6 +8,7 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 - **Backgrounds, logos and banners from the LaunchBox database** for Library games. Update the database once (Settings, Metadata providers); lookups then keep them, and **Fill gaps** asks LaunchBox first, with no daily allowance, then ScreenScraper for what is left.
 - **Sources: scan progress sits in each folder's own box**, counting that folder's files. A source with several folders shows which one is being read and which are waiting.
+- **Windows and Linux desktop app: no "Download launcher" button**, since the app carries the launcher. Browsers and the Mac app keep it.
 - **The game details window shows the background art**: in the Modern look as the header's backdrop, in Classic as a faded banner at the top. Games without any look as before.
 
 ### Fixed

@@ -521,6 +521,8 @@ fn main() {
             let main = win
                 .title("game-sauce")
                 .initialization_script(ZOOM_SCRIPT)
+                // tells the page it is inside the app, and on which system ("windows", "linux", "macos"): the app's own launcher makes a download unnecessary there
+                .initialization_script(&format!("window.gameSauceDesktop = '{}';", std::env::consts::OS))
                 // Without this the window takes a dropped file for itself (the pointer shows a plus) and the page never gets it, so dropping ROMs on Add ROMs did nothing.
                 .disable_drag_drop_handler()
                 .on_navigation(move |url| !handle_app_link(&nav_handle, url))
