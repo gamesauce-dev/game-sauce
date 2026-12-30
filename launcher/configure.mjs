@@ -175,7 +175,7 @@ function cleanDir(v, what) {
  * No Alt here (focus.ps1 taps it for games): its release landed on our own window, which Windows takes as opening that window's menu, and
  * the file window then stayed invisible until a click. When the keyboard has to be taken, a key that means nothing is tapped instead.
  * The file window is looked for among this program's own windows by its kind (#32770, a Windows dialog), since it may never have had the
- * keyboard. What became of the window is written to picker.log beside the settings (program names and yes/no only), for when it still opens behind.
+ * keyboard.
  */
 const WINDOWS_CALLS = [
   'bool SetForegroundWindow(IntPtr h)',
@@ -184,23 +184,17 @@ const WINDOWS_CALLS = [
   'bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags)',
   'IntPtr FindWindowEx(IntPtr parent, IntPtr after, IntPtr cls, IntPtr title)',
   'int GetClassName(IntPtr h, System.Text.StringBuilder name, int max)',
-  'IntPtr GetWindow(IntPtr h, uint cmd)',
   'bool IsWindowVisible(IntPtr h)',
   'uint GetWindowThreadProcessId(IntPtr h, IntPtr id)',
   'uint GetWindowThreadProcessId(IntPtr h, out uint id)',
-  'int GetWindowLong(IntPtr h, int index)',
   'bool AttachThreadInput(uint from, uint to, bool attach)',
   'void keybd_event(byte key, byte scan, uint flags, UIntPtr extra)',
 ].map((c) => `[DllImport("user32.dll")] public static extern ${c};`).join(' ') + ' [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();';
 const WINDOWS_OWNER = [
-  "$log = Join-Path $env:USERPROFILE '.gamesauce\\picker.log'",
-  "function Write-Picker($m) { Add-Content -LiteralPath $log -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff') + '  ' + $m) -ErrorAction SilentlyContinue }",
-  // a window as its kind and the program it belongs to (never its title)
+  // a window's kind, to tell the file window from the rest
   'function Get-Class($h) { $n = New-Object System.Text.StringBuilder 256; [void][GameSauce.Front]::GetClassName($h, $n, 256); $n.ToString() }',
-  'function Get-Front { $id = [uint32]0; $h = [GameSauce.Front]::GetForegroundWindow(); [void][GameSauce.Front]::GetWindowThreadProcessId($h, [ref]$id); (Get-Process -Id $id -ErrorAction SilentlyContinue).ProcessName + " " + (Get-Class $h) }',
   // this program's own visible windows, the file window among them
   'function Get-Mine { $w = [GameSauce.Front]; $h = [IntPtr]::Zero; while (($h = $w::FindWindowEx([IntPtr]::Zero, $h, [IntPtr]::Zero, [IntPtr]::Zero)) -ne [IntPtr]::Zero) { $id = [uint32]0; [void]$w::GetWindowThreadProcessId($h, [ref]$id); if (($id -eq $PID) -and $w::IsWindowVisible($h)) { $h } } }',
-  "Write-Picker 'starting'",
   'Add-Type -AssemblyName System.Windows.Forms',
   `Add-Type -Namespace GameSauce -Name Front -MemberDefinition '${WINDOWS_CALLS}'`,
   'function Show-InFront($h) { $w = [GameSauce.Front]; '
@@ -213,17 +207,12 @@ const WINDOWS_OWNER = [
   '$f = New-Object System.Windows.Forms.Form',
   "$f.TopMost = $true; $f.ShowInTaskbar = $false; $f.Opacity = 0; $f.StartPosition = 'CenterScreen'",
   '$f.Show()',
-  "Write-Picker ('ready; front before: ' + (Get-Front))",
   'Show-InFront $f.Handle',
-  "Write-Picker ('owner brought forward: ' + ([GameSauce.Front]::GetForegroundWindow() -eq $f.Handle) + '; front: ' + (Get-Front))",
-  // Looked for 5 times a second for up to a minute: pushed forward at most 5 times; written down when something changes and once a second.
-  "$script:ticks = 0; $script:tries = 0; $script:last = ''; $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 200",
-  '$timer.Add_Tick({ $script:ticks++; $w = [GameSauce.Front]; $mine = @(Get-Mine); $d0 = $mine | Where-Object { (Get-Class $_) -eq "#32770" } | Select-Object -First 1; '
-    + 'if ($d0 -and ($script:tries -lt 5) -and ($w::GetForegroundWindow() -ne $d0)) { $script:tries++; Show-InFront $d0 }; '
-    + '$list = ($mine | ForEach-Object { (Get-Class $_) + $(if (($w::GetWindowLong($_, -20) -band 8) -ne 0) { " on-top" }) + $(if ($w::GetWindow($_, 4) -ne [IntPtr]::Zero) { " owned" }) }) -join ", "; '
-    + "$now = 'window there: ' + [bool]$d0 + '; has keyboard: ' + ($d0 -and ($w::GetForegroundWindow() -eq $d0)) + '; front: ' + (Get-Front) + '; pushes: ' + $script:tries + '; mine: ' + $list; "
-    + 'if (($now -ne $script:last) -or (($script:ticks % 5) -eq 0)) { $script:last = $now; Write-Picker $now }; '
-    + 'if ($script:ticks -ge 300) { $timer.Stop() } })',
+  // until the file window has the keyboard: looked for 5 times a second for up to half a minute, and pushed forward at most 5 times
+  '$script:ticks = 0; $script:tries = 0; $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 200',
+  '$timer.Add_Tick({ $script:ticks++; $w = [GameSauce.Front]; $d0 = Get-Mine | Where-Object { (Get-Class $_) -eq "#32770" } | Select-Object -First 1; '
+    + 'if ($d0 -and ($w::GetForegroundWindow() -ne $d0)) { $script:tries++; Show-InFront $d0 }; '
+    + 'if (($d0 -and ($w::GetForegroundWindow() -eq $d0)) -or ($script:tries -ge 5) -or ($script:ticks -ge 150)) { $timer.Stop() } })',
   '$timer.Start()',
 ].join('; ');
 
@@ -233,7 +222,7 @@ export function windowsPicker(kind) {
     ? "$d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose the quick launch folder'; if ($d.ShowDialog($f) -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }"
     : "$d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = '" + PICK_TITLES[kind] + "'; $d.Filter = 'Programs and shortcuts|*.exe;*.lnk;*.url;*.bat;*.cmd|All files|*.*';"
       + (kind === 'game' ? ' $d.DereferenceLinks = $false;' : '') + " if ($d.ShowDialog($f) -eq 'OK') { [Console]::Out.Write($d.FileName) }";
-  return `${WINDOWS_OWNER}; Write-Picker 'opening the window'; ${dialog}; Write-Picker 'closed'; foreach ($e in $Error) { Write-Picker ('error: ' + $e) }`;
+  return `${WINDOWS_OWNER}; ${dialog}`;
 }
 const PICK_TITLES = { emulator: 'Choose the emulator program', game: 'Choose the game or its shortcut' };
 
