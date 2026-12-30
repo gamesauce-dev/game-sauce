@@ -545,6 +545,8 @@ test('setup page: on Windows the Browse window is brought to the front', async (
     assert.ok(at('Show-InFront $f.Handle') > at('$f.Show()'), `${kind}: the owner is shown, then brought forward`);
     assert.ok(at('$timer.Start()') > at('Show-InFront $f.Handle') && at('ShowDialog($f)') > at('$timer.Start()'), `${kind}: watching before the window opens`);
     assert.ok(s.includes('-eq "#32770"') && s.includes('SetWindowPos($h, [IntPtr](-1)'), `${kind}: the file window itself is put on top`);
+    assert.ok(!s.includes('keybd_event(0x12'), `${kind}: no Alt, which left the window invisible until a click`);
+    assert.ok(at('if ($w::GetForegroundWindow() -eq $h) { return }') < at('keybd_event(0xE8'), `${kind}: nothing is pressed when it has the keyboard already`);
     assert.ok(!s.includes('undefined'), kind);
   }
   assert.ok(windowsPicker('game').includes('DereferenceLinks = $false') && !windowsPicker('emulator').includes('DereferenceLinks'), 'a game keeps its shortcut');

@@ -172,7 +172,8 @@ function cleanDir(v, what) {
  * The window that Browse opens comes from a hidden PowerShell started by this program, not by the browser in front, so Windows would open
  * it behind the browser. An unseen owner window is brought forward first; and because the file window can appear some seconds later (the
  * first time especially) and still land behind, a timer then finds it, puts it on top of the others and gives it the keyboard.
- * (The tap of Alt is the one focus.ps1 uses; joining the front window's input is what Windows also accepts.)
+ * No Alt here (focus.ps1 taps it for games): its release landed on our own window, which Windows takes as opening that window's menu, and
+ * the file window then stayed invisible until a click. When the keyboard has to be taken, a key that means nothing is tapped instead.
  * The file window is looked for among this program's own windows by its kind (#32770, a Windows dialog), since it may never have had the
  * keyboard. What became of the window is written to picker.log beside the settings (program names and yes/no only), for when it still opens behind.
  */
@@ -205,8 +206,9 @@ const WINDOWS_OWNER = [
   'function Show-InFront($h) { $w = [GameSauce.Front]; '
     + '[void]$w::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x43); '   // on top of the others, where it is, whoever has the keyboard
     + '$me = $w::GetCurrentThreadId(); $front = $w::GetWindowThreadProcessId($w::GetForegroundWindow(), [IntPtr]::Zero); '
+    + 'if ($w::GetForegroundWindow() -eq $h) { return }; '   // it has the keyboard already: nothing is pressed
     + '$join = ($front -ne 0) -and ($front -ne $me); if ($join) { [void]$w::AttachThreadInput($me, $front, $true) }; '
-    + '$w::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [void]$w::BringWindowToTop($h); [void]$w::SetForegroundWindow($h); $w::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); '
+    + '$w::keybd_event(0xE8, 0, 0, [UIntPtr]::Zero); $w::keybd_event(0xE8, 0, 2, [UIntPtr]::Zero); [void]$w::BringWindowToTop($h); [void]$w::SetForegroundWindow($h); '
     + 'if ($join) { [void]$w::AttachThreadInput($me, $front, $false) } }',
   '$f = New-Object System.Windows.Forms.Form',
   "$f.TopMost = $true; $f.ShowInTaskbar = $false; $f.Opacity = 0; $f.StartPosition = 'CenterScreen'",
