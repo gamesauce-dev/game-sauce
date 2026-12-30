@@ -1,6 +1,6 @@
 {
   "name": "game-sauce-desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "game-sauce as a desktop app: its own window, with the server built in or pointed at another one",
   "scripts": {

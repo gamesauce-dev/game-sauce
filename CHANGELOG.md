@@ -4,6 +4,8 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
 ### Added
 
 - **Backgrounds, logos and banners from the LaunchBox database** for Library games. Update the database once (Settings, Metadata providers); lookups then keep them, and **Fill gaps** asks LaunchBox first, with no daily allowance, then ScreenScraper for what is left.

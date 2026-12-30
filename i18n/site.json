@@ -3382,5 +3382,41 @@
   "de": "Heruntergeladene Arcade-Spiele behalten den Dateinamen, den ihr Emulator braucht.",
   "ja": "ダウンロードしたアーケードゲームは、エミュレーターに必要なファイル名のままになります。",
   "it": "I giochi arcade scaricati mantengono il nome file richiesto dall'emulatore."
+ },
+ "Background art, logos and banners from the LaunchBox database.": {
+   "fr": "Images de fond, logos et bannières depuis la base de données LaunchBox.",
+   "zh": "从 LaunchBox 数据库获取背景图、徽标和横幅。",
+   "es": "Fondos, logotipos y banners desde la base de datos de LaunchBox.",
+   "pt": "Fundos, logotipos e banners da base de dados do LaunchBox.",
+   "de": "Hintergründe, Logos und Banner aus der LaunchBox-Datenbank.",
+   "ja": "LaunchBox データベースから背景画像・ロゴ・バナーを取得。",
+   "it": "Sfondi, loghi e banner dal database LaunchBox."
+ },
+ "The game details window shows the game&#x27;s background art.": {
+   "fr": "La fenêtre des détails affiche l’image de fond du jeu.",
+   "zh": "游戏详情窗口会显示游戏的背景图。",
+   "es": "La ventana de detalles muestra el fondo del juego.",
+   "pt": "A janela de detalhes mostra a arte de fundo do jogo.",
+   "de": "Das Detailfenster zeigt das Hintergrundbild des Spiels.",
+   "ja": "ゲームの詳細画面に背景画像を表示。",
+   "it": "La finestra dei dettagli mostra lo sfondo del gioco."
+ },
+ "Scan progress is shown for each folder.": {
+   "fr": "La progression de l’analyse est affichée pour chaque dossier.",
+   "zh": "扫描进度按每个文件夹显示。",
+   "es": "El progreso del escaneo se muestra por carpeta.",
+   "pt": "O progresso da verificação é mostrado por pasta.",
+   "de": "Der Scan-Fortschritt wird für jeden Ordner angezeigt.",
+   "ja": "スキャンの進み具合をフォルダーごとに表示。",
+   "it": "L’avanzamento della scansione è mostrato per ogni cartella."
+ },
+ "On Windows, the launcher&#x27;s Browse window opens in front.": {
+   "fr": "Sous Windows, la fenêtre Parcourir du lanceur s’ouvre au premier plan.",
+   "zh": "在 Windows 上，启动器的“浏览”窗口会显示在最前面。",
+   "es": "En Windows, la ventana Examinar del lanzador se abre en primer plano.",
+   "pt": "No Windows, a janela Procurar do inicializador abre na frente.",
+   "de": "Unter Windows öffnet sich das Durchsuchen-Fenster des Launchers im Vordergrund.",
+   "ja": "Windows で、ランチャーの参照ウィンドウが手前に開くように。",
+   "it": "Su Windows, la finestra Sfoglia del launcher si apre in primo piano."
  }
 }
