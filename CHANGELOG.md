@@ -4,6 +4,10 @@ All notable changes to game-sauce. Newest first. Dates are `YYYY-MM-DD`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Launcher on Windows: the Browse window opens in front.** On the setup page, the window for choosing an emulator, a game or a folder could open behind the browser or the app.
+
 ## [1.0.0] - 2026-12-29
 
 The first 1.0 release, with the Raspberry Pi desktop app tried on real hardware.

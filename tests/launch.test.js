@@ -538,6 +538,17 @@ test('setup page and docs: the zip choice is saved, and a launchFile written by 
   assert.ok(src.includes('e.launchFile = was'), 'a launchFile from the file survives a save');
 });
 
+test('setup page: on Windows the Browse window is brought to the front', async () => {
+  const { windowsPicker } = await import('../launcher/configure.mjs');
+  for (const kind of ['emulator', 'game', 'folder']) {
+    const s = windowsPicker(kind);
+    assert.ok(s.indexOf('SetForegroundWindow($f.Handle)') > s.indexOf('$f.Show()') && s.indexOf('ShowDialog($f)') > s.indexOf('SetForegroundWindow($f.Handle)'), `${kind}: shown, brought forward, then the window`);
+    assert.ok(!s.includes('undefined'), kind);
+  }
+  assert.ok(windowsPicker('game').includes('DereferenceLinks = $false') && !windowsPicker('emulator').includes('DereferenceLinks'), 'a game keeps its shortcut');
+  assert.ok(windowsPicker('folder').includes('FolderBrowserDialog'));
+});
+
 /* ───────────── quick launch: the game is kept on this PC ───────────── */
 
 test('quick launch: the game is kept, the next launch needs no download, a changed file is fetched again (and saves are copied out), and the cache keeps to its limit', async () => {

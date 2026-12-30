@@ -168,14 +168,39 @@ function cleanDir(v, what) {
   return t;
 }
 
+/**
+ * The window that Browse opens comes from a hidden PowerShell started by this program, not by the browser in front, so Windows would open
+ * it behind the browser. This makes an unseen owner window and brings it forward first (the tap of Alt, as in focus.ps1); the file window
+ * belongs to it and so opens in front.
+ */
+const WINDOWS_OWNER = [
+  'Add-Type -AssemblyName System.Windows.Forms',
+  `Add-Type -Namespace GameSauce -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);'`,
+  '$f = New-Object System.Windows.Forms.Form',
+  "$f.TopMost = $true; $f.ShowInTaskbar = $false; $f.Opacity = 0; $f.StartPosition = 'CenterScreen'",
+  '$f.Show()',
+  '[GameSauce.Front]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [void][GameSauce.Front]::SetForegroundWindow($f.Handle); [GameSauce.Front]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)',
+  '$f.Activate()',
+].join('; ');
+
+/** The PowerShell for the file window ('emulator' or 'game') or the folder window ('folder'). Exported for tests. */
+export function windowsPicker(kind) {
+  const dialog = kind === 'folder'
+    ? "$d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose the quick launch folder'; if ($d.ShowDialog($f) -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }"
+    : "$d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = '" + PICK_TITLES[kind] + "'; $d.Filter = 'Programs and shortcuts|*.exe;*.lnk;*.url;*.bat;*.cmd|All files|*.*';"
+      + (kind === 'game' ? ' $d.DereferenceLinks = $false;' : '') + " if ($d.ShowDialog($f) -eq 'OK') { [Console]::Out.Write($d.FileName) }";
+  return `${WINDOWS_OWNER}; ${dialog}`;
+}
+const PICK_TITLES = { emulator: 'Choose the emulator program', game: 'Choose the game or its shortcut' };
+
 /** The window that chooses a file on this computer. Resolves to the path, or '' when cancelled; rejects when this system has no way to show one. */
 export function pickFile(kind = 'emulator') {
-  const game = kind === 'game', title = game ? 'Choose the game or its shortcut' : 'Choose the emulator program';
+  const title = PICK_TITLES[kind === 'game' ? 'game' : 'emulator'];
   return new Promise((resolve, reject) => {
     let cmd, args;
     if (process.platform === 'win32') {
       cmd = 'powershell.exe';
-      args = ['-NoProfile', '-STA', '-Command', "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.TopMost = $true; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = '" + title + "'; $d.Filter = 'Programs and shortcuts|*.exe;*.lnk;*.url;*.bat;*.cmd|All files|*.*';" + (game ? ' $d.DereferenceLinks = $false;' : '') + " if ($d.ShowDialog($f) -eq 'OK') { [Console]::Out.Write($d.FileName) }"];
+      args = ['-NoProfile', '-STA', '-Command', windowsPicker(kind === 'game' ? 'game' : 'emulator')];
     } else if (process.platform === 'darwin') {
       cmd = 'osascript'; args = ['-e', `POSIX path of (choose file with prompt "${title}")`];
     } else { cmd = 'zenity'; args = ['--file-selection', `--title=${title}`]; }
@@ -196,7 +221,7 @@ export function pickFolder() {
     let cmd, args;
     if (process.platform === 'win32') {
       cmd = 'powershell.exe';
-      args = ['-NoProfile', '-STA', '-Command', "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.TopMost = $true; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose the quick launch folder'; if ($d.ShowDialog($f) -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }"];
+      args = ['-NoProfile', '-STA', '-Command', windowsPicker('folder')];
     } else if (process.platform === 'darwin') {
       cmd = 'osascript'; args = ['-e', 'POSIX path of (choose folder with prompt "Choose the quick launch folder")'];
     } else { cmd = 'zenity'; args = ['--file-selection', '--directory', '--title=Choose the quick launch folder']; }
