@@ -3513,6 +3513,7 @@
  "Failed": "失败",
  "Converted pictures are smaller by": "转换后图片缩小了",
  "Waiting": "等待中",
+ "Scanned": "已扫描",
  "Thumbnails and pictures are counted since the server started.": "缩略图和图片自服务器启动时起计数。",
  "Running": "运行中",
  "{done} of {total} pictures looked at": "已检查 {done}/{total} 张图片",

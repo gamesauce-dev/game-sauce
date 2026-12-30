@@ -3524,6 +3524,7 @@
  "Failed": "Non riuscite",
  "Converted pictures are smaller by": "Le immagini convertite sono più piccole del",
  "Waiting": "In attesa",
+ "Scanned": "Analizzata",
  "Thumbnails and pictures are counted since the server started.": "Miniature e immagini sono contate dall'avvio del server.",
  "Running": "In corso",
  "{done} of {total} pictures looked at": "{done} immagini esaminate su {total}",

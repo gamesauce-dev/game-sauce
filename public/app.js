@@ -1386,6 +1386,50 @@ function drawScanBar(el, p, heading = '') {
     ${p.file && p.phase === 'importing' ? `<span class="scan-file" translate="no">${esc(p.file)}</span>` : ''}`;
 }
 
+/** A folder's own bar, inside its box on the Sources page: drawn once, then only updated. */
+function drawFolderBar(el, s) {
+  if (!s) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  if (!el.firstElementChild) el.innerHTML = '<div class="scan-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="scan-meta" role="status"></div>';
+  el.classList.remove('hidden');
+  const pct = s.total ? Math.min(100, Math.round((s.done / s.total) * 100)) : s.complete ? 100 : 0;
+  const [bar, meta] = el.children;
+  bar.classList.toggle('is-unknown', Boolean(s.unknown));
+  if (s.unknown) bar.removeAttribute('aria-valuenow'); else bar.setAttribute('aria-valuenow', pct);
+  bar.firstElementChild.style.width = s.unknown ? '' : `${pct}%`;
+  const c = s.counts;
+  meta.innerHTML = `
+    <b>${esc(s.label)}</b>
+    ${s.total ? `<span>${s.done} / ${s.total} (${pct}%)</span>` : ''}
+    ${c ? `<span>${c.added || 0} added</span><span>${c.skipped || 0} unchanged</span>${c.failed ? `<span style="color:var(--warn)">${c.failed} failed</span>` : ''}` : ''}
+    ${s.file ? `<span class="scan-file" translate="no">${esc(s.file)}</span>` : ''}`;
+}
+
+/**
+ * One source's scan: a bar in each of its folders' boxes, for that folder's own files. Fetching metadata is for the source as a whole, so with
+ * several folders it is shown under them; with one folder it stays in that folder's box.
+ */
+function drawSourceScan(under, p) {
+  const rows = $$('[data-root]', under.closest('.source-card'));
+  const whole = p && (p.phase === 'enriching' || p.phase === 'done');
+  const known = p?.folders || [];
+  rows.forEach((row, i) => {
+    const el = $('.folder-scan', row), f = known.find((x) => x.given.includes(row.dataset.root));
+    if (!p || row.classList.contains('is-gone')) return drawFolderBar(el, null);
+    if (whole && rows.length === 1) return drawFolderBar(el, { label: t(PHASE_LABEL[p.phase]), done: p.done, total: p.total, complete: p.phase === 'done' });
+    if (whole) return drawFolderBar(el, f ? { label: t('Scanned'), done: f.total, total: f.total, complete: true } : null);
+    if (p.phase === 'finding') {
+      if (f && p.folder?.path === f.path) return drawFolderBar(el, { label: t(PHASE_LABEL.finding), unknown: true });
+      if (!known.length && i === 0) return drawFolderBar(el, { label: t(PHASE_LABEL.finding), unknown: true });   // asked for, nothing reported yet
+      return drawFolderBar(el, { label: t('Waiting') });
+    }
+    if (!f) return drawFolderBar(el, null);   // the same folder listed twice, or added while the scan ran
+    if (f.done >= f.total) return drawFolderBar(el, { label: t('Scanned'), done: f.done, total: f.total, complete: true });
+    if (p.folder?.path === f.path) return drawFolderBar(el, { label: t(PHASE_LABEL.importing), done: f.done, total: f.total, counts: f, file: p.file });
+    return drawFolderBar(el, { label: t('Waiting'), done: f.done, total: f.total });
+  });
+  drawScanBar(under, whole && rows.length > 1 ? { ...p, folder: null } : null);
+}
+
 function renderScanProgress(items) {
   scanItems = items;
   const byId = new Map(items.map((p) => [p.source_id, p]));
@@ -1396,7 +1440,7 @@ function renderScanProgress(items) {
     let p = byId.get(id);
     // Asked for but not reported yet (or all that is there is the end of the scan before): say it is starting.
     if (asked && (!p || (p.phase === 'done' && !asked.seen))) p = { phase: 'finding' };
-    drawScanBar(el, p && (asked || p.phase !== 'done') ? p : null);
+    drawSourceScan(el, p && (asked || p.phase !== 'done') ? p : null);
   });
   // Scan all also reports under its own button: the source being scanned may be further down the list, or folded away.
   const overall = $('#scan-all-progress');
@@ -2491,8 +2535,8 @@ async function loadSourcesNow() {
           <button class="btn btn-sm btn-danger" data-act="remove">Remove</button>
         </div>
       </div>
-      <div class="source-path">${esc(s.path)}</div>
-      ${(s.extra_paths || []).map((x) => `<div class="source-path source-extra${x.exists ? '' : ' is-gone'}" data-extra="${x.id}"><span>${esc(x.path)}${x.exists ? '' : ' <em>(not reachable)</em>'}</span><button class="btn btn-sm btn-ghost" data-act="drop-folder" title="Stop scanning this folder (its games stay in the library)">Remove folder</button></div>`).join('')}
+      <div class="source-path" data-root="${esc(s.path)}"><span>${esc(s.path)}</span><div class="folder-scan hidden"></div></div>
+      ${(s.extra_paths || []).map((x) => `<div class="source-path source-extra${x.exists ? '' : ' is-gone'}" data-extra="${x.id}" data-root="${esc(x.path)}"><span>${esc(x.path)}${x.exists ? '' : ' <em>(not reachable)</em>'}</span><button class="btn btn-sm btn-ghost" data-act="drop-folder" title="Stop scanning this folder (its games stay in the library)">Remove folder</button><div class="folder-scan hidden"></div></div>`).join('')}
       <div class="source-addfolder"><button class="btn btn-sm btn-ghost" data-act="relocate" title="Folder renamed or moved? Point this source at its new place: every game keeps its details, covers and saves">Folder moved?</button> <button class="btn btn-sm btn-ghost" data-act="add-folder" title="Part of this collection lives on another drive or in another folder? Add it here: same name, same platform.">＋ Add another folder</button></div>
       <div class="scan-progress hidden" data-progress="${s.id}"></div>
       <div class="source-stats">
@@ -2533,7 +2577,7 @@ async function loadSourcesNow() {
 
     $('[data-act="relocate"]', card).addEventListener('click', async () => {
       const name = card.querySelector('.source-name').textContent;
-      const chosen = await pickFolderDialog({ title: `Where is “${name}” now?`, start: card.querySelector('.source-path').textContent.trim() });
+      const chosen = await pickFolderDialog({ title: `Where is “${name}” now?`, start: card.querySelector('.source-path > span').textContent.trim() });
       if (!chosen) return;
       const ok = await confirmDialog({ title: 'Point this source at the new folder?', body: `${name} will look in ${chosen} from now on. Its games keep their details, covers and saves; nothing on disk is touched.`, okLabel: 'Use this folder' });
       if (!ok) return;
@@ -2546,7 +2590,7 @@ async function loadSourcesNow() {
     });
 
     $('[data-act="add-folder"]', card).addEventListener('click', async () => {
-      const chosen = await pickFolderDialog({ title: `Add another folder to “${card.querySelector('.source-name').textContent}”`, start: card.querySelector('.source-path').textContent.trim() });
+      const chosen = await pickFolderDialog({ title: `Add another folder to “${card.querySelector('.source-name').textContent}”`, start: card.querySelector('.source-path > span').textContent.trim() });
       if (!chosen) return;
       let scanned;
       try {

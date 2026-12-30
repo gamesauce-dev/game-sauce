@@ -158,7 +158,8 @@ export function walkSource(source, { keep = new Set() } = {}) {
 
 /** walkSource one folder at a time: says which folder comes next, so a scan can report it and let the server answer in between. */
 function* walkRoots(source, { keep }) {
-  const roots = sourceRoots(source).map((p) => path.resolve(p));
+  const given = sourceRoots(source);
+  const roots = given.map((p) => path.resolve(p));
   const found = [];
   const seen = [];
   const done = new Set();
@@ -167,7 +168,7 @@ function* walkRoots(source, { keep }) {
   for (const root of roots) {
     if (done.has(root)) continue; // the same folder listed twice, or one folder inside another: walked once
     done.add(root);
-    yield { root, index: done.size, count: new Set(roots).size };
+    yield { root, given: given.filter((_, i) => roots[i] === root), index: done.size, count: new Set(roots).size };   // given: the folder as the source has it written
     const part = walkOneRoot(source, root, { types, keep, skippedTypes });
     // A file reachable from two of the folders is one game.
     const have = new Set(found.map((f) => f.path));
@@ -412,8 +413,9 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
   const folders = new Map();   // folder → its place in the source ("2 of 3"), and how many files were found in it
   let step = walk.next();
   while (!step.done) {
-    folders.set(step.value.root, { path: step.value.root, index: step.value.index, count: step.value.count, done: 0, total: 0 });
+    folders.set(step.value.root, { path: step.value.root, given: step.value.given, index: step.value.index, count: step.value.count, done: 0, total: 0, added: 0, skipped: 0, failed: 0 });
     prog.folder = { ...folders.get(step.value.root) };
+    prog.folders = [...folders.values()];   // each folder's own bar on the Sources page
     await breathe();
     step = walk.next();
   }
@@ -435,7 +437,15 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
   const addedRoms = [];
   let breathed = Date.now();
 
+  // What happened to the file before belongs to the folder it came from: each folder's box shows its own counts.
+  const counted = { added: 0, skipped: 0, failed: 0 };
+  const tally = () => {
+    const now = { added, skipped, failed };
+    for (const k of Object.keys(counted)) { if (prog.folder) prog.folder[k] += now[k] - counted[k]; counted[k] = now[k]; }
+  };
+
   for (const file of found) {
+    tally();
     if (Date.now() - breathed >= BREATHE_MS) { await breathe(); breathed = Date.now(); }
     prog.folder = folders.get(file.root);
     prog.folder.done++;
@@ -572,6 +582,8 @@ async function scanSourceInner(sourceId, { hash = true, deferHash = false, enric
     if (!firstFailure) firstFailure = `${file.filename}: ${err.message}`;
    }
   }
+
+  tally();
 
   // Anything we knew about in this source but did not see is now missing —
   // flagged, not deleted, because a drive being unplugged is not a delete.

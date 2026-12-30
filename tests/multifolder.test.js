@@ -47,6 +47,13 @@ test('a source can take a second folder, and a scan finds the games in both', as
   assert.equal((await call('/api/sources')).body.items[0].rom_count, 2);
 });
 
+test('the scan reports each folder with its own counts, under the name the source has for it', async () => {
+  const s = (await call('/api/sources')).body.items[0];
+  const p = (await call(`/api/sources/${s.id}/scan/progress`)).body;   // kept for a few seconds after the scan above
+  assert.deepEqual(p.folders.map((f) => [f.index, f.count, f.done, f.total, f.added, f.skipped]), [[1, 2, 1, 1, 1, 0], [2, 2, 1, 1, 1, 0]]);
+  assert.deepEqual(p.folders.flatMap((f) => f.given), [s.path, s.extra_paths[0].path], 'the page matches a folder to its box by these');
+});
+
 test('the same folder, or a folder owned by another source, is refused', async () => {
   const s = (await call('/api/sources')).body.items[0];
   assert.equal((await call(`/api/sources/${s.id}/paths`, { method: 'POST', body: { path: dirB } })).status, 409, 'already added');

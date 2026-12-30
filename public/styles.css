@@ -1624,7 +1624,9 @@ body.play-only .card-title { font-size: 0.95rem; }
 .pw-rule { font-weight: 700; color: var(--text); }
 
 /* A source with several folders */
-.source-extra { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.3rem; }
+.source-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.3rem; }
+/* each folder's own scan progress, inside its box */
+.folder-scan { flex: 1 1 100%; margin: 0.4286rem 0 0.1429rem; font-family: var(--font, system-ui, sans-serif); word-break: normal; }
 .source-extra > span { flex: 1; min-width: 0; word-break: break-all; }
 .source-extra.is-gone > span { color: var(--warn); }
 .source-extra em { font-style: normal; font-size: 0.8em; }

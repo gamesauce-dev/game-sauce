@@ -3513,6 +3513,7 @@
  "Failed": "失敗",
  "Converted pictures are smaller by": "変換した画像の削減率",
  "Waiting": "待機中",
+ "Scanned": "スキャン済み",
  "Thumbnails and pictures are counted since the server started.": "サムネイルと画像の数は、サーバーの起動以降のものです。",
  "Running": "実行中",
  "{done} of {total} pictures looked at": "{total} 枚中 {done} 枚を確認",
